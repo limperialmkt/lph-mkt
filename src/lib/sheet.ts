@@ -5,6 +5,7 @@ import {
   clip,
   isIsoDate,
   isStatus,
+  blankRoles,
   monthTitle,
   parsePlatforms,
   visibleNote,
@@ -200,7 +201,7 @@ function postsFromMatrix(rows: CellRead[][], warnings: string[]): PostInput[] {
       captionEnglish: column.english >= 0 ? clip(row[column.english]?.text ?? "", 8000) : "",
       hashtags: column.hashtags >= 0 ? clip(row[column.hashtags]?.text ?? "", 1000) : "",
       status: statusFrom(column.status >= 0 ? (row[column.status]?.text ?? "") : "", warnings, `Row ${headerAt + offset + 2}`),
-      ownerName: "",
+      roles: blankRoles(),
     });
   });
   return posts;

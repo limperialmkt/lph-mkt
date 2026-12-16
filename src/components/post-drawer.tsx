@@ -4,15 +4,21 @@ import { useEffect, useState } from "react";
 import { DriveFigures } from "./drive-figure";
 import {
   captionBundle,
+  defaultRoles,
+  isVideoFormat,
   longDate,
   matchProducts,
   PLATFORMS,
   productLines,
+  ROLE_SLOTS,
   STATUSES,
   type Post,
   type PostInput,
   type Product,
+  type RoleAssignments,
+  type RoleSlot,
   type Status,
+  type TeamMember,
 } from "../lib/model";
 
 function ago(iso: string): string {
@@ -28,10 +34,15 @@ function ago(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(iso));
 }
 
+function sameRoles(left: RoleAssignments, right: RoleAssignments): boolean {
+  return ROLE_SLOTS.every((slot) => left[slot.id] === right[slot.id]);
+}
+
 export function PostDrawer({
   post,
   creating,
   products,
+  members,
   draft,
   dirty,
   conflict,
@@ -40,7 +51,7 @@ export function PostDrawer({
   onClose,
   onSave,
   onStatus,
-  onOwner,
+  onRole,
   onComment,
   onDelete,
   onReload,
@@ -48,6 +59,7 @@ export function PostDrawer({
   post: Post | null;
   creating: boolean;
   products: Product[];
+  members: TeamMember[];
   draft: PostInput;
   dirty: boolean;
   conflict: boolean;
@@ -56,7 +68,7 @@ export function PostDrawer({
   onClose: () => void;
   onSave: () => void;
   onStatus: (status: Status) => void;
-  onOwner: (owner: string) => void;
+  onRole: (slot: RoleSlot, memberId: string) => void;
   onComment: (body: string) => void;
   onDelete: () => void;
   onReload: () => void;
@@ -118,15 +130,28 @@ export function PostDrawer({
               ))}
             </select>
           </label>
-          <label>
-            Owner
-            <input
-              value={draft.ownerName}
-              placeholder="Assign by name"
-              onChange={(event) => onDraft({ ...draft, ownerName: event.target.value })}
-              onBlur={(event) => onOwner(event.target.value)}
-            />
-          </label>
+        </div>
+        <div className="roles">
+          {ROLE_SLOTS.filter((slot) => !slot.videoOnly || isVideoFormat(draft.format)).map((slot) => (
+            <label key={slot.id}>
+              <span>
+                {slot.label}
+                {slot.optional ? <em> optional</em> : null}
+              </span>
+              <select
+                aria-label={slot.label}
+                value={members.some((member) => member.id === draft.roles[slot.id]) ? draft.roles[slot.id] : ""}
+                onChange={(event) => onRole(slot.id, event.target.value)}
+              >
+                <option value="">{slot.optional ? "None" : "Unassigned"}</option>
+                {members.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
         </div>
         {conflict ? (
           <p className="banner">
@@ -226,7 +251,14 @@ export function PostDrawer({
           </label>
           <label>
             Format
-            <input value={draft.format} onChange={(event) => onDraft({ ...draft, format: event.target.value })} />
+            <input
+              value={draft.format}
+              onChange={(event) => {
+                const format = event.target.value;
+                const roles = creating && sameRoles(draft.roles, defaultRoles(draft.format, members)) ? defaultRoles(format, members) : draft.roles;
+                onDraft({ ...draft, format, roles });
+              }}
+            />
           </label>
           <fieldset>
             <legend>Platforms</legend>

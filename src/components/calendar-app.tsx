@@ -6,6 +6,7 @@ import { PostDrawer } from "./post-drawer";
 import {
   BRANDS,
   EMPTY_FILTERS,
+  defaultRoles,
   emptyInput,
   filtersActive,
   formatGroup,
@@ -17,6 +18,7 @@ import {
   type Filters,
   type Post,
   type PostInput,
+  type RoleSlot,
   type Status,
 } from "../lib/model";
 
@@ -61,6 +63,7 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadSummary, setUploadSummary] = useState<ImportSummary | null>(null);
   const [shortlistOpen, setShortlistOpen] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
   const [openedStamp, setOpenedStamp] = useState("");
   const dirty = draft !== null && JSON.stringify(draft) !== baseline;
   const dirtyRef = useRef(dirty);
@@ -140,6 +143,7 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
     const month = payload.month;
     const fallback = month ? `${month.year}-${String(month.month).padStart(2, "0")}-01` : new Date().toISOString().slice(0, 10);
     const next = emptyInput(iso || fallback);
+    next.roles = defaultRoles(next.format, payload.team ?? []);
     setOpenId("new");
     setDraft(next);
     setBaseline(JSON.stringify(next));
@@ -210,18 +214,57 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
     }
   }
 
-  async function changeOwner(owner: string) {
-    if (!draft || openId === "new" || !openId) return;
-    const base = JSON.parse(baseline) as PostInput;
-    if (owner.trim() === base.ownerName) return;
+  async function changeRole(slot: RoleSlot, memberId: string) {
+    if (!draft) return;
+    const previous = draft;
+    const next = { ...draft, roles: { ...draft.roles, [slot]: memberId } };
+    setDraft(next);
+    if (openId === "new" || !openId) return;
     try {
-      await mutate(`/api/posts/${openId}`, "PATCH", { ownerName: owner.trim() });
-      base.ownerName = owner.trim();
+      await mutate(`/api/posts/${openId}`, "PATCH", { roles: { [slot]: memberId } });
+      const base = JSON.parse(baseline) as PostInput;
+      base.roles = { ...base.roles, [slot]: memberId };
       setBaseline(JSON.stringify(base));
-      setDraft({ ...draft, ownerName: owner.trim() });
       await refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not assign the owner.");
+      setDraft(previous);
+      setError(caught instanceof Error ? caught.message : "Could not update the role.");
+    }
+  }
+
+  async function addPerson(form: HTMLFormElement) {
+    const field = new FormData(form).get("person");
+    const person = typeof field === "string" ? field.trim() : "";
+    if (!person) return;
+    setError("");
+    try {
+      await mutate("/api/team", "POST", { name: person });
+      form.reset();
+      await refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not add that person.");
+    }
+  }
+
+  async function renamePerson(id: string, name: string) {
+    const current = (payload.team ?? []).find((member) => member.id === id);
+    if (!current || current.name === name.trim()) return;
+    setError("");
+    try {
+      await mutate(`/api/team/${id}`, "PATCH", { name: name.trim() });
+      await refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not rename that person.");
+    }
+  }
+
+  async function removePerson(id: string) {
+    setError("");
+    try {
+      await mutate(`/api/team/${id}`, "DELETE", {});
+      await refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not remove that person.");
     }
   }
 
@@ -366,6 +409,9 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
                 </select>
               </label>
             ) : null}
+            <button type="button" className="btn" onClick={() => { setTeamOpen(true); setError(""); }}>
+              Team
+            </button>
             <button type="button" className="btn" onClick={() => openNew()}>
               Add post
             </button>
@@ -469,6 +515,14 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
                     </option>
                   ))}
                 </select>
+                <select value={filters.person} onChange={(event) => setFilters({ ...filters, person: event.target.value })} aria-label="Person">
+                  <option value="">By person</option>
+                  {(payload.team ?? []).map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}
+                    </option>
+                  ))}
+                </select>
                 <input
                   value={filters.search}
                   placeholder="Search product name"
@@ -484,10 +538,10 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
             </div>
 
             {view === "calendar" ? (
-              <MonthGrid year={month.year} month={month.month} posts={filtered} onOpen={openPost} onCreate={openNew} />
+              <MonthGrid year={month.year} month={month.month} posts={filtered} members={payload.team ?? []} onOpen={openPost} onCreate={openNew} />
             ) : null}
-            {view === "list" ? <PostList posts={filtered} onOpen={openPost} onStatus={(post, status) => void changeStatus(post, status)} /> : null}
-            {view === "board" ? <StatusBoard posts={filtered} onOpen={openPost} onStatus={(post, status) => void changeStatus(post, status)} /> : null}
+            {view === "list" ? <PostList posts={filtered} members={payload.team ?? []} onOpen={openPost} onStatus={(post, status) => void changeStatus(post, status)} /> : null}
+            {view === "board" ? <StatusBoard posts={filtered} members={payload.team ?? []} onOpen={openPost} onStatus={(post, status) => void changeStatus(post, status)} /> : null}
             {filtersActive(filters) && filtered.length === 0 ? <p className="empty-copy">No posts match these filters.</p> : null}
 
             <div className="foot-row">
@@ -523,6 +577,7 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
           post={serverPost}
           creating={openId === "new"}
           products={month?.products ?? []}
+          members={payload.team ?? []}
           draft={draft}
           dirty={dirty}
           conflict={Boolean(serverPost && dirty && openedStamp && serverPost.updatedAt !== openedStamp)}
@@ -534,10 +589,7 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
             if (openId === "new") setDraft({ ...draft, status });
             else if (serverPost) void changeStatus(serverPost, status);
           }}
-          onOwner={(owner) => {
-            if (openId === "new") setDraft({ ...draft, ownerName: owner });
-            else void changeOwner(owner);
-          }}
+          onRole={(slot, memberId) => void changeRole(slot, memberId)}
           onComment={(body) => void addComment(body)}
           onDelete={() => void removePost()}
           onReload={() => {
@@ -547,6 +599,48 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
             setBaseline(JSON.stringify(next));
           }}
         />
+      ) : null}
+
+      {teamOpen ? (
+        <div className="name-modal" onMouseDown={() => setTeamOpen(false)}>
+          <form
+            className="name-card team-card"
+            onMouseDown={(event) => event.stopPropagation()}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void addPerson(event.currentTarget);
+            }}
+          >
+            <h2>Team</h2>
+            <p>These names fill the role menus on every post. Anyone can change who is assigned.</p>
+            <ul className="team-list">
+              {(payload.team ?? []).map((member) => (
+                <li key={member.id} className="team-row">
+                  <input
+                    aria-label={`${member.name} name`}
+                    defaultValue={member.name}
+                    maxLength={60}
+                    key={`${member.id}-${member.name}`}
+                    onBlur={(event) => void renamePerson(member.id, event.target.value)}
+                  />
+                  <button type="button" className="btn quiet" onClick={() => void removePerson(member.id)}>
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <label htmlFor="person">Add someone</label>
+            <input id="person" name="person" maxLength={60} placeholder="Name" />
+            <div className="team-actions">
+              <button className="btn primary" type="submit">
+                Add
+              </button>
+              <button className="btn" type="button" onClick={() => setTeamOpen(false)}>
+                Done
+              </button>
+            </div>
+          </form>
+        </div>
       ) : null}
 
       {ready && nameOpen ? (

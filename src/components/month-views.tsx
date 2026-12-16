@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  assignedMemberIds,
   formatGroup,
+  initialsByMember,
   longDate,
   monthCells,
   productLines,
@@ -10,6 +12,7 @@ import {
   weekdayLabels,
   type Post,
   type Status,
+  type TeamMember,
 } from "../lib/model";
 
 const SHORT: Record<string, string> = { Facebook: "FB", Instagram: "IG", TikTok: "TT", Telegram: "TG" };
@@ -18,16 +21,32 @@ function labelFor(post: Post): string {
   return productLines(post.productName)[0] || post.pillar || post.theme || "Post";
 }
 
+function OwnerMarks({ post, members }: { post: Post; members: TeamMember[] }) {
+  const marks = initialsByMember(members);
+  const ids = assignedMemberIds(post.roles, post.format).filter((id) => marks.has(id));
+  if (ids.length === 0) return null;
+  const names = ids.map((id) => members.find((member) => member.id === id)?.name).filter(Boolean).join(", ");
+  return (
+    <span className="initials" title={names}>
+      {ids.map((id) => (
+        <span key={id}>{marks.get(id)}</span>
+      ))}
+    </span>
+  );
+}
+
 export function MonthGrid({
   year,
   month,
   posts,
+  members,
   onOpen,
   onCreate,
 }: {
   year: number;
   month: number;
   posts: Post[];
+  members: TeamMember[];
   onOpen: (post: Post) => void;
   onCreate: (iso: string) => void;
 }) {
@@ -64,6 +83,7 @@ export function MonthGrid({
                     {formatGroup(post.format)}
                     {post.platforms.length ? ` · ${post.platforms.map((platform) => SHORT[platform] ?? platform).join(" ")}` : ""}
                   </small>
+                  <OwnerMarks post={post} members={members} />
                 </button>
               ))}
             </div>
@@ -74,7 +94,7 @@ export function MonthGrid({
   );
 }
 
-export function PostList({ posts, onOpen, onStatus }: { posts: Post[]; onOpen: (post: Post) => void; onStatus: (post: Post, status: Status) => void }) {
+export function PostList({ posts, members, onOpen, onStatus }: { posts: Post[]; members: TeamMember[]; onOpen: (post: Post) => void; onStatus: (post: Post, status: Status) => void }) {
   const groups = new Map<string, Post[]>();
   for (const post of posts) {
     const list = groups.get(post.postDate) ?? [];
@@ -94,8 +114,8 @@ export function PostList({ posts, onOpen, onStatus }: { posts: Post[]; onOpen: (
                 <span>{post.theme}</span>
                 <small>
                   {post.pillar} · {formatGroup(post.format)} · {post.platforms.join(", ") || "No platform"}
-                  {post.ownerName ? ` · ${post.ownerName}` : ""}
                 </small>
+                <OwnerMarks post={post} members={members} />
               </button>
               <StatusSelect status={post.status} onChange={(status) => onStatus(post, status)} />
             </article>
@@ -108,10 +128,12 @@ export function PostList({ posts, onOpen, onStatus }: { posts: Post[]; onOpen: (
 
 export function StatusBoard({
   posts,
+  members,
   onOpen,
   onStatus,
 }: {
   posts: Post[];
+  members: TeamMember[];
   onOpen: (post: Post) => void;
   onStatus: (post: Post, status: Status) => void;
 }) {
@@ -133,7 +155,7 @@ export function StatusBoard({
                   <small>
                     {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(post.postDate + "T00:00:00Z"))} · {formatGroup(post.format)}
                   </small>
-                  {post.ownerName ? <em>{post.ownerName}</em> : null}
+                  <OwnerMarks post={post} members={members} />
                 </button>
                 <StatusSelect status={post.status} onChange={(next) => onStatus(post, next)} />
               </article>

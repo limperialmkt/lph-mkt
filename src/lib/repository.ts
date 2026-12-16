@@ -5,9 +5,13 @@ import { HttpError } from "./http";
 import type { ParsedFile, ParsedMonth, ParsedProduct } from "./sheet";
 import {
   BRANDS,
+  ROLE_SLOTS,
+  blankRoles,
   clip,
+  defaultRoles,
   isIsoDate,
   isStatus,
+  isVideoFormat,
   monthKey,
   parsePlatforms,
   visibleNote,
@@ -20,13 +24,41 @@ import {
   type Post,
   type PostInput,
   type Product,
+  type RoleAssignments,
+  type RoleSlot,
   type Status,
+  type TeamMember,
 } from "./model";
 
 type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
 
+const ROLE_COLUMNS: Record<RoleSlot, string> = {
+  content: "content_member_id",
+  shoot: "shoot_member_id",
+  edit: "edit_member_id",
+  product: "product_member_id",
+  talent: "talent_member_id",
+};
+
+const POST_FIELDS = `id, brand_id, month_id, post_date::text as post_date, theme, pillar, platforms, format,
+              product_name, image_links, design_direction, caption_khmer, caption_english, hashtags,
+              status, content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id,
+              updated_by, updated_at::text as updated_at`;
+
+export type PostPatch = Omit<Partial<PostInput>, "roles"> & { roles?: Partial<RoleAssignments> };
+
 function asText(value: unknown): string {
   return value == null ? "" : String(value);
+}
+
+function mapRoles(row: Record<string, unknown>): RoleAssignments {
+  return {
+    content: asText(row.content_member_id),
+    shoot: asText(row.shoot_member_id),
+    edit: asText(row.edit_member_id),
+    product: asText(row.product_member_id),
+    talent: asText(row.talent_member_id),
+  };
 }
 
 function mapPost(row: Record<string, unknown>, comments: Comment[], activity: ActivityItem[]): Post {
@@ -47,7 +79,7 @@ function mapPost(row: Record<string, unknown>, comments: Comment[], activity: Ac
     captionEnglish: asText(row.caption_english),
     hashtags: asText(row.hashtags),
     status: isStatus(status) ? status : "Planned",
-    ownerName: asText(row.owner_name),
+    roles: mapRoles(row),
     updatedBy: asText(row.updated_by),
     updatedAt: asText(row.updated_at),
     comments,
@@ -104,7 +136,8 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
     postCount: Number(row.post_count ?? 0),
   }));
   const chosen = monthId ? summaries.find((month) => month.id === monthId) ?? null : summaries[summaries.length - 1] ?? null;
-  if (!chosen) return { brand: BRANDS[brand], months: summaries, month: null };
+  const team = await listTeam();
+  if (!chosen) return { brand: BRANDS[brand], team, months: summaries, month: null };
 
   const [themes, notes, postRows, productRows] = await Promise.all([
     sql<Record<string, unknown>>(
@@ -116,9 +149,7 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
       [chosen.id],
     ),
     sql<Record<string, unknown>>(
-      `select id, brand_id, month_id, post_date::text as post_date, theme, pillar, platforms, format,
-              product_name, image_links, design_direction, caption_khmer, caption_english, hashtags,
-              status, owner_name, updated_by, updated_at::text as updated_at
+      `select ${POST_FIELDS}
        from posts where brand_id = $1 and month_id = $2 order by post_date, id`,
       [brand, chosen.id],
     ),
@@ -148,6 +179,7 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
   }
   return {
     brand: BRANDS[brand],
+    team,
     months: summaries,
     month: {
       id: chosen.id,
@@ -170,11 +202,64 @@ function readPlatforms(raw: unknown): Platform[] {
   return [];
 }
 
-function readOwner(raw: unknown): string {
-  if (typeof raw !== "string") return "";
+function readMemberId(raw: unknown): string {
+  if (raw == null || raw === "") return "";
+  if (typeof raw !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(raw)) throw new HttpError(400, "Choose someone on the team.");
+  return raw;
+}
+
+function readFullRoles(raw: unknown): RoleAssignments {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new HttpError(400, "Choose someone on the team.");
+  const record = raw as Record<string, unknown>;
+  const roles = blankRoles();
+  for (const slot of ROLE_SLOTS) {
+    if (slot.id in record) roles[slot.id] = readMemberId(record[slot.id]);
+  }
+  return roles;
+}
+
+function readRolePatch(raw: unknown): Partial<RoleAssignments> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new HttpError(400, "Choose someone on the team.");
+  const record = raw as Record<string, unknown>;
+  const roles: Partial<RoleAssignments> = {};
+  for (const slot of ROLE_SLOTS) {
+    if (slot.id in record) roles[slot.id] = readMemberId(record[slot.id]);
+  }
+  if (Object.keys(roles).length === 0) throw new HttpError(400, "Choose someone on the team.");
+  return roles;
+}
+
+function readPersonName(raw: unknown): string {
+  if (typeof raw !== "string") throw new HttpError(400, "Add a name.");
   const name = raw.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
-  if (name.length > 60) throw new HttpError(400, "Owner names can be up to 60 characters.");
+  if (name.length < 1 || name.length > 60) throw new HttpError(400, "Names can be up to 60 characters.");
   return name;
+}
+
+async function listTeam(query: Query = sql): Promise<TeamMember[]> {
+  const rows = await query("select id, name from team_members order by sort_order, name");
+  return rows.map((row) => ({ id: asText(row.id), name: asText(row.name) }));
+}
+
+function knownMember(members: TeamMember[], id: string): string {
+  if (!id) return "";
+  if (!members.some((member) => member.id === id)) throw new HttpError(400, "Choose someone on the team.");
+  return id;
+}
+
+function settleRoles(roles: RoleAssignments, members: TeamMember[], format: string): RoleAssignments {
+  const next = !roles.content && !roles.shoot && !roles.edit ? defaultRoles(format, members) : roles;
+  return {
+    content: knownMember(members, next.content),
+    shoot: knownMember(members, next.shoot),
+    edit: knownMember(members, next.edit),
+    product: knownMember(members, next.product),
+    talent: isVideoFormat(format) ? knownMember(members, next.talent) : "",
+  };
+}
+
+function memberName(members: TeamMember[], id: string): string {
+  return members.find((member) => member.id === id)?.name ?? "";
 }
 
 export function actorFrom(body: Record<string, unknown>): string {
@@ -201,12 +286,12 @@ export function readCreate(body: Record<string, unknown>): PostInput {
     captionEnglish: clip(body.captionEnglish, 8000),
     hashtags: clip(body.hashtags, 1000),
     status,
-    ownerName: readOwner(body.ownerName),
+    roles: "roles" in body ? readFullRoles(body.roles) : blankRoles(),
   };
 }
 
-export function readPatch(body: Record<string, unknown>): Partial<PostInput> {
-  const patch: Partial<PostInput> = {};
+export function readPatch(body: Record<string, unknown>): PostPatch {
+  const patch: PostPatch = {};
   if ("postDate" in body) {
     const postDate = clip(body.postDate, 10);
     if (!isIsoDate(postDate)) throw new HttpError(400, "Choose a valid date.");
@@ -227,7 +312,7 @@ export function readPatch(body: Record<string, unknown>): Partial<PostInput> {
     if (!isStatus(status)) throw new HttpError(400, "Choose a status from the list.");
     patch.status = status;
   }
-  if ("ownerName" in body) patch.ownerName = readOwner(body.ownerName);
+  if ("roles" in body) patch.roles = readRolePatch(body.roles);
   if (Object.keys(patch).length === 0) throw new HttpError(400, "Nothing to update.");
   return patch;
 }
@@ -248,14 +333,17 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
     throw new HttpError(400, "Add a product, a caption, or a theme.");
   }
   const id = randomUUID();
+  const members = await listTeam();
+  const roles = settleRoles(input.roles, members, input.format);
   await transaction(async (query) => {
     const monthId = await ensureMonth(query, brand, input.postDate);
     await query(
       `insert into posts (
          id, brand_id, month_id, post_date, theme, pillar, platforms, format, product_name, image_links,
-         design_direction, caption_khmer, caption_english, hashtags, status, owner_name, updated_by
+         design_direction, caption_khmer, caption_english, hashtags, status,
+         content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id, updated_by
        ) values (
-         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
+         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
        )`,
       [
         id,
@@ -273,7 +361,11 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
         input.captionEnglish,
         input.hashtags,
         input.status,
-        input.ownerName,
+        roles.content || null,
+        roles.shoot || null,
+        roles.edit || null,
+        roles.product || null,
+        roles.talent || null,
         actor,
       ],
     );
@@ -289,23 +381,33 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
 
 async function loadOwnedPost(brand: BrandId, id: string): Promise<Post | null> {
   const rows = await sql<Record<string, unknown>>(
-    `select id, brand_id, month_id, post_date::text as post_date, theme, pillar, platforms, format,
-            product_name, image_links, design_direction, caption_khmer, caption_english, hashtags,
-            status, owner_name, updated_by, updated_at::text as updated_at
-     from posts where id = $1 and brand_id = $2`,
+    `select ${POST_FIELDS} from posts where id = $1 and brand_id = $2`,
     [id, brand],
   );
   if (!rows[0]) return null;
   return mapPost(rows[0], [], []);
 }
 
-export async function updatePost(brand: BrandId, id: string, patch: Partial<PostInput>, actor: string): Promise<void> {
+export async function updatePost(brand: BrandId, id: string, patch: PostPatch, actor: string): Promise<void> {
   const current = await loadOwnedPost(brand, id);
   if (!current) throw new HttpError(404, "That post is not on this brand.");
+  const members = await listTeam();
+  const nextFormat = patch.format ?? current.format;
+  const nextRoles: RoleAssignments = { ...current.roles };
+  if (patch.roles) {
+    for (const slot of ROLE_SLOTS) {
+      const value = patch.roles[slot.id];
+      if (value !== undefined) nextRoles[slot.id] = knownMember(members, value);
+    }
+  }
+  if (!isVideoFormat(nextFormat)) nextRoles.talent = "";
   const lines: string[] = [];
   if (patch.status && patch.status !== current.status) lines.push(`${actor} moved this to ${patch.status}.`);
-  if (patch.ownerName !== undefined && patch.ownerName !== current.ownerName) {
-    lines.push(patch.ownerName ? `${actor} assigned this to ${patch.ownerName}.` : `${actor} cleared the owner.`);
+  for (const slot of ROLE_SLOTS) {
+    if (nextRoles[slot.id] === current.roles[slot.id]) continue;
+    const label = ROLE_SLOTS.find((item) => item.id === slot.id)?.label ?? slot.id;
+    const name = memberName(members, nextRoles[slot.id]);
+    lines.push(name ? `${actor} set ${label} to ${name}.` : `${actor} cleared ${label}.`);
   }
   const writing: string[] = [];
   if (patch.captionKhmer !== undefined && patch.captionKhmer !== current.captionKhmer) writing.push("Khmer caption");
@@ -347,7 +449,9 @@ export async function updatePost(brand: BrandId, id: string, patch: Partial<Post
     if (patch.captionEnglish !== undefined) set("caption_english", patch.captionEnglish);
     if (patch.hashtags !== undefined) set("hashtags", patch.hashtags);
     if (patch.status) set("status", patch.status);
-    if (patch.ownerName !== undefined) set("owner_name", patch.ownerName);
+    for (const slot of ROLE_SLOTS) {
+      if (nextRoles[slot.id] !== current.roles[slot.id]) set(ROLE_COLUMNS[slot.id], nextRoles[slot.id] || null);
+    }
     set("updated_by", actor);
     params.push(id, brand);
     await query(
@@ -419,7 +523,7 @@ function summarize(brand: BrandId, months: ParsedMonth[], existing: Set<string>)
   });
 }
 
-async function insertMonthContents(query: Query, brand: BrandId, month: ParsedMonth, id: string, includeContext: boolean): Promise<void> {
+async function insertMonthContents(query: Query, brand: BrandId, month: ParsedMonth, id: string, includeContext: boolean, members: TeamMember[]): Promise<void> {
   if (includeContext) {
     for (const [index, theme] of month.themes.entries()) {
       await query(
@@ -440,11 +544,13 @@ async function insertMonthContents(query: Query, brand: BrandId, month: ParsedMo
     for (const product of month.products) await insertProduct(query, brand, id, product);
   }
   for (const post of month.posts) {
+    const roles = defaultRoles(post.format, members);
     await query(
       `insert into posts (
          id, brand_id, month_id, post_date, theme, pillar, platforms, format, product_name, image_links,
-         design_direction, caption_khmer, caption_english, hashtags, status
-       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+         design_direction, caption_khmer, caption_english, hashtags, status,
+         content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id
+       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
       [
         randomUUID(),
         brand,
@@ -461,6 +567,11 @@ async function insertMonthContents(query: Query, brand: BrandId, month: ParsedMo
         post.captionEnglish,
         post.hashtags,
         post.status,
+        roles.content || null,
+        roles.shoot || null,
+        roles.edit || null,
+        roles.product || null,
+        roles.talent || null,
       ],
     );
   }
@@ -503,6 +614,7 @@ export async function importCalendar(brand: BrandId, parsed: ParsedFile, mode: "
     return { conflict: true as const, months, warnings: parsed.warnings };
   }
   await transaction(async (query) => {
+    const members = await listTeam(query);
     for (const month of parsed.months) {
       const id = `${brand}-${month.year}-${String(month.month).padStart(2, "0")}`;
       const exists = existing.has(id);
@@ -515,8 +627,37 @@ export async function importCalendar(brand: BrandId, parsed: ParsedFile, mode: "
         [id, brand, month.year, month.month, month.title],
       );
       const full = mode === "replace" || mode === "create" || !exists;
-      await insertMonthContents(query, brand, full ? month : { ...month, themes: [], notes: [], products: [] }, id, full);
+      await insertMonthContents(query, brand, full ? month : { ...month, themes: [], notes: [], products: [] }, id, full, members);
     }
   });
   return { ok: true as const, months, warnings: parsed.warnings };
+}
+
+export async function addTeamMember(rawName: unknown): Promise<TeamMember> {
+  const name = readPersonName(rawName);
+  const existing = await listTeam();
+  if (existing.length >= 40) throw new HttpError(400, "The team list is full.");
+  if (existing.some((member) => member.name.toLowerCase() === name.toLowerCase())) {
+    throw new HttpError(400, "That name is already on the team.");
+  }
+  const id = `tm-${randomUUID()}`;
+  await sql("insert into team_members (id, name, sort_order) values ($1, $2, $3)", [id, name, existing.length + 1]);
+  return { id, name };
+}
+
+export async function renameTeamMember(id: string, rawName: unknown): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new HttpError(404, "That person is not on the team.");
+  const name = readPersonName(rawName);
+  const existing = await listTeam();
+  if (!existing.some((member) => member.id === id)) throw new HttpError(404, "That person is not on the team.");
+  if (existing.some((member) => member.id !== id && member.name.toLowerCase() === name.toLowerCase())) {
+    throw new HttpError(400, "That name is already on the team.");
+  }
+  await sql("update team_members set name = $1 where id = $2", [name, id]);
+}
+
+export async function removeTeamMember(id: string): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new HttpError(404, "That person is not on the team.");
+  const rows = await sql<{ id: string }>("delete from team_members where id = $1 returning id", [id]);
+  if (!rows[0]) throw new HttpError(404, "That person is not on the team.");
 }

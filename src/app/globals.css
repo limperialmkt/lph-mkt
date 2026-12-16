@@ -214,7 +214,7 @@ img { max-width: 100%; display: block; }
 .calendar { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .dows, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .dows div { padding: 0.45rem 0.4rem; color: var(--accent); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
-.day { min-width: 0; min-height: 7.1rem; padding: 0.35rem; border-top: 1px solid var(--line); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 0.3rem; overflow: hidden; }
+.day { min-width: 0; min-height: 8.4rem; padding: 0.35rem; border-top: 1px solid var(--line); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 0.3rem; overflow: hidden; }
 .days .day:nth-child(7n + 1) { border-left: 0; }
 .day.outside { opacity: 0.38; }
 .day-num { align-self: flex-start; border: 0; background: transparent; color: var(--ink); font-family: var(--display); font-size: 1.15rem; padding: 0 0.15rem; }
@@ -232,6 +232,25 @@ img { max-width: 100%; display: block; }
   display: grid;
 }
 .event span, .event small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.initials { display: flex; flex-wrap: wrap; gap: 0.15rem; min-width: 0; }
+.event .initials, .event .initials span { overflow: visible; text-overflow: unset; white-space: nowrap; }
+.initials span {
+  flex: none;
+  font-size: 0.62rem;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 0 0.28rem;
+}
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin: 0.15rem 0 1rem; }
+.roles em { color: var(--muted); font-style: normal; font-weight: 400; }
+.team-card { width: min(28rem, 100%); }
+.team-list { list-style: none; padding: 0; margin: 0 0 0.8rem; display: grid; gap: 0.45rem; }
+.team-row { display: flex; gap: 0.4rem; align-items: center; }
+.team-row input { flex: 1; }
+.team-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
 .event small, .list small, .board small { color: var(--muted); font-size: 0.72rem; }
 .event.quiet { border-style: dashed; background: transparent; }
 
@@ -285,6 +304,7 @@ img { max-width: 100%; display: block; }
 }
 .drawer .btn { border-color: var(--line); color: var(--ink); background: transparent; }
 .drawer .btn.primary { background: var(--accent); color: var(--accent-ink); }
+.drawer label { display: grid; gap: 0.3rem; font-size: 0.82rem; }
 .drawer textarea,
 .drawer input,
 .drawer select {

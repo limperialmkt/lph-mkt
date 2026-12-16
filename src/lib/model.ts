@@ -85,6 +85,91 @@ export function formatGroup(format: string): string {
   return format.trim() || "Other";
 }
 
+export function isVideoFormat(format: string): boolean {
+  const value = format.toLowerCase();
+  return value.includes("reel") || value.includes("tiktok") || value.includes("video");
+}
+
+export const ROLE_SLOTS = [
+  { id: "content", label: "Content", optional: false, videoOnly: false },
+  { id: "shoot", label: "Shoot", optional: false, videoOnly: false },
+  { id: "edit", label: "Edit/Design", optional: false, videoOnly: false },
+  { id: "product", label: "Product input", optional: true, videoOnly: false },
+  { id: "talent", label: "Talent/Presenter", optional: true, videoOnly: true },
+] as const;
+
+export type RoleSlot = (typeof ROLE_SLOTS)[number]["id"];
+export type RoleAssignments = Record<RoleSlot, string>;
+
+export type TeamMember = { id: string; name: string };
+
+const SEEDED_MEMBERS = [
+  { id: "tm-sreynich", name: "Sreynich" },
+  { id: "tm-mengheang", name: "Mengheang" },
+  { id: "tm-pisey", name: "Pisey" },
+  { id: "tm-sales", name: "Sales team" },
+];
+
+export function blankRoles(): RoleAssignments {
+  return { content: "", shoot: "", edit: "", product: "", talent: "" };
+}
+
+function resolveMember(members: TeamMember[], id: string, name: string): string {
+  if (members.some((member) => member.id === id)) return id;
+  return members.find((member) => member.name.toLowerCase() === name.toLowerCase())?.id ?? "";
+}
+
+export function defaultRoles(format: string, members: TeamMember[]): RoleAssignments {
+  const video = isVideoFormat(format);
+  return {
+    content: resolveMember(members, SEEDED_MEMBERS[0].id, SEEDED_MEMBERS[0].name),
+    shoot: resolveMember(members, SEEDED_MEMBERS[1].id, SEEDED_MEMBERS[1].name),
+    edit: video
+      ? resolveMember(members, SEEDED_MEMBERS[1].id, SEEDED_MEMBERS[1].name)
+      : resolveMember(members, SEEDED_MEMBERS[2].id, SEEDED_MEMBERS[2].name),
+    product: "",
+    talent: video ? resolveMember(members, SEEDED_MEMBERS[3].id, SEEDED_MEMBERS[3].name) : "",
+  };
+}
+
+export function visibleSlots(format: string): RoleSlot[] {
+  return ROLE_SLOTS.filter((slot) => !slot.videoOnly || isVideoFormat(format)).map((slot) => slot.id);
+}
+
+export function assignedMemberIds(roles: RoleAssignments, format: string): string[] {
+  const ids: string[] = [];
+  for (const slot of visibleSlots(format)) {
+    const id = roles[slot];
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+export function memberInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "";
+  if (parts.length > 1) return parts.map((part) => part[0]).join("").slice(0, 3).toUpperCase();
+  return parts[0].slice(0, 2).toUpperCase();
+}
+
+export function initialsByMember(members: TeamMember[]): Map<string, string> {
+  const used = new Set<string>();
+  const marks = new Map<string, string>();
+  for (const member of members) {
+    const base = memberInitials(member.name) || "?";
+    const source = member.name.replace(/\s+/g, "");
+    let mark = base;
+    let length = base.length;
+    while (used.has(mark)) {
+      length += 1;
+      mark = (source.slice(0, length) || `${base}${length}`).toUpperCase();
+    }
+    used.add(mark);
+    marks.set(member.id, mark);
+  }
+  return marks;
+}
+
 export function cleanName(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const name = raw.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
@@ -195,7 +280,7 @@ export type PostInput = {
   captionEnglish: string;
   hashtags: string;
   status: Status;
-  ownerName: string;
+  roles: RoleAssignments;
 };
 
 export type Post = PostInput & {
@@ -214,6 +299,7 @@ export type MonthSummary = { id: string; title: string; year: number; month: num
 
 export type CalendarPayload = {
   brand: (typeof BRANDS)[BrandId];
+  team: TeamMember[];
   months: MonthSummary[];
   month: null | {
     id: string;
@@ -233,6 +319,7 @@ export type Filters = {
   pillar: string;
   theme: string;
   status: string;
+  person: string;
   search: string;
 };
 
@@ -242,6 +329,7 @@ export const EMPTY_FILTERS: Filters = {
   pillar: "",
   theme: "",
   status: "",
+  person: "",
   search: "",
 };
 
@@ -253,6 +341,7 @@ export function postMatches(post: Post, filters: Filters): boolean {
   if (filters.pillar && post.pillar !== filters.pillar) return false;
   if (filters.theme && post.theme !== filters.theme) return false;
   if (filters.status && post.status !== filters.status) return false;
+  if (filters.person && !assignedMemberIds(post.roles, post.format).includes(filters.person)) return false;
   const query = filters.search.trim().toLowerCase();
   if (query && !post.productName.toLowerCase().includes(query)) return false;
   return true;
@@ -261,7 +350,7 @@ export function postMatches(post: Post, filters: Filters): boolean {
 export function filtersActive(filters: Filters): boolean {
   return (
     filters.platforms.length > 0 ||
-    Boolean(filters.format || filters.pillar || filters.theme || filters.status || filters.search.trim())
+    Boolean(filters.format || filters.pillar || filters.theme || filters.status || filters.person || filters.search.trim())
   );
 }
 
@@ -285,7 +374,7 @@ export function toInput(post: Post): PostInput {
     captionEnglish: post.captionEnglish,
     hashtags: post.hashtags,
     status: post.status,
-    ownerName: post.ownerName,
+    roles: post.roles,
   };
 }
 
@@ -303,7 +392,7 @@ export function emptyInput(postDate: string): PostInput {
     captionEnglish: "",
     hashtags: "",
     status: "Planned",
-    ownerName: "",
+    roles: blankRoles(),
   };
 }
 

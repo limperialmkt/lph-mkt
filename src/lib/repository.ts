@@ -1,0 +1,520 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { sql, transaction } from "./db";
+import { HttpError } from "./http";
+import type { ParsedFile, ParsedMonth, ParsedProduct } from "./sheet";
+import {
+  BRANDS,
+  clip,
+  isIsoDate,
+  isStatus,
+  monthKey,
+  parsePlatforms,
+  type ActivityItem,
+  type BrandId,
+  type CalendarPayload,
+  type Comment,
+  type MonthSummary,
+  type Platform,
+  type Post,
+  type PostInput,
+  type Product,
+  type Status,
+} from "./model";
+
+type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
+
+function asText(value: unknown): string {
+  return value == null ? "" : String(value);
+}
+
+function mapPost(row: Record<string, unknown>, comments: Comment[], activity: ActivityItem[]): Post {
+  const status = asText(row.status);
+  return {
+    id: asText(row.id),
+    brandId: asText(row.brand_id) as BrandId,
+    monthId: asText(row.month_id),
+    postDate: asText(row.post_date).slice(0, 10),
+    theme: asText(row.theme),
+    pillar: asText(row.pillar),
+    platforms: parsePlatforms(asText(row.platforms)),
+    format: asText(row.format),
+    productName: asText(row.product_name),
+    imageLinks: asText(row.image_links),
+    designDirection: asText(row.design_direction),
+    captionKhmer: asText(row.caption_khmer),
+    captionEnglish: asText(row.caption_english),
+    hashtags: asText(row.hashtags),
+    status: isStatus(status) ? status : "Planned",
+    ownerName: asText(row.owner_name),
+    updatedBy: asText(row.updated_by),
+    updatedAt: asText(row.updated_at),
+    comments,
+    activity,
+  };
+}
+
+function mapProduct(row: Record<string, unknown>): Product {
+  return {
+    id: asText(row.id),
+    role: asText(row.role),
+    usedOn: asText(row.used_on),
+    code: asText(row.code),
+    name: asText(row.name),
+    className: asText(row.class_name),
+    maker: asText(row.maker),
+    sizeLabel: asText(row.size_label),
+    salesPrice: asText(row.sales_price),
+    promotion: asText(row.promotion),
+    promoPrice: asText(row.promo_price),
+    stockQty: asText(row.stock_qty),
+    agingDays: asText(row.aging_days),
+    location: asText(row.location),
+    imageUrl: asText(row.image_url),
+    notes: asText(row.notes),
+  };
+}
+
+async function rowsFor<T extends { post_id: string }>(table: "comments" | "activity", ids: string[]): Promise<T[]> {
+  if (ids.length === 0) return [];
+  const placeholders = ids.map((_, index) => `$${index + 1}`).join(", ");
+  const time = table === "comments" ? "created_at" : "created_at";
+  return sql<T>(
+    `select id, post_id, ${table === "comments" ? "author_name, body" : "actor_name, summary"}, ${time}::text as created_at
+     from ${table} where post_id in (${placeholders}) order by created_at, id`,
+    ids,
+  );
+}
+
+export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promise<CalendarPayload> {
+  const months = await sql<Record<string, unknown>>(
+    `select m.id, m.title, m.year, m.month,
+            (select count(*)::int from posts p where p.month_id = m.id and p.brand_id = m.brand_id) as post_count
+     from months m
+     where m.brand_id = $1
+     order by m.year, m.month`,
+    [brand],
+  );
+  const summaries: MonthSummary[] = months.map((row) => ({
+    id: asText(row.id),
+    title: asText(row.title),
+    year: Number(row.year),
+    month: Number(row.month),
+    postCount: Number(row.post_count ?? 0),
+  }));
+  const chosen = monthId ? summaries.find((month) => month.id === monthId) ?? null : summaries[summaries.length - 1] ?? null;
+  if (!chosen) return { brand: BRANDS[brand], months: summaries, month: null };
+
+  const [themes, notes, postRows, productRows] = await Promise.all([
+    sql<Record<string, unknown>>(
+      "select id, label, summary from week_themes where month_id = $1 order by sort_order, id",
+      [chosen.id],
+    ),
+    sql<Record<string, unknown>>(
+      "select id, body from month_notes where month_id = $1 order by sort_order, id",
+      [chosen.id],
+    ),
+    sql<Record<string, unknown>>(
+      `select id, brand_id, month_id, post_date::text as post_date, theme, pillar, platforms, format,
+              product_name, image_links, design_direction, caption_khmer, caption_english, hashtags,
+              status, owner_name, updated_by, updated_at::text as updated_at
+       from posts where brand_id = $1 and month_id = $2 order by post_date, id`,
+      [brand, chosen.id],
+    ),
+    sql<Record<string, unknown>>(
+      `select id, role, used_on, code, name, class_name, maker, size_label, sales_price, promotion,
+              promo_price, stock_qty, aging_days, location, image_url, notes
+       from products where brand_id = $1 and month_id = $2 order by name`,
+      [brand, chosen.id],
+    ),
+  ]);
+  const ids = postRows.map((row) => asText(row.id));
+  const [commentRows, activityRows] = await Promise.all([
+    rowsFor<{ id: string; post_id: string; author_name: string; body: string; created_at: string }>("comments", ids),
+    rowsFor<{ id: string; post_id: string; actor_name: string; summary: string; created_at: string }>("activity", ids),
+  ]);
+  const comments = new Map<string, Comment[]>();
+  for (const row of commentRows) {
+    const list = comments.get(row.post_id) ?? [];
+    list.push({ id: row.id, authorName: row.author_name, body: row.body, createdAt: row.created_at });
+    comments.set(row.post_id, list);
+  }
+  const activity = new Map<string, ActivityItem[]>();
+  for (const row of activityRows) {
+    const list = activity.get(row.post_id) ?? [];
+    list.push({ id: row.id, actorName: row.actor_name, summary: row.summary, createdAt: row.created_at });
+    activity.set(row.post_id, list);
+  }
+  return {
+    brand: BRANDS[brand],
+    months: summaries,
+    month: {
+      id: chosen.id,
+      title: chosen.title,
+      year: chosen.year,
+      month: chosen.month,
+      themes: themes.map((row) => ({ id: asText(row.id), label: asText(row.label), summary: asText(row.summary) })),
+      notes: notes
+        .map((row) => ({ id: asText(row.id), body: asText(row.body) }))
+        .filter((note) => !/cost|margin/i.test(note.body)),
+      posts: postRows.map((row) => mapPost(row, comments.get(asText(row.id)) ?? [], (activity.get(asText(row.id)) ?? []).slice().reverse())),
+      products: productRows.map(mapProduct),
+    },
+  };
+}
+
+function readPlatforms(raw: unknown): Platform[] {
+  if (Array.isArray(raw)) return parsePlatforms(raw.map((item) => String(item)).join(", "));
+  if (typeof raw === "string") return parsePlatforms(raw);
+  return [];
+}
+
+function readOwner(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const name = raw.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
+  if (name.length > 60) throw new HttpError(400, "Owner names can be up to 60 characters.");
+  return name;
+}
+
+export function actorFrom(body: Record<string, unknown>): string {
+  const name = typeof body.actorName === "string" ? body.actorName.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim() : "";
+  if (name.length < 1 || name.length > 60) throw new HttpError(400, "Add your name first.");
+  return name;
+}
+
+export function readCreate(body: Record<string, unknown>): PostInput {
+  const postDate = clip(body.postDate, 10);
+  if (!isIsoDate(postDate)) throw new HttpError(400, "Choose a valid date.");
+  const status = clip(body.status, 40) || "Planned";
+  if (!isStatus(status)) throw new HttpError(400, "Choose a status from the list.");
+  return {
+    postDate,
+    theme: clip(body.theme, 400),
+    pillar: clip(body.pillar, 120),
+    platforms: readPlatforms(body.platforms),
+    format: clip(body.format, 120),
+    productName: clip(body.productName, 2000),
+    imageLinks: clip(body.imageLinks, 4000),
+    designDirection: clip(body.designDirection, 4000),
+    captionKhmer: clip(body.captionKhmer, 8000),
+    captionEnglish: clip(body.captionEnglish, 8000),
+    hashtags: clip(body.hashtags, 1000),
+    status,
+    ownerName: readOwner(body.ownerName),
+  };
+}
+
+export function readPatch(body: Record<string, unknown>): Partial<PostInput> {
+  const patch: Partial<PostInput> = {};
+  if ("postDate" in body) {
+    const postDate = clip(body.postDate, 10);
+    if (!isIsoDate(postDate)) throw new HttpError(400, "Choose a valid date.");
+    patch.postDate = postDate;
+  }
+  if ("theme" in body) patch.theme = clip(body.theme, 400);
+  if ("pillar" in body) patch.pillar = clip(body.pillar, 120);
+  if ("platforms" in body) patch.platforms = readPlatforms(body.platforms);
+  if ("format" in body) patch.format = clip(body.format, 120);
+  if ("productName" in body) patch.productName = clip(body.productName, 2000);
+  if ("imageLinks" in body) patch.imageLinks = clip(body.imageLinks, 4000);
+  if ("designDirection" in body) patch.designDirection = clip(body.designDirection, 4000);
+  if ("captionKhmer" in body) patch.captionKhmer = clip(body.captionKhmer, 8000);
+  if ("captionEnglish" in body) patch.captionEnglish = clip(body.captionEnglish, 8000);
+  if ("hashtags" in body) patch.hashtags = clip(body.hashtags, 1000);
+  if ("status" in body) {
+    const status = clip(body.status, 40);
+    if (!isStatus(status)) throw new HttpError(400, "Choose a status from the list.");
+    patch.status = status;
+  }
+  if ("ownerName" in body) patch.ownerName = readOwner(body.ownerName);
+  if (Object.keys(patch).length === 0) throw new HttpError(400, "Nothing to update.");
+  return patch;
+}
+
+async function ensureMonth(query: Query, brand: BrandId, isoDate: string): Promise<string> {
+  const key = monthKey(brand, isoDate);
+  if (!key) throw new HttpError(400, "Choose a valid date.");
+  await query(
+    `insert into months (id, brand_id, year, month, title) values ($1, $2, $3, $4, $5)
+     on conflict (id) do nothing`,
+    [key.id, brand, key.year, key.month, key.title],
+  );
+  return key.id;
+}
+
+export async function createPost(brand: BrandId, input: PostInput, actor: string): Promise<string> {
+  if (!input.productName.trim() && !input.captionKhmer.trim() && !input.theme.trim()) {
+    throw new HttpError(400, "Add a product, a caption, or a theme.");
+  }
+  const id = randomUUID();
+  await transaction(async (query) => {
+    const monthId = await ensureMonth(query, brand, input.postDate);
+    await query(
+      `insert into posts (
+         id, brand_id, month_id, post_date, theme, pillar, platforms, format, product_name, image_links,
+         design_direction, caption_khmer, caption_english, hashtags, status, owner_name, updated_by
+       ) values (
+         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17
+       )`,
+      [
+        id,
+        brand,
+        monthId,
+        input.postDate,
+        input.theme,
+        input.pillar,
+        input.platforms.join(", "),
+        input.format,
+        input.productName,
+        input.imageLinks,
+        input.designDirection,
+        input.captionKhmer,
+        input.captionEnglish,
+        input.hashtags,
+        input.status,
+        input.ownerName,
+        actor,
+      ],
+    );
+    await query("insert into activity (id, post_id, actor_name, summary) values ($1, $2, $3, $4)", [
+      randomUUID(),
+      id,
+      actor,
+      `${actor} added this post.`,
+    ]);
+  });
+  return id;
+}
+
+async function loadOwnedPost(brand: BrandId, id: string): Promise<Post | null> {
+  const rows = await sql<Record<string, unknown>>(
+    `select id, brand_id, month_id, post_date::text as post_date, theme, pillar, platforms, format,
+            product_name, image_links, design_direction, caption_khmer, caption_english, hashtags,
+            status, owner_name, updated_by, updated_at::text as updated_at
+     from posts where id = $1 and brand_id = $2`,
+    [id, brand],
+  );
+  if (!rows[0]) return null;
+  return mapPost(rows[0], [], []);
+}
+
+export async function updatePost(brand: BrandId, id: string, patch: Partial<PostInput>, actor: string): Promise<void> {
+  const current = await loadOwnedPost(brand, id);
+  if (!current) throw new HttpError(404, "That post is not on this brand.");
+  const lines: string[] = [];
+  if (patch.status && patch.status !== current.status) lines.push(`${actor} moved this to ${patch.status}.`);
+  if (patch.ownerName !== undefined && patch.ownerName !== current.ownerName) {
+    lines.push(patch.ownerName ? `${actor} assigned this to ${patch.ownerName}.` : `${actor} cleared the owner.`);
+  }
+  const writing: string[] = [];
+  if (patch.captionKhmer !== undefined && patch.captionKhmer !== current.captionKhmer) writing.push("Khmer caption");
+  if (patch.captionEnglish !== undefined && patch.captionEnglish !== current.captionEnglish) writing.push("English gist");
+  if (patch.hashtags !== undefined && patch.hashtags !== current.hashtags) writing.push("hashtags");
+  if (patch.designDirection !== undefined && patch.designDirection !== current.designDirection) writing.push("design brief");
+  if (writing.length) lines.push(`${actor} updated the ${writing.join(", ")}.`);
+  const details: string[] = [];
+  if (patch.theme !== undefined && patch.theme !== current.theme) details.push("theme");
+  if (patch.pillar !== undefined && patch.pillar !== current.pillar) details.push("pillar");
+  if (patch.format !== undefined && patch.format !== current.format) details.push("format");
+  if (patch.productName !== undefined && patch.productName !== current.productName) details.push("product");
+  if (patch.imageLinks !== undefined && patch.imageLinks !== current.imageLinks) details.push("images");
+  if (patch.postDate !== undefined && patch.postDate !== current.postDate) details.push("date");
+  if (patch.platforms && patch.platforms.join(", ") !== current.platforms.join(", ")) details.push("platforms");
+  if (details.length) lines.push(`${actor} updated the ${details.join(", ")}.`);
+  if (lines.length === 0) return;
+
+  await transaction(async (query) => {
+    const sets: string[] = [];
+    const params: unknown[] = [];
+    const set = (column: string, value: unknown) => {
+      params.push(value);
+      sets.push(`${column} = $${params.length}`);
+    };
+    if (patch.postDate && patch.postDate !== current.postDate) {
+      const monthId = await ensureMonth(query, brand, patch.postDate);
+      set("post_date", patch.postDate);
+      set("month_id", monthId);
+    }
+    if (patch.theme !== undefined) set("theme", patch.theme);
+    if (patch.pillar !== undefined) set("pillar", patch.pillar);
+    if (patch.platforms) set("platforms", patch.platforms.join(", "));
+    if (patch.format !== undefined) set("format", patch.format);
+    if (patch.productName !== undefined) set("product_name", patch.productName);
+    if (patch.imageLinks !== undefined) set("image_links", patch.imageLinks);
+    if (patch.designDirection !== undefined) set("design_direction", patch.designDirection);
+    if (patch.captionKhmer !== undefined) set("caption_khmer", patch.captionKhmer);
+    if (patch.captionEnglish !== undefined) set("caption_english", patch.captionEnglish);
+    if (patch.hashtags !== undefined) set("hashtags", patch.hashtags);
+    if (patch.status) set("status", patch.status);
+    if (patch.ownerName !== undefined) set("owner_name", patch.ownerName);
+    set("updated_by", actor);
+    params.push(id, brand);
+    await query(
+      `update posts set ${sets.join(", ")}, updated_at = now() where id = $${params.length - 1} and brand_id = $${params.length}`,
+      params,
+    );
+    for (const summary of lines) {
+      await query("insert into activity (id, post_id, actor_name, summary) values ($1, $2, $3, $4)", [
+        randomUUID(),
+        id,
+        actor,
+        summary,
+      ]);
+    }
+  });
+}
+
+export async function deletePost(brand: BrandId, id: string): Promise<void> {
+  const rows = await sql<{ id: string }>("delete from posts where id = $1 and brand_id = $2 returning id", [id, brand]);
+  if (!rows[0]) throw new HttpError(404, "That post is not on this brand.");
+}
+
+export async function deleteEmptyMonth(brand: BrandId, id: string): Promise<void> {
+  const rows = await sql<{ id: string }>(
+    `delete from months where id = $1 and brand_id = $2
+     and not exists (select 1 from posts p where p.month_id = months.id)
+     returning id`,
+    [id, brand],
+  );
+  if (!rows[0]) throw new HttpError(400, "Only an empty month can be removed.");
+}
+
+export async function addComment(brand: BrandId, postId: string, author: string, body: string): Promise<void> {
+  const text = body.replace(/\u0000/g, "").trim();
+  if (text.length < 1 || text.length > 2000) throw new HttpError(400, "Write a comment of up to 2000 characters.");
+  const owned = await sql<{ id: string }>("select id from posts where id = $1 and brand_id = $2", [postId, brand]);
+  if (!owned[0]) throw new HttpError(404, "That post is not on this brand.");
+  await sql("insert into comments (id, post_id, author_name, body) values ($1, $2, $3, $4)", [
+    randomUUID(),
+    postId,
+    author,
+    text,
+  ]);
+}
+
+export type MonthImportSummary = {
+  id: string;
+  title: string;
+  posts: number;
+  products: number;
+  exists: boolean;
+};
+
+async function existingMonthIds(brand: BrandId, months: ParsedMonth[]): Promise<Set<string>> {
+  if (months.length === 0) return new Set();
+  const ids = months.map((month) => `${brand}-${month.year}-${String(month.month).padStart(2, "0")}`);
+  const placeholders = ids.map((_, index) => `$${index + 2}`).join(", ");
+  const rows = await sql<{ id: string }>(
+    `select id from months where brand_id = $1 and id in (${placeholders})`,
+    [brand, ...ids],
+  );
+  return new Set(rows.map((row) => row.id));
+}
+
+function summarize(brand: BrandId, months: ParsedMonth[], existing: Set<string>): MonthImportSummary[] {
+  return months.map((month) => {
+    const id = `${brand}-${month.year}-${String(month.month).padStart(2, "0")}`;
+    return { id, title: month.title, posts: month.posts.length, products: month.products.length, exists: existing.has(id) };
+  });
+}
+
+async function insertMonthContents(query: Query, brand: BrandId, month: ParsedMonth, id: string, includeContext: boolean): Promise<void> {
+  if (includeContext) {
+    for (const [index, theme] of month.themes.entries()) {
+      await query(
+        "insert into week_themes (id, month_id, label, summary, sort_order) values ($1, $2, $3, $4, $5)",
+        [randomUUID(), id, theme.label, theme.summary, index + 1],
+      );
+    }
+    for (const [index, note] of month.notes.entries()) {
+      if (/cost|margin/i.test(note)) continue;
+      await query("insert into month_notes (id, month_id, body, sort_order) values ($1, $2, $3, $4)", [
+        randomUUID(),
+        id,
+        note,
+        index + 1,
+      ]);
+    }
+    for (const product of month.products) await insertProduct(query, brand, id, product);
+  }
+  for (const post of month.posts) {
+    await query(
+      `insert into posts (
+         id, brand_id, month_id, post_date, theme, pillar, platforms, format, product_name, image_links,
+         design_direction, caption_khmer, caption_english, hashtags, status
+       ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+      [
+        randomUUID(),
+        brand,
+        id,
+        post.postDate,
+        post.theme,
+        post.pillar,
+        post.platforms.join(", "),
+        post.format,
+        post.productName,
+        post.imageLinks,
+        post.designDirection,
+        post.captionKhmer,
+        post.captionEnglish,
+        post.hashtags,
+        post.status,
+      ],
+    );
+  }
+}
+
+async function insertProduct(query: Query, brand: BrandId, monthId: string, product: ParsedProduct): Promise<void> {
+  await query(
+    `insert into products (
+       id, brand_id, month_id, role, used_on, code, name, class_name, maker, size_label, sales_price,
+       promotion, promo_price, stock_qty, aging_days, location, image_url, notes
+     ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
+    [
+      randomUUID(),
+      brand,
+      monthId,
+      product.role,
+      product.usedOn,
+      product.code,
+      product.name,
+      product.className,
+      product.maker,
+      product.sizeLabel,
+      product.salesPrice,
+      product.promotion,
+      product.promoPrice,
+      product.stockQty,
+      product.agingDays,
+      product.location,
+      product.imageUrl,
+      product.notes,
+    ],
+  );
+}
+
+export async function importCalendar(brand: BrandId, parsed: ParsedFile, mode: "preview" | "create" | "append" | "replace") {
+  const existing = await existingMonthIds(brand, parsed.months);
+  const months = summarize(brand, parsed.months, existing);
+  if (mode === "preview") return { preview: true as const, months, warnings: parsed.warnings };
+  if (mode === "create" && months.some((month) => month.exists)) {
+    return { conflict: true as const, months, warnings: parsed.warnings };
+  }
+  await transaction(async (query) => {
+    for (const month of parsed.months) {
+      const id = `${brand}-${month.year}-${String(month.month).padStart(2, "0")}`;
+      const exists = existing.has(id);
+      if (mode === "replace" && exists) {
+        await query("delete from months where id = $1 and brand_id = $2", [id, brand]);
+      }
+      await query(
+        `insert into months (id, brand_id, year, month, title) values ($1, $2, $3, $4, $5)
+         on conflict (id) do nothing`,
+        [id, brand, month.year, month.month, month.title],
+      );
+      const full = mode === "replace" || mode === "create" || !exists;
+      await insertMonthContents(query, brand, full ? month : { ...month, themes: [], notes: [], products: [] }, id, full);
+    }
+  });
+  return { ok: true as const, months, warnings: parsed.warnings };
+}

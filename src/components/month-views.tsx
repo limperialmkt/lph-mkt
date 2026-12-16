@@ -1,14 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import {
-  assignedMemberIds,
   formatGroup,
-  initialsByMember,
   longDate,
   monthCells,
   productLines,
+  ROLE_SLOTS,
   shortDay,
   STATUSES,
+  visibleSlots,
   weekdayLabels,
   type Post,
   type Status,
@@ -21,16 +22,56 @@ function labelFor(post: Post): string {
   return productLines(post.productName)[0] || post.pillar || post.theme || "Post";
 }
 
-function OwnerMarks({ post, members }: { post: Post; members: TeamMember[] }) {
-  const marks = initialsByMember(members);
-  const ids = assignedMemberIds(post.roles, post.format).filter((id) => marks.has(id));
-  if (ids.length === 0) return null;
-  const names = ids.map((id) => members.find((member) => member.id === id)?.name).filter(Boolean).join(", ");
+function peopleOn(post: Post, members: TeamMember[]) {
+  const people: { id: string; name: string; roles: string[] }[] = [];
+  for (const slot of visibleSlots(post.format)) {
+    const id = post.roles[slot];
+    const member = members.find((item) => item.id === id);
+    if (!member) continue;
+    const word = ROLE_SLOTS.find((item) => item.id === slot)?.label ?? slot;
+    const short = word === "Edit/Design" ? "Edit" : word === "Product input" ? "Product" : word === "Talent/Presenter" ? "Talent" : word;
+    const found = people.find((person) => person.id === id);
+    if (found) found.roles.push(short);
+    else people.push({ id, name: member.name, roles: [short] });
+  }
+  return people;
+}
+
+function OwnerNames({ post, members, tap = false }: { post: Post; members: TeamMember[]; tap?: boolean }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const people = peopleOn(post, members);
+  if (people.length === 0) return null;
   return (
-    <span className="initials" title={names}>
-      {ids.map((id) => (
-        <span key={id}>{marks.get(id)}</span>
-      ))}
+    <span className="owners">
+      {people.map((person) => {
+        const title = `${person.roles.join(", ")}: ${person.name}`;
+        const body = (
+          <>
+            <em>{person.roles.join(", ")}</em> {person.name}
+          </>
+        );
+        if (!tap) {
+          return (
+            <span key={person.id} className="owner-chip" title={title}>
+              {body}
+            </span>
+          );
+        }
+        return (
+          <button
+            key={person.id}
+            type="button"
+            className={openId === person.id ? "owner-chip open" : "owner-chip"}
+            title={title}
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpenId(openId === person.id ? null : person.id);
+            }}
+          >
+            {body}
+          </button>
+        );
+      })}
     </span>
   );
 }
@@ -72,19 +113,26 @@ export function MonthGrid({
                 {shortDay(cell.iso)}
               </button>
               {dayPosts.map((post) => (
-                <button
+                <div
                   key={post.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   className={post.pillar.includes("Commemoration") ? "event quiet" : "event"}
                   onClick={() => onOpen(post)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onOpen(post);
+                    }
+                  }}
                 >
                   <span>{labelFor(post)}</span>
                   <small>
                     {formatGroup(post.format)}
                     {post.platforms.length ? ` · ${post.platforms.map((platform) => SHORT[platform] ?? platform).join(" ")}` : ""}
                   </small>
-                  <OwnerMarks post={post} members={members} />
-                </button>
+                  <OwnerNames post={post} members={members} tap />
+                </div>
               ))}
             </div>
           );
@@ -115,7 +163,7 @@ export function PostList({ posts, members, onOpen, onStatus }: { posts: Post[]; 
                 <small>
                   {post.pillar} · {formatGroup(post.format)} · {post.platforms.join(", ") || "No platform"}
                 </small>
-                <OwnerMarks post={post} members={members} />
+                <OwnerNames post={post} members={members} />
               </button>
               <StatusSelect status={post.status} onChange={(status) => onStatus(post, status)} />
             </article>
@@ -155,7 +203,7 @@ export function StatusBoard({
                   <small>
                     {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(post.postDate + "T00:00:00Z"))} · {formatGroup(post.format)}
                   </small>
-                  <OwnerMarks post={post} members={members} />
+                  <OwnerNames post={post} members={members} />
                 </button>
                 <StatusSelect status={post.status} onChange={(next) => onStatus(post, next)} />
               </article>

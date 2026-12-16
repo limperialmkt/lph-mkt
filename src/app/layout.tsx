@@ -8,8 +8,8 @@ const warm = Fraunces({ subsets: ["latin"], weight: ["500", "600"], variable: "-
 const khmer = Noto_Sans_Khmer({ subsets: ["khmer"], weight: ["400", "500", "600"], variable: "--font-khmer" });
 
 export const metadata: Metadata = {
-  title: "LPH Content Calendar",
-  description: "Monthly social calendar for Limperial Luxury and LP Home.",
+  title: "LPH-MKT",
+  description: "LPH-MKT for the Limperial Luxury and LP Home showrooms.",
   robots: { index: false, follow: false },
 };
 

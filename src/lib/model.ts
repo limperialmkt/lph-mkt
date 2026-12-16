@@ -3,7 +3,7 @@ export const BRANDS = {
     id: "lpl" as const,
     name: "Limperial Luxury",
     shortName: "LPL",
-    tab: "Limperial",
+    tab: "Limperial Luxury",
   },
   lph: {
     id: "lph" as const,
@@ -102,6 +102,19 @@ export type RoleSlot = (typeof ROLE_SLOTS)[number]["id"];
 export type RoleAssignments = Record<RoleSlot, string>;
 
 export type TeamMember = { id: string; name: string };
+
+export const CATALOG_KINDS = ["format", "pillar", "theme"] as const;
+export type CatalogKind = (typeof CATALOG_KINDS)[number];
+export type CatalogTerm = { id: string; kind: CatalogKind; label: string };
+export type CatalogLists = { formats: CatalogTerm[]; pillars: CatalogTerm[]; themes: CatalogTerm[] };
+
+export function emptyLists(): CatalogLists {
+  return { formats: [], pillars: [], themes: [] };
+}
+
+export function isCatalogKind(value: unknown): value is CatalogKind {
+  return value === "format" || value === "pillar" || value === "theme";
+}
 
 const SEEDED_MEMBERS = [
   { id: "tm-sreynich", name: "Sreynich" },
@@ -300,6 +313,7 @@ export type MonthSummary = { id: string; title: string; year: number; month: num
 export type CalendarPayload = {
   brand: (typeof BRANDS)[BrandId];
   team: TeamMember[];
+  lists: CatalogLists;
   months: MonthSummary[];
   month: null | {
     id: string;
@@ -337,7 +351,7 @@ export function postMatches(post: Post, filters: Filters): boolean {
   if (filters.platforms.length > 0 && !filters.platforms.some((platform) => post.platforms.includes(platform as Platform))) {
     return false;
   }
-  if (filters.format && formatGroup(post.format) !== filters.format) return false;
+  if (filters.format && post.format !== filters.format) return false;
   if (filters.pillar && post.pillar !== filters.pillar) return false;
   if (filters.theme && post.theme !== filters.theme) return false;
   if (filters.status && post.status !== filters.status) return false;

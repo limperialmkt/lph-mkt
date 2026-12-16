@@ -5,6 +5,7 @@ import { HttpError } from "./http";
 import type { ParsedFile, ParsedMonth, ParsedProduct } from "./sheet";
 import {
   BRANDS,
+  CATALOG_KINDS,
   ROLE_SLOTS,
   blankRoles,
   clip,
@@ -18,6 +19,9 @@ import {
   type ActivityItem,
   type BrandId,
   type CalendarPayload,
+  type CatalogKind,
+  type CatalogLists,
+  type CatalogTerm,
   type Comment,
   type MonthSummary,
   type Platform,
@@ -136,8 +140,8 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
     postCount: Number(row.post_count ?? 0),
   }));
   const chosen = monthId ? summaries.find((month) => month.id === monthId) ?? null : summaries[summaries.length - 1] ?? null;
-  const team = await listTeam();
-  if (!chosen) return { brand: BRANDS[brand], team, months: summaries, month: null };
+  const [team, lists] = await Promise.all([listTeam(), listTerms(brand)]);
+  if (!chosen) return { brand: BRANDS[brand], team, lists, months: summaries, month: null };
 
   const [themes, notes, postRows, productRows] = await Promise.all([
     sql<Record<string, unknown>>(
@@ -180,6 +184,7 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
   return {
     brand: BRANDS[brand],
     team,
+    lists,
     months: summaries,
     month: {
       id: chosen.id,
@@ -390,7 +395,7 @@ async function loadOwnedPost(brand: BrandId, id: string): Promise<Post | null> {
 
 export async function updatePost(brand: BrandId, id: string, patch: PostPatch, actor: string): Promise<void> {
   const current = await loadOwnedPost(brand, id);
-  if (!current) throw new HttpError(404, "That post is not on this brand.");
+  if (!current) throw new HttpError(404, "That post is not on this showroom.");
   const members = await listTeam();
   const nextFormat = patch.format ?? current.format;
   const nextRoles: RoleAssignments = { ...current.roles };
@@ -471,7 +476,7 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
 
 export async function deletePost(brand: BrandId, id: string): Promise<void> {
   const rows = await sql<{ id: string }>("delete from posts where id = $1 and brand_id = $2 returning id", [id, brand]);
-  if (!rows[0]) throw new HttpError(404, "That post is not on this brand.");
+  if (!rows[0]) throw new HttpError(404, "That post is not on this showroom.");
 }
 
 export async function deleteEmptyMonth(brand: BrandId, id: string): Promise<void> {
@@ -488,7 +493,7 @@ export async function addComment(brand: BrandId, postId: string, author: string,
   const text = body.replace(/\u0000/g, "").trim();
   if (text.length < 1 || text.length > 2000) throw new HttpError(400, "Write a comment of up to 2000 characters.");
   const owned = await sql<{ id: string }>("select id from posts where id = $1 and brand_id = $2", [postId, brand]);
-  if (!owned[0]) throw new HttpError(404, "That post is not on this brand.");
+  if (!owned[0]) throw new HttpError(404, "That post is not on this showroom.");
   await sql("insert into comments (id, post_id, author_name, body) values ($1, $2, $3, $4)", [
     randomUUID(),
     postId,
@@ -627,7 +632,9 @@ export async function importCalendar(brand: BrandId, parsed: ParsedFile, mode: "
         [id, brand, month.year, month.month, month.title],
       );
       const full = mode === "replace" || mode === "create" || !exists;
-      await insertMonthContents(query, brand, full ? month : { ...month, themes: [], notes: [], products: [] }, id, full, members);
+      const stored = full ? month : { ...month, themes: [], notes: [], products: [] };
+      await insertMonthContents(query, brand, stored, id, full, members);
+      await rememberTerms(query, brand, stored.posts);
     }
   });
   return { ok: true as const, months, warnings: parsed.warnings };
@@ -660,4 +667,136 @@ export async function removeTeamMember(id: string): Promise<void> {
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new HttpError(404, "That person is not on the team.");
   const rows = await sql<{ id: string }>("delete from team_members where id = $1 returning id", [id]);
   if (!rows[0]) throw new HttpError(404, "That person is not on the team.");
+}
+
+const TERM_COLUMN: Record<CatalogKind, "format" | "pillar" | "theme"> = {
+  format: "format",
+  pillar: "pillar",
+  theme: "theme",
+};
+
+function readTermLabel(kind: CatalogKind, raw: unknown): string {
+  const max = kind === "theme" ? 400 : 120;
+  if (typeof raw !== "string") throw new HttpError(400, "Add a name.");
+  const label = raw.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  if (label.length < 1) throw new HttpError(400, "Add a name.");
+  return label;
+}
+
+async function listTerms(brand: BrandId, query: Query = sql): Promise<CatalogLists> {
+  const rows = await query(
+    "select id, kind, label from catalog_terms where brand_id = $1 order by sort_order, label",
+    [brand],
+  );
+  const lists: CatalogLists = { formats: [], pillars: [], themes: [] };
+  for (const row of rows) {
+    const term: CatalogTerm = { id: asText(row.id), kind: asText(row.kind) as CatalogKind, label: asText(row.label) };
+    if (term.kind === "format") lists.formats.push(term);
+    else if (term.kind === "pillar") lists.pillars.push(term);
+    else if (term.kind === "theme") lists.themes.push(term);
+  }
+  return lists;
+}
+
+async function rememberTerms(query: Query, brand: BrandId, posts: { format: string; pillar: string; theme: string }[]): Promise<void> {
+  for (const kind of CATALOG_KINDS) {
+    const seen = new Set<string>();
+    for (const post of posts) {
+      const label = post[kind].replace(/\s+/g, " ").trim();
+      const key = label.toLowerCase();
+      if (!label || seen.has(key)) continue;
+      seen.add(key);
+      const existing = await query(
+        "select id from catalog_terms where brand_id = $1 and kind = $2 and lower(label) = lower($3)",
+        [brand, kind, label],
+      );
+      if (existing[0]) continue;
+      const count = await query<{ n: number }>(
+        "select count(*)::int as n from catalog_terms where brand_id = $1 and kind = $2",
+        [brand, kind],
+      );
+      if (Number(count[0]?.n ?? 0) >= 80) continue;
+      const sort = await query<{ n: number }>(
+        "select coalesce(max(sort_order), 0)::int as n from catalog_terms where brand_id = $1 and kind = $2",
+        [brand, kind],
+      );
+      await query(
+        "insert into catalog_terms (id, brand_id, kind, label, sort_order) values ($1, $2, $3, $4, $5) on conflict (brand_id, kind, label) do nothing",
+        [`ct-${randomUUID()}`, brand, kind, label, Number(sort[0]?.n ?? 0) + 1],
+      );
+    }
+  }
+}
+
+export async function addTerm(brand: BrandId, kind: CatalogKind, rawLabel: unknown): Promise<CatalogTerm> {
+  const label = readTermLabel(kind, rawLabel);
+  const existing = await listTerms(brand);
+  const bucket = kind === "format" ? existing.formats : kind === "pillar" ? existing.pillars : existing.themes;
+  if (bucket.length >= 80) throw new HttpError(400, "That list is full.");
+  if (bucket.some((term) => term.label.toLowerCase() === label.toLowerCase())) {
+    throw new HttpError(400, "That name is already in the list.");
+  }
+  const id = `ct-${randomUUID()}`;
+  await sql("insert into catalog_terms (id, brand_id, kind, label, sort_order) values ($1, $2, $3, $4, $5)", [
+    id,
+    brand,
+    kind,
+    label,
+    bucket.length + 1,
+  ]);
+  return { id, kind, label };
+}
+
+export async function renameTerm(brand: BrandId, id: string, rawLabel: unknown): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new HttpError(404, "That entry is not on this showroom.");
+  const rows = await sql<{ id: string; kind: string; label: string }>(
+    "select id, kind, label from catalog_terms where id = $1 and brand_id = $2",
+    [id, brand],
+  );
+  const current = rows[0];
+  if (!current || !CATALOG_KINDS.includes(current.kind as CatalogKind)) {
+    throw new HttpError(404, "That entry is not on this showroom.");
+  }
+  const kind = current.kind as CatalogKind;
+  const label = readTermLabel(kind, rawLabel);
+  if (label === current.label) return;
+  const duplicate = await sql<{ id: string }>(
+    "select id from catalog_terms where brand_id = $1 and kind = $2 and lower(label) = lower($3) and id <> $4",
+    [brand, kind, label, id],
+  );
+  if (duplicate[0]) throw new HttpError(400, "That name is already in the list.");
+  const column = TERM_COLUMN[kind];
+  await transaction(async (query) => {
+    await query(`update posts set ${column} = $1, updated_at = now() where brand_id = $2 and ${column} = $3`, [
+      label,
+      brand,
+      current.label,
+    ]);
+    await query("update catalog_terms set label = $1 where id = $2 and brand_id = $3", [label, id, brand]);
+  });
+}
+
+export async function removeTerm(
+  brand: BrandId,
+  id: string,
+  confirm: boolean,
+): Promise<{ ok: true } | { used: number; label: string }> {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new HttpError(404, "That entry is not on this showroom.");
+  const rows = await sql<{ id: string; kind: string; label: string }>(
+    "select id, kind, label from catalog_terms where id = $1 and brand_id = $2",
+    [id, brand],
+  );
+  const current = rows[0];
+  if (!current || !CATALOG_KINDS.includes(current.kind as CatalogKind)) {
+    throw new HttpError(404, "That entry is not on this showroom.");
+  }
+  const column = TERM_COLUMN[current.kind as CatalogKind];
+  const used = await sql<{ n: number }>(
+    `select count(*)::int as n from posts where brand_id = $1 and ${column} = $2`,
+    [brand, current.label],
+  );
+  const count = Number(used[0]?.n ?? 0);
+  if (count > 0 && !confirm) return { used: count, label: current.label };
+  await sql("delete from catalog_terms where id = $1 and brand_id = $2", [id, brand]);
+  return { ok: true };
 }

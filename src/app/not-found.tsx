@@ -1,10 +1,10 @@
 export default function NotFound() {
   return (
     <main className="gate">
-      <p className="eyebrow">LPH Content Calendar</p>
+      <p className="eyebrow">LPH-MKT</p>
       <h1>That page is not here</h1>
       <p>
-        <a href="/lpl">Open the calendar</a>
+        <a href="/lpl">Open Content Calendar</a>
       </p>
     </main>
   );

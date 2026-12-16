@@ -102,6 +102,16 @@ img { max-width: 100%; display: block; }
 .shell-title { display: grid; min-width: 10rem; }
 .shell-title strong { font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
 .shell-title span { color: var(--shell-muted); font-size: 0.78rem; }
+.section-nav { display: flex; gap: 0.8rem; align-items: center; }
+.section-nav a {
+  text-decoration: none;
+  color: var(--shell-ink);
+  font-weight: 600;
+  font-size: 0.92rem;
+  border-bottom: 2px solid #2c261f;
+  padding: 0.15rem 0;
+  white-space: nowrap;
+}
 .brand-switch {
   display: flex;
   gap: 0.15rem;
@@ -112,8 +122,9 @@ img { max-width: 100%; display: block; }
 .brand-switch a {
   text-decoration: none;
   color: var(--shell-muted);
-  padding: 0.4rem 0.9rem;
+  padding: 0.4rem 0.85rem;
   border-radius: 999px;
+  white-space: nowrap;
 }
 .brand-switch a[aria-current="page"] {
   background: white;
@@ -230,20 +241,29 @@ img { max-width: 100%; display: block; }
   border-radius: var(--radius);
   padding: 0.3rem 0.4rem;
   display: grid;
+  cursor: pointer;
 }
 .event span, .event small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.initials { display: flex; flex-wrap: wrap; gap: 0.15rem; min-width: 0; }
-.event .initials, .event .initials span { overflow: visible; text-overflow: unset; white-space: nowrap; }
-.initials span {
-  flex: none;
-  font-size: 0.62rem;
-  line-height: 1.35;
-  letter-spacing: 0.03em;
-  border: 1px solid var(--line);
+.owners { display: flex; flex-wrap: wrap; gap: 0.15rem 0.45rem; min-width: 0; }
+.event .owners { overflow: visible; text-overflow: unset; white-space: normal; }
+.owner-chip {
+  border: 0;
+  background: transparent;
   color: var(--accent);
-  border-radius: 999px;
-  padding: 0 0.28rem;
+  font: inherit;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  padding: 0;
+  text-align: left;
+  max-width: 100%;
+  cursor: pointer;
 }
+.owner-chip em { font-style: normal; color: var(--muted); margin-right: 0.2rem; }
+.lists-card { width: min(40rem, 100%); max-height: min(86vh, 820px); overflow: auto; }
+.lists-card h3 { margin: 0.9rem 0 0.35rem; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.lists-card form { display: flex; gap: 0.4rem; align-items: center; }
+.lists-card form input { width: auto; flex: 1; min-width: 0; }
+.lists-card .banner button { margin-left: 0.35rem; }
 .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin: 0.15rem 0 1rem; }
 .roles em { color: var(--muted); font-style: normal; font-weight: 400; }
 .team-card { width: min(28rem, 100%); }
@@ -372,6 +392,32 @@ img { max-width: 100%; display: block; }
   .weeks p { -webkit-line-clamp: 2; }
   .day { min-height: 4.6rem; }
   .event small { display: none; }
+  .event .owners { width: 100%; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0.05rem; }
+  .event .owner-chip {
+    display: block;
+    width: 100%;
+    flex: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .event .owner-chip em { display: none; }
+  .day:has(.owner-chip.open) { overflow: visible; position: relative; z-index: 2; }
+  .event .owner-chip.open {
+    position: absolute;
+    left: 0;
+    z-index: 3;
+    width: max-content;
+    max-width: 70vw;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: nowrap;
+    background: var(--canvas-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.12rem 0.35rem;
+  }
+  .event .owner-chip.open em { display: inline; }
   .board { grid-template-columns: repeat(5, 78vw); }
   .meta { grid-template-columns: 1fr; }
   .figures.multi { grid-template-columns: 1fr; }

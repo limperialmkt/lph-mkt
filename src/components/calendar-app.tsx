@@ -9,12 +9,12 @@ import {
   defaultRoles,
   emptyInput,
   filtersActive,
-  formatGroup,
   postMatches,
   productLines,
   toInput,
   type BrandId,
   type CalendarPayload,
+  type CatalogKind,
   type Filters,
   type Post,
   type PostInput,
@@ -23,6 +23,18 @@ import {
 } from "../lib/model";
 
 const NAME_KEY = "content-calendar-editor";
+
+const LIST_KINDS: { id: CatalogKind; title: string; singular: string }[] = [
+  { id: "format", title: "Formats", singular: "format" },
+  { id: "pillar", title: "Content pillars", singular: "pillar" },
+  { id: "theme", title: "Themes", singular: "theme" },
+];
+
+function catalogChoices(terms: { label: string }[], extras: string[]): string[] {
+  const labels = terms.map((term) => term.label);
+  const seen = new Set(labels);
+  return [...labels, ...extras.filter((item) => item && !seen.has(item))];
+}
 
 type View = "calendar" | "list" | "board";
 type ImportSummary = {
@@ -64,6 +76,8 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
   const [uploadSummary, setUploadSummary] = useState<ImportSummary | null>(null);
   const [shortlistOpen, setShortlistOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
+  const [listsOpen, setListsOpen] = useState(false);
+  const [termWarning, setTermWarning] = useState<{ id: string; used: number; label: string } | null>(null);
   const [openedStamp, setOpenedStamp] = useState("");
   const dirty = draft !== null && JSON.stringify(draft) !== baseline;
   const dirtyRef = useRef(dirty);
@@ -258,6 +272,59 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
     }
   }
 
+  async function addTerm(kind: CatalogKind, form: HTMLFormElement) {
+    const field = new FormData(form).get("label");
+    const label = typeof field === "string" ? field.trim() : "";
+    if (!label) return;
+    setError("");
+    try {
+      await mutate("/api/terms", "POST", { kind, label });
+      form.reset();
+      await refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not add that entry.");
+    }
+  }
+
+  async function renameTerm(id: string, label: string, current: string) {
+    const next = label.trim();
+    if (!next || next === current) return;
+    setError("");
+    try {
+      await mutate(`/api/terms/${id}`, "PATCH", { label: next });
+      await refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not rename that entry.");
+    }
+  }
+
+  async function removeTerm(id: string, confirm = false) {
+    const actorName = requireName();
+    if (!actorName) return;
+    setError("");
+    try {
+      const response = await fetch(`/api/terms/${id}`, {
+        method: "DELETE",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ brand, actorName, confirm }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string; used?: number; label?: string };
+      if (response.status === 401) {
+        window.location.href = "/";
+        return;
+      }
+      if (response.status === 409 && data.used && data.label) {
+        setTermWarning({ id, used: data.used, label: data.label });
+        return;
+      }
+      if (!response.ok) throw new Error(data.error || "Could not remove that entry.");
+      setTermWarning(null);
+      await refresh();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not remove that entry.");
+    }
+  }
+
   async function removePerson(id: string) {
     setError("");
     try {
@@ -361,18 +428,23 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
 
   const month = payload.month;
   const filtered = useMemo(() => (month ? month.posts.filter((post) => postMatches(post, filters)) : []), [month, filters]);
-  const pillars = [...new Set(month?.posts.map((post) => post.pillar).filter(Boolean) ?? [])].sort();
-  const themes = [...new Set(month?.posts.map((post) => post.theme).filter(Boolean) ?? [])];
-  const formats = [...new Set(month?.posts.map((post) => formatGroup(post.format)) ?? [])];
+  const formats = catalogChoices(payload.lists.formats, month?.posts.map((post) => post.format) ?? []);
+  const pillars = catalogChoices(payload.lists.pillars, month?.posts.map((post) => post.pillar) ?? []);
+  const themes = catalogChoices(payload.lists.themes, month?.posts.map((post) => post.theme) ?? []);
 
   return (
     <div className="app">
       <header className="shell">
         <div className="shell-title">
-          <strong>LPH Content Calendar</strong>
-          <span>A calendar for each brand</span>
+          <strong>LPH-MKT</strong>
+          <span>A calendar for each showroom</span>
         </div>
-        <nav className="brand-switch" aria-label="Brand">
+        <nav className="section-nav" aria-label="Sections">
+          <a href={`/${brand}${month ? `?month=${encodeURIComponent(month.id)}` : ""}`} aria-current="page">
+            Content Calendar
+          </a>
+        </nav>
+        <nav className="brand-switch" aria-label="Showroom">
           {(Object.keys(BRANDS) as BrandId[]).map((id) => (
             <a key={id} href={`/${id}`} aria-current={id === brand ? "page" : undefined}>
               {BRANDS[id].tab}
@@ -411,6 +483,17 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
             ) : null}
             <button type="button" className="btn" onClick={() => { setTeamOpen(true); setError(""); }}>
               Team
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setListsOpen(true);
+                setTermWarning(null);
+                setError("");
+              }}
+            >
+              Lists
             </button>
             <button type="button" className="btn" onClick={() => openNew()}>
               Add post
@@ -577,6 +660,7 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
           post={serverPost}
           creating={openId === "new"}
           products={month?.products ?? []}
+          lists={payload.lists}
           members={payload.team ?? []}
           draft={draft}
           dirty={dirty}
@@ -599,6 +683,78 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
             setBaseline(JSON.stringify(next));
           }}
         />
+      ) : null}
+
+      {listsOpen ? (
+        <div
+          className="name-modal"
+          onMouseDown={() => {
+            setListsOpen(false);
+            setTermWarning(null);
+          }}
+        >
+          <div className="name-card team-card lists-card" onMouseDown={(event) => event.stopPropagation()}>
+            <h2>Lists</h2>
+            <p>For {payload.brand.name}. Renaming an entry updates the posts that use it.</p>
+            {termWarning ? (
+              <p className="banner">
+                {termWarning.used === 1 ? "1 post uses" : `${termWarning.used} posts use`} "{termWarning.label}". Remove it from the list? Those posts keep this wording.{" "}
+                <button type="button" onClick={() => void removeTerm(termWarning.id, true)}>
+                  Remove
+                </button>{" "}
+                <button type="button" onClick={() => setTermWarning(null)}>
+                  Cancel
+                </button>
+              </p>
+            ) : null}
+            {LIST_KINDS.map((kind) => {
+              const terms = kind.id === "format" ? payload.lists.formats : kind.id === "pillar" ? payload.lists.pillars : payload.lists.themes;
+              return (
+                <section key={kind.id}>
+                  <h3>{kind.title}</h3>
+                  <ul className="team-list">
+                    {terms.map((term) => (
+                      <li key={`${term.id}-${term.label}`} className="team-row">
+                        <input
+                          aria-label={`${term.label} name`}
+                          defaultValue={term.label}
+                          maxLength={kind.id === "theme" ? 400 : 120}
+                          onBlur={(event) => void renameTerm(term.id, event.target.value, term.label)}
+                        />
+                        <button type="button" className="btn quiet" onClick={() => void removeTerm(term.id)}>
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void addTerm(kind.id, event.currentTarget);
+                    }}
+                  >
+                    <input name="label" maxLength={kind.id === "theme" ? 400 : 120} placeholder={`Add a ${kind.singular}`} aria-label={`Add a ${kind.singular}`} />
+                    <button className="btn primary" type="submit">
+                      Add
+                    </button>
+                  </form>
+                </section>
+              );
+            })}
+            <div className="team-actions">
+              <button
+                className="btn"
+                type="button"
+                onClick={() => {
+                  setListsOpen(false);
+                  setTermWarning(null);
+                }}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {teamOpen ? (
@@ -684,7 +840,7 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
                 {uploadSummary.months.map((item) => (
                   <li key={item.id}>
                     {item.title}: {item.posts} posts{item.products ? `, ${item.products} products` : ""}
-                    {item.exists ? " · already on this brand" : ""}
+                    {item.exists ? " · already on this showroom" : ""}
                   </li>
                 ))}
               </ul>

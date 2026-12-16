@@ -18,7 +18,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { id } = await context.params;
     if (!safeId(id)) return json({ error: "Unknown post." }, 404);
     const body = await readJson(request);
-    if (!isBrand(body.brand)) return json({ error: "Choose a brand." }, 400);
+    if (!isBrand(body.brand)) return json({ error: "Choose a showroom." }, 400);
     await updatePost(body.brand, id, readPatch(body), actorFrom(body));
     return json({ ok: true });
   } catch (error) {
@@ -34,7 +34,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     const { id } = await context.params;
     if (!safeId(id)) return json({ error: "Unknown post." }, 404);
     const body = await readJson(request);
-    if (!isBrand(body.brand)) return json({ error: "Choose a brand." }, 400);
+    if (!isBrand(body.brand)) return json({ error: "Choose a showroom." }, 400);
     actorFrom(body);
     await deletePost(body.brand, id);
     return json({ ok: true });

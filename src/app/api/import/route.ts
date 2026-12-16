@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const brand = form.get("brand");
     const modeValue = form.get("mode");
     const file = form.get("file");
-    if (!isBrand(brand)) return json({ error: "Choose a brand." }, 400);
+    if (!isBrand(brand)) return json({ error: "Choose a showroom." }, 400);
     const mode = modeValue === "create" || modeValue === "append" || modeValue === "replace" ? modeValue : "preview";
     if (!(file instanceof File)) return json({ error: "Choose a spreadsheet." }, 400);
     if (file.size === 0) return json({ error: "That file is empty." }, 400);
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       throw new HttpError(400, "Could not read that spreadsheet. Save it as .xlsx and use the same columns.");
     }
     const result = await importCalendar(brand, parsed, mode);
-    if ("conflict" in result) return json({ ...result, error: "That month already exists on this brand." }, 409);
+    if ("conflict" in result) return json({ ...result, error: "That month already exists on this showroom." }, 409);
     return json(result);
   } catch (error) {
     return fail(error);

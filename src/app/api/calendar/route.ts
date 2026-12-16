@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     if (!(await requestHasSession(request))) return json({ error: "Locked" }, 401);
     const url = new URL(request.url);
     const brand = url.searchParams.get("brand");
-    if (!isBrand(brand)) return json({ error: "Choose a brand." }, 400);
+    if (!isBrand(brand)) return json({ error: "Choose a showroom." }, 400);
     const month = url.searchParams.get("month") ?? undefined;
     return json(await loadBrandCalendar(brand, month));
   } catch (error) {

@@ -1,8 +1,8 @@
-# LPH Content Calendar
+# LPH-MKT
 
-Shared monthly social calendar for Limperial Luxury (LPL) and LP Home (LPH).
+Shared monthly social calendar for Limperial Luxury (LPL) and LP Home (LPH). Content Calendar is the first section.
 
-Each brand has its own months and posts. The January 2027 Limperial plan is seeded. LP Home starts empty and grows by spreadsheet upload or by adding posts.
+Each showroom has its own months and posts. The January 2027 Limperial plan is seeded. LP Home starts empty and grows by spreadsheet upload or by adding posts.
 
 The published app is meant to be public, opened with the shared password from the team secrets. People type their name once in the browser so comments and edits show who made them.
 

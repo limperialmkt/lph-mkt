@@ -12,6 +12,8 @@ import {
   productLines,
   ROLE_SLOTS,
   STATUSES,
+  type CatalogLists,
+  type CatalogTerm,
   type Post,
   type PostInput,
   type Product,
@@ -38,10 +40,43 @@ function sameRoles(left: RoleAssignments, right: RoleAssignments): boolean {
   return ROLE_SLOTS.every((slot) => left[slot.id] === right[slot.id]);
 }
 
+function TermSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: CatalogTerm[];
+  onChange: (value: string) => void;
+}) {
+  const extra = value && !options.some((option) => option.label === value) ? [value] : [];
+  return (
+    <label>
+      {label}
+      <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">Choose</option>
+        {extra.map((item) => (
+          <option key={item} value={item}>
+            {item}
+          </option>
+        ))}
+        {options.map((option) => (
+          <option key={option.id} value={option.label}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function PostDrawer({
   post,
   creating,
   products,
+  lists,
   members,
   draft,
   dirty,
@@ -59,6 +94,7 @@ export function PostDrawer({
   post: Post | null;
   creating: boolean;
   products: Product[];
+  lists: CatalogLists;
   members: TeamMember[];
   draft: PostInput;
   dirty: boolean;
@@ -241,25 +277,27 @@ export function PostDrawer({
             Date
             <input type="date" value={draft.postDate} onChange={(event) => onDraft({ ...draft, postDate: event.target.value })} />
           </label>
-          <label>
-            Theme
-            <input value={draft.theme} onChange={(event) => onDraft({ ...draft, theme: event.target.value })} />
-          </label>
-          <label>
-            Content pillar
-            <input value={draft.pillar} onChange={(event) => onDraft({ ...draft, pillar: event.target.value })} />
-          </label>
-          <label>
-            Format
-            <input
-              value={draft.format}
-              onChange={(event) => {
-                const format = event.target.value;
-                const roles = creating && sameRoles(draft.roles, defaultRoles(draft.format, members)) ? defaultRoles(format, members) : draft.roles;
-                onDraft({ ...draft, format, roles });
-              }}
-            />
-          </label>
+          <TermSelect
+            label="Theme"
+            value={draft.theme}
+            options={lists.themes}
+            onChange={(theme) => onDraft({ ...draft, theme })}
+          />
+          <TermSelect
+            label="Content pillar"
+            value={draft.pillar}
+            options={lists.pillars}
+            onChange={(pillar) => onDraft({ ...draft, pillar })}
+          />
+          <TermSelect
+            label="Format"
+            value={draft.format}
+            options={lists.formats}
+            onChange={(format) => {
+              const roles = creating && sameRoles(draft.roles, defaultRoles(draft.format, members)) ? defaultRoles(format, members) : draft.roles;
+              onDraft({ ...draft, format, roles });
+            }}
+          />
           <fieldset>
             <legend>Platforms</legend>
             <div className="checks">

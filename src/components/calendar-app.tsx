@@ -9,7 +9,6 @@ import {
   emptyInput,
   filtersActive,
   formatGroup,
-  formatPrice,
   postMatches,
   productLines,
   toInput,
@@ -637,8 +636,6 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
                   <strong>{product.name}</strong>
                   <span>
                     {[product.role, product.code, product.maker].filter(Boolean).join(" · ")}
-                    {formatPrice(product.salesPrice) ? ` · ${formatPrice(product.salesPrice)}` : ""}
-                    {product.promotion ? ` · ${product.promotion}` : ""}
                   </span>
                   <small>{productLines(product.sizeLabel).join(" ") || product.location}</small>
                 </li>

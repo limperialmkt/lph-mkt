@@ -9,7 +9,7 @@ const khmer = Noto_Sans_Khmer({ subsets: ["khmer"], weight: ["400", "500", "600"
 
 export const metadata: Metadata = {
   title: "Content Calendar",
-  description: "Monthly social calendar for L'Imperial Luxury and LP Home.",
+  description: "Monthly social calendar for Limperial Luxury and LP Home.",
   robots: { index: false, follow: false },
 };
 

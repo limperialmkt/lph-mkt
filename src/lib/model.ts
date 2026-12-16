@@ -1,9 +1,9 @@
 export const BRANDS = {
   lpl: {
     id: "lpl" as const,
-    name: "L'Imperial Luxury",
+    name: "Limperial Luxury",
     shortName: "LPL",
-    tab: "L'Imperial",
+    tab: "Limperial",
   },
   lph: {
     id: "lph" as const,
@@ -97,12 +97,14 @@ export function clip(raw: unknown, max: number): string {
   return raw.replace(/\u0000/g, "").slice(0, max);
 }
 
-export function formatPrice(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed === "—" || trimmed === "-") return "";
-  const amount = Number(trimmed);
-  if (!Number.isFinite(amount)) return trimmed;
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(amount);
+export function visibleNote(text: string): string {
+  if (/cost|margin/i.test(text)) return "";
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence && !/\bprices?\b/i.test(sentence))
+    .join(" ")
+    .trim();
 }
 
 export function productLines(name: string): string[] {

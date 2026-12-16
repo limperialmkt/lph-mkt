@@ -10,6 +10,7 @@ import {
   isStatus,
   monthKey,
   parsePlatforms,
+  visibleNote,
   type ActivityItem,
   type BrandId,
   type CalendarPayload,
@@ -64,9 +65,9 @@ function mapProduct(row: Record<string, unknown>): Product {
     className: asText(row.class_name),
     maker: asText(row.maker),
     sizeLabel: asText(row.size_label),
-    salesPrice: asText(row.sales_price),
-    promotion: asText(row.promotion),
-    promoPrice: asText(row.promo_price),
+    salesPrice: "",
+    promotion: "",
+    promoPrice: "",
     stockQty: asText(row.stock_qty),
     agingDays: asText(row.aging_days),
     location: asText(row.location),
@@ -122,8 +123,8 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
       [brand, chosen.id],
     ),
     sql<Record<string, unknown>>(
-      `select id, role, used_on, code, name, class_name, maker, size_label, sales_price, promotion,
-              promo_price, stock_qty, aging_days, location, image_url, notes
+      `select id, role, used_on, code, name, class_name, maker, size_label,
+              stock_qty, aging_days, location, image_url, notes
        from products where brand_id = $1 and month_id = $2 order by name`,
       [brand, chosen.id],
     ),
@@ -155,8 +156,8 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
       month: chosen.month,
       themes: themes.map((row) => ({ id: asText(row.id), label: asText(row.label), summary: asText(row.summary) })),
       notes: notes
-        .map((row) => ({ id: asText(row.id), body: asText(row.body) }))
-        .filter((note) => !/cost|margin/i.test(note.body)),
+        .map((row) => ({ id: asText(row.id), body: visibleNote(asText(row.body)) }))
+        .filter((note) => note.body),
       posts: postRows.map((row) => mapPost(row, comments.get(asText(row.id)) ?? [], (activity.get(asText(row.id)) ?? []).slice().reverse())),
       products: productRows.map(mapProduct),
     },
@@ -427,11 +428,12 @@ async function insertMonthContents(query: Query, brand: BrandId, month: ParsedMo
       );
     }
     for (const [index, note] of month.notes.entries()) {
-      if (/cost|margin/i.test(note)) continue;
+      const body = visibleNote(note);
+      if (!body) continue;
       await query("insert into month_notes (id, month_id, body, sort_order) values ($1, $2, $3, $4)", [
         randomUUID(),
         id,
-        note,
+        body,
         index + 1,
       ]);
     }

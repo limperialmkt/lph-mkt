@@ -7,6 +7,7 @@ import {
   isStatus,
   monthTitle,
   parsePlatforms,
+  visibleNote,
   type Platform,
   type PostInput,
   type Status,
@@ -45,7 +46,7 @@ export type ParsedFile = {
   warnings: string[];
 };
 
-const BLOCKED = /cost|margin|cogs|profit|markup|wholesale/i;
+const BLOCKED = /cost|margin|cogs|profit|markup|wholesale|price|promo/i;
 
 type CellRead = { text: string; value: unknown };
 
@@ -232,9 +233,6 @@ function productsFromMatrix(rows: CellRead[][], warnings: string[]): ParsedProdu
       skipped = true;
       return "";
     }
-    if (header.includes("price promotion") || header.includes("promo price")) return "promoPrice";
-    if (header.includes("promotion")) return "promotion";
-    if (header.includes("sales price") || header.includes("actual sales") || header === "price") return "salesPrice";
     if (header.includes("image")) return "imageUrl";
     if (header.includes("stock")) return "stockQty";
     if (header.includes("aging") && !header.includes("aged")) return "agingDays";
@@ -266,9 +264,9 @@ function productsFromMatrix(rows: CellRead[][], warnings: string[]): ParsedProdu
       className: clip(record.className ?? "", 120),
       maker: clip(record.maker ?? "", 160),
       sizeLabel: clip(record.sizeLabel ?? "", 400),
-      salesPrice: clip(record.salesPrice ?? "", 40),
-      promotion: clip(record.promotion ?? "", 40),
-      promoPrice: clip(record.promoPrice ?? "", 40),
+      salesPrice: "",
+      promotion: "",
+      promoPrice: "",
       stockQty: clip(record.stockQty ?? "", 40),
       agingDays: clip(record.agingDays ?? "", 40),
       location: clip(record.location ?? "", 120),
@@ -303,8 +301,8 @@ function overviewFromMatrix(rows: CellRead[][]): { themes: { label: string; summ
       themes.push({ label: clip(label, 160), summary: clip(summary, 600) });
     }
     if (mode === "notes" && label) {
-      const text = label.replace(/^•\s*/, "").trim();
-      if (/cost|margin/i.test(text)) continue;
+      const text = visibleNote(label.replace(/^•\s*/, "").trim());
+      if (!text) continue;
       if (/lp home/i.test(text) && /not included/i.test(text)) continue;
       notes.push(clip(text, 600));
     }

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { DriveFigures } from "./drive-figure";
 import {
   captionBundle,
-  formatPrice,
   longDate,
   matchProducts,
   PLATFORMS,
@@ -145,20 +144,10 @@ export function PostDrawer({
               <h3>{product.name}</h3>
               {product.role === "Backup" ? <span>Backup</span> : null}
             </header>
-            <p>
-              {[product.code, product.maker, product.className].filter(Boolean).join(" · ")}
-            </p>
-            {product.sizeLabel ? <p>{product.sizeLabel}</p> : null}
-            <p>
-              {formatPrice(product.salesPrice) ? `Sales price ${formatPrice(product.salesPrice)}` : ""}
-              {product.promotion ? ` · ${product.promotion}` : ""}
-              {formatPrice(product.promoPrice) ? ` · ${formatPrice(product.promoPrice)}` : ""}
-            </p>
-            <p className="quiet">
-              {product.stockQty ? `${product.stockQty} in stock` : "Stock not listed"}
-              {product.location ? ` · ${product.location}` : ""}
-              {product.agingDays ? ` · ${product.agingDays} days in stock` : ""}
-            </p>
+            {[product.maker, product.className].filter(Boolean).length > 0 ? (
+              <p>{[product.maker, product.className].filter(Boolean).join(" · ")}</p>
+            ) : null}
+            {product.agingDays ? <p className="quiet">{product.agingDays} days in stock</p> : null}
             {product.notes ? <p>{product.notes}</p> : null}
           </article>
         ))}

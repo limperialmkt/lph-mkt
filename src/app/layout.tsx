@@ -8,8 +8,8 @@ const warm = Fraunces({ subsets: ["latin"], weight: ["500", "600"], variable: "-
 const khmer = Noto_Sans_Khmer({ subsets: ["khmer"], weight: ["400", "500", "600"], variable: "--font-khmer" });
 
 export const metadata: Metadata = {
-  title: "LPH-MKT",
-  description: "LPH-MKT for the Limperial Luxury and LP Home showrooms.",
+  title: "LPH-Marketing",
+  description: "LPH-Marketing for the Limperial Luxury and LP Home showrooms.",
   robots: { index: false, follow: false },
 };
 

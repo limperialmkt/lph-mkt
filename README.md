@@ -1,4 +1,4 @@
-# LPH-MKT
+# LPH-Marketing
 
 Shared monthly social calendar for Limperial Luxury (LPL) and LP Home (LPH). Content Calendar is the first section.
 

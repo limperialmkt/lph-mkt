@@ -434,32 +434,35 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
 
   return (
     <div className="app">
-      <header className="shell">
-        <div className="shell-title">
-          <strong>LPH-MKT</strong>
-          <span>A calendar for each showroom</span>
+      <div className="chrome">
+        <header className="shell">
+          <div className="shell-lead">
+            <strong className="shell-name">LPH-Marketing</strong>
+            <nav className="section-nav" aria-label="Sections">
+              <a href={`/${brand}${month ? `?month=${encodeURIComponent(month.id)}` : ""}`} aria-current="page">
+                Content Calendar
+              </a>
+            </nav>
+          </div>
+          <div className="shell-actions">
+            <button type="button" className="btn shell-btn" onClick={() => setNameOpen(true)}>
+              {name || "Your name"}
+            </button>
+            <button type="button" className="btn shell-btn" onClick={() => void lock()}>
+              Lock
+            </button>
+          </div>
+        </header>
+        <div className="brand-root" data-brand={brand}>
+          <nav className="showroom-tabs" aria-label="Showroom">
+            {(Object.keys(BRANDS) as BrandId[]).map((id) => (
+              <a key={id} href={`/${id}`} aria-current={id === brand ? "page" : undefined}>
+                {BRANDS[id].tab}
+              </a>
+            ))}
+          </nav>
         </div>
-        <nav className="section-nav" aria-label="Sections">
-          <a href={`/${brand}${month ? `?month=${encodeURIComponent(month.id)}` : ""}`} aria-current="page">
-            Content Calendar
-          </a>
-        </nav>
-        <nav className="brand-switch" aria-label="Showroom">
-          {(Object.keys(BRANDS) as BrandId[]).map((id) => (
-            <a key={id} href={`/${id}`} aria-current={id === brand ? "page" : undefined}>
-              {BRANDS[id].tab}
-            </a>
-          ))}
-        </nav>
-        <div className="shell-actions">
-          <button type="button" className="btn shell-btn" onClick={() => setNameOpen(true)}>
-            {name || "Your name"}
-          </button>
-          <button type="button" className="btn shell-btn" onClick={() => void lock()}>
-            Lock
-          </button>
-        </div>
-      </header>
+      </div>
 
       <div className="brand-root" data-brand={brand}>
       <div className="workspace">

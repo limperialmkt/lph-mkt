@@ -34,7 +34,7 @@ export function GateForm({ nextPath }: { nextPath: string }) {
     <main className="gate">
       <form className="gate-card" onSubmit={submit}>
         <p className="eyebrow">Limperial Luxury · LP Home</p>
-        <h1>LPH-MKT</h1>
+        <h1>LPH-Marketing</h1>
         <p>Monthly social plans for both showrooms. Enter the shared team password.</p>
         <label htmlFor="password">Password</label>
         <input

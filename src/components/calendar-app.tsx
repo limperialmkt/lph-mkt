@@ -326,7 +326,7 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
     <div className="app">
       <header className="shell">
         <div className="shell-title">
-          <strong>Content Calendar</strong>
+          <strong>LPH Content Calendar</strong>
           <span>A calendar for each brand</span>
         </div>
         <nav className="brand-switch" aria-label="Brand">

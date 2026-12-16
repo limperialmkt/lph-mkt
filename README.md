@@ -1,4 +1,4 @@
-# Content Calendar
+# LPH Content Calendar
 
 Shared monthly social calendar for Limperial Luxury (LPL) and LP Home (LPH).
 

@@ -100,7 +100,7 @@ img { max-width: 100%; display: block; }
   z-index: 5;
 }
 .shell-title { display: grid; min-width: 10rem; }
-.shell-title strong { font-weight: 600; letter-spacing: -0.03em; }
+.shell-title strong { font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
 .shell-title span { color: var(--shell-muted); font-size: 0.78rem; }
 .brand-switch {
   display: flex;

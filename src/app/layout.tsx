@@ -1,11 +1,31 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Fraunces, Noto_Sans_Khmer, Outfit } from "next/font/google";
+import { Fraunces, Kantumruy_Pro, Noto_Sans_Khmer, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const sans = Outfit({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-sans" });
-const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-display" });
-const warm = Fraunces({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-warm" });
-const khmer = Noto_Sans_Khmer({ subsets: ["khmer"], weight: ["400", "500", "600"], variable: "--font-khmer" });
+const sans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-sans",
+});
+const display = Fraunces({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+  variable: "--font-display",
+});
+const khmer = Kantumruy_Pro({
+  subsets: ["khmer"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-khmer",
+});
+const khmerFallback = Noto_Sans_Khmer({
+  subsets: ["khmer"],
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-khmer-fallback",
+});
 
 export const metadata: Metadata = {
   title: "LPH-Marketing",
@@ -16,7 +36,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${display.variable} ${warm.variable} ${khmer.variable}`}>{children}</body>
+      <body className={`${sans.variable} ${display.variable} ${khmer.variable} ${khmerFallback.variable}`}>{children}</body>
     </html>
   );
 }

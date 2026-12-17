@@ -361,6 +361,128 @@ export function postMatches(post: Post, filters: Filters): boolean {
   return true;
 }
 
+export type PulsePost = {
+  id: string;
+  postDate: string;
+  status: Status;
+  platforms: Platform[];
+  theme: string;
+  productName: string;
+  pillar: string;
+  format: string;
+};
+
+export type ShowroomMetrics = {
+  inPipeline: number;
+  dueThisWeek: number;
+  dueThisMonth: number;
+  posted: number;
+};
+
+export function phnomPenhDate(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Phnom_Penh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+export function periodBounds(now = new Date()): {
+  today: string;
+  weekStart: string;
+  weekEnd: string;
+  monthStart: string;
+  monthEnd: string;
+} {
+  const today = phnomPenhDate(now);
+  const [year, month, day] = today.split("-").map(Number);
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  const weekday = (utc.getUTCDay() + 6) % 7;
+  const start = new Date(utc);
+  start.setUTCDate(utc.getUTCDate() - weekday);
+  const end = new Date(start);
+  end.setUTCDate(start.getUTCDate() + 6);
+  const iso = (date: Date) => date.toISOString().slice(0, 10);
+  const monthEnd = new Date(Date.UTC(year, month, 0));
+  return {
+    today,
+    weekStart: iso(start),
+    weekEnd: iso(end),
+    monthStart: `${today.slice(0, 7)}-01`,
+    monthEnd: iso(monthEnd),
+  };
+}
+
+export function metricsFor(posts: { postDate: string; status: string }[], now = new Date()): ShowroomMetrics {
+  const bounds = periodBounds(now);
+  const metrics: ShowroomMetrics = { inPipeline: 0, dueThisWeek: 0, dueThisMonth: 0, posted: 0 };
+  for (const post of posts) {
+    if (post.status === "Posted") {
+      metrics.posted += 1;
+      continue;
+    }
+    metrics.inPipeline += 1;
+    if (post.postDate >= bounds.weekStart && post.postDate <= bounds.weekEnd) metrics.dueThisWeek += 1;
+    if (post.postDate >= bounds.monthStart && post.postDate <= bounds.monthEnd) metrics.dueThisMonth += 1;
+  }
+  return metrics;
+}
+
+export function badgeDate(iso: string): string {
+  if (!isIsoDate(iso)) return "";
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(
+    new Date(Date.UTC(year, month - 1, day)),
+  );
+}
+
+export const BRIEF_CATEGORIES = [
+  { id: "competitors", label: "Competitors" },
+  { id: "cambodia", label: "Cambodia market" },
+  { id: "platforms", label: "Platforms" },
+  { id: "trends", label: "Trends" },
+] as const;
+
+export type BriefCategory = (typeof BRIEF_CATEGORIES)[number]["id"];
+export type BriefShowroom = "lpl" | "lph" | "both";
+
+export type BriefItem = {
+  id: string;
+  category: BriefCategory;
+  title: string;
+  summary: string;
+  takeaway: string;
+  showroom: BriefShowroom;
+  publishedOn: string;
+  sourceUrl: string;
+  sourceLabel: string;
+};
+
+export type BriefNote = {
+  id: string;
+  authorName: string;
+  body: string;
+  createdAt: string;
+};
+
+export type MorningBrief = {
+  date: string;
+  summary: string;
+  items: BriefItem[];
+  notes: BriefNote[];
+};
+
+export function isBriefCategory(value: unknown): value is BriefCategory {
+  return BRIEF_CATEGORIES.some((item) => item.id === value);
+}
+
+export function briefShowroomLabel(value: BriefShowroom): string {
+  if (value === "lpl") return "Limperial Luxury";
+  if (value === "lph") return "LP Home";
+  return "Both";
+}
+
 export function filtersActive(filters: Filters): boolean {
   return (
     filters.platforms.length > 0 ||

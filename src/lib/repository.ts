@@ -13,8 +13,10 @@ import {
   isIsoDate,
   isStatus,
   isVideoFormat,
+  metricsFor,
   monthKey,
   parsePlatforms,
+  periodBounds,
   visibleNote,
   type ActivityItem,
   type BrandId,
@@ -28,6 +30,7 @@ import {
   type Post,
   type PostInput,
   type Product,
+  type PulsePost,
   type RoleAssignments,
   type RoleSlot,
   type Status,
@@ -799,4 +802,58 @@ export async function removeTerm(
   if (count > 0 && !confirm) return { used: count, label: current.label };
   await sql("delete from catalog_terms where id = $1 and brand_id = $2", [id, brand]);
   return { ok: true };
+}
+
+export async function loadPulse(brand: BrandId): Promise<PulsePost[]> {
+  const rows = await sql(
+    `select id, post_date::text as post_date, status, platforms, theme, product_name, pillar, format
+     from posts where brand_id = $1 order by post_date, id`,
+    [brand],
+  );
+  return rows.map((row) => {
+    const status = asText(row.status);
+    return {
+      id: asText(row.id),
+      postDate: asText(row.post_date).slice(0, 10),
+      status: isStatus(status) ? status : "Planned",
+      platforms: parsePlatforms(asText(row.platforms)),
+      theme: asText(row.theme),
+      productName: asText(row.product_name),
+      pillar: asText(row.pillar),
+      format: asText(row.format),
+    };
+  });
+}
+
+export function summarizePulse(posts: PulsePost[]) {
+  const bounds = periodBounds();
+  const byStatus = { Planned: 0, Designing: 0, "Ready for review": 0, Approved: 0, Posted: 0 };
+  const byPlatform: Record<Platform, number> = { Facebook: 0, Instagram: 0, TikTok: 0, Telegram: 0 };
+  for (const post of posts) {
+    byStatus[post.status] += 1;
+    for (const platform of post.platforms) byPlatform[platform] += 1;
+  }
+  const upcoming = posts.filter((post) => post.postDate >= bounds.weekStart && post.postDate <= bounds.weekEnd);
+  return { metrics: metricsFor(posts), byStatus, byPlatform, upcoming, bounds };
+}
+
+export async function searchPosts(brand: BrandId, queryText: string): Promise<{ id: string; monthId: string; postDate: string; title: string; theme: string }[]> {
+  const needle = `%${queryText.replace(/[\\%_]/g, "\\$&")}%`;
+  const rows = await sql(
+    `select id, month_id, post_date::text as post_date, product_name, theme
+     from posts
+     where brand_id = $1
+       and (product_name ilike $2 escape '\\' or theme ilike $2 escape '\\' or pillar ilike $2 escape '\\'
+            or caption_english ilike $2 escape '\\' or caption_khmer ilike $2 escape '\\')
+     order by post_date desc
+     limit 8`,
+    [brand, needle],
+  );
+  return rows.map((row) => ({
+    id: asText(row.id),
+    monthId: asText(row.month_id),
+    postDate: asText(row.post_date).slice(0, 10),
+    title: asText(row.product_name).split("\n")[0] || asText(row.theme) || "Post",
+    theme: asText(row.theme),
+  }));
 }

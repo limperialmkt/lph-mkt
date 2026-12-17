@@ -1,23 +1,24 @@
 import { notFound } from "next/navigation";
-import { CalendarApp } from "../../components/calendar-app";
+import { CommandShell } from "../../components/command-shell";
 import { GateForm } from "../../components/gate-form";
+import { OverviewView } from "../../components/overview-view";
+import { loadBrief } from "../../lib/briefs";
 import { jarHasSession } from "../../lib/gate";
-import { isBrand } from "../../lib/model";
-import { loadBrandCalendar } from "../../lib/repository";
+import { isBrand, phnomPenhDate } from "../../lib/model";
+import { loadPulse, summarizePulse } from "../../lib/repository";
 
 export const dynamic = "force-dynamic";
 
-export default async function BrandPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ brand: string }>;
-  searchParams: Promise<{ month?: string }>;
-}) {
+export default async function OverviewPage({ params }: { params: Promise<{ brand: string }> }) {
   const { brand } = await params;
   if (!isBrand(brand)) notFound();
   if (!(await jarHasSession())) return <GateForm nextPath={`/${brand}`} />;
-  const { month } = await searchParams;
-  const data = await loadBrandCalendar(brand, month);
-  return <CalendarApp initial={data} />;
+  const posts = await loadPulse(brand);
+  const today = phnomPenhDate();
+  const brief = await loadBrief(today);
+  return (
+    <CommandShell brand={brand} section="overview">
+      <OverviewView brand={brand} initial={{ ...summarizePulse(posts), today, brief }} />
+    </CommandShell>
+  );
 }

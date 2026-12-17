@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { writeEditorName } from "../lib/editor";
 
 export function GateForm({ nextPath }: { nextPath: string }) {
+  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -22,9 +25,10 @@ export function GateForm({ nextPath }: { nextPath: string }) {
         setError(data.error || "That password isn't right.");
         return;
       }
+      writeEditorName(name);
       window.location.href = nextPath;
     } catch {
-      setError("Could not reach the calendar.");
+      setError("Could not reach LPH-Marketing.");
     } finally {
       setPending(false);
     }
@@ -32,23 +36,43 @@ export function GateForm({ nextPath }: { nextPath: string }) {
 
   return (
     <main className="gate">
+      <div className="gate-preview" aria-hidden="true">
+        <div className="gate-side" />
+        <div className="gate-stage">
+          <div className="gate-metrics">
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+          <div className="gate-panel" />
+          <div className="gate-panel short" />
+        </div>
+      </div>
       <form className="gate-card" onSubmit={submit}>
-        <p className="eyebrow">Limperial Luxury · LP Home</p>
-        <h1>LPH-Marketing</h1>
-        <p>Monthly social plans for both showrooms. Enter the shared team password.</p>
+        <p className="eyebrow">LPH-Marketing</p>
+        <h1>Welcome back</h1>
+        <p>Sign in to the showroom command center.</p>
+        <label htmlFor="name">Name</label>
+        <input id="name" name="name" autoComplete="name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} required />
         <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
+        <div className="password-row">
+          <input
+            id="password"
+            type={show ? "text" : "password"}
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+          <button type="button" className="btn quiet" onClick={() => setShow((value) => !value)}>
+            {show ? "Hide" : "Show"}
+          </button>
+        </div>
         {error ? <p className="form-error">{error}</p> : null}
-        <button className="btn primary" type="submit" disabled={pending}>
-          {pending ? "Checking…" : "Continue"}
+        <button className="btn primary gate-submit" type="submit" disabled={pending}>
+          {pending ? "Checking…" : "Sign in"}
         </button>
       </form>
     </main>

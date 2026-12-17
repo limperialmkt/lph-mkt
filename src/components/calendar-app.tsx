@@ -1,28 +1,26 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MetricCards } from "./metric-cards";
 import { MonthGrid, PostList, StatusBoard } from "./month-views";
 import { PostDrawer } from "./post-drawer";
+import { readEditorName } from "../lib/editor";
 import {
-  BRANDS,
   EMPTY_FILTERS,
   defaultRoles,
   emptyInput,
   filtersActive,
   postMatches,
-  productLines,
   toInput,
-  type BrandId,
   type CalendarPayload,
   type CatalogKind,
   type Filters,
   type Post,
   type PostInput,
   type RoleSlot,
+  type ShowroomMetrics,
   type Status,
 } from "../lib/model";
-
-const NAME_KEY = "content-calendar-editor";
 
 const LIST_KINDS: { id: CatalogKind; title: string; singular: string }[] = [
   { id: "format", title: "Formats", singular: "format" },
@@ -58,13 +56,22 @@ async function requestJson<T>(url: string, method: string, body?: unknown): Prom
   return data;
 }
 
-export function CalendarApp({ initial }: { initial: CalendarPayload }) {
+export function CalendarApp({
+  initial,
+  metrics: initialMetrics,
+  compose = false,
+  focusPost = "",
+}: {
+  initial: CalendarPayload;
+  metrics: ShowroomMetrics;
+  compose?: boolean;
+  focusPost?: string;
+}) {
   const [payload, setPayload] = useState(initial);
+  const [metrics, setMetrics] = useState(initialMetrics);
   const [view, setView] = useState<View>("calendar");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [name, setName] = useState("");
-  const [nameOpen, setNameOpen] = useState(false);
-  const [ready, setReady] = useState(false);
   const [openId, setOpenId] = useState<string | "new" | null>(null);
   const [draft, setDraft] = useState<PostInput | null>(null);
   const [baseline, setBaseline] = useState("");
@@ -85,10 +92,10 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
   const brand = payload.brand.id;
 
   useEffect(() => {
-    const stored = localStorage.getItem(NAME_KEY) ?? "";
-    setName(stored);
-    setNameOpen(stored.trim() === "");
-    setReady(true);
+    setName(readEditorName());
+    const sync = () => setName(readEditorName());
+    window.addEventListener("lph-name", sync);
+    return () => window.removeEventListener("lph-name", sync);
   }, []);
 
   const serverPost = openId && openId !== "new" ? payload.month?.posts.find((post) => post.id === openId) ?? null : null;
@@ -111,6 +118,8 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
     );
     setPayload(data);
     setSyncedAt(new Date());
+    const pulse = await requestJson<{ metrics: ShowroomMetrics }>(`/api/overview?brand=${brand}`, "GET").catch(() => null);
+    if (pulse?.metrics) setMetrics(pulse.metrics);
     return data;
   }
 
@@ -132,16 +141,8 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
   function requireName(): string | null {
     const trimmed = name.trim();
     if (trimmed) return trimmed;
-    setNameOpen(true);
+    window.dispatchEvent(new Event("lph-edit-name"));
     return null;
-  }
-
-  function saveName(next: string) {
-    const trimmed = next.replace(/\s+/g, " ").trim();
-    if (!trimmed || trimmed.length > 60) return;
-    localStorage.setItem(NAME_KEY, trimmed);
-    setName(trimmed);
-    setNameOpen(false);
   }
 
   function openPost(post: Post) {
@@ -421,10 +422,29 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
     }
   }
 
-  async function lock() {
-    await fetch("/api/session", { method: "DELETE" });
-    window.location.href = "/";
-  }
+  const openNewRef = useRef(openNew);
+  openNewRef.current = openNew;
+  const openPostRef = useRef(openPost);
+  openPostRef.current = openPost;
+  const focused = useRef(false);
+
+  useEffect(() => {
+    if (compose) openNewRef.current();
+  }, [compose]);
+
+  useEffect(() => {
+    if (focused.current || !focusPost || !payload.month) return;
+    const post = payload.month.posts.find((item) => item.id === focusPost);
+    if (!post) return;
+    focused.current = true;
+    openPostRef.current(post);
+  }, [focusPost, payload.month]);
+
+  useEffect(() => {
+    const onNew = () => openNewRef.current();
+    window.addEventListener("lph-new-post", onNew);
+    return () => window.removeEventListener("lph-new-post", onNew);
+  }, []);
 
   const month = payload.month;
   const filtered = useMemo(() => (month ? month.posts.filter((post) => postMatches(post, filters)) : []), [month, filters]);
@@ -433,44 +453,17 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
   const themes = catalogChoices(payload.lists.themes, month?.posts.map((post) => post.theme) ?? []);
 
   return (
-    <div className="app">
-      <div className="chrome">
-        <header className="shell">
-          <div className="shell-lead">
-            <strong className="shell-name">LPH-Marketing</strong>
-            <nav className="section-nav" aria-label="Sections">
-              <a href={`/${brand}${month ? `?month=${encodeURIComponent(month.id)}` : ""}`} aria-current="page">
-                Content Calendar
-              </a>
-            </nav>
-          </div>
-          <div className="shell-actions">
-            <button type="button" className="btn shell-btn" onClick={() => setNameOpen(true)}>
-              {name || "Your name"}
-            </button>
-            <button type="button" className="btn shell-btn" onClick={() => void lock()}>
-              Lock
-            </button>
-          </div>
-        </header>
-        <div className="brand-root" data-brand={brand}>
-          <nav className="showroom-tabs" aria-label="Showroom">
-            {(Object.keys(BRANDS) as BrandId[]).map((id) => (
-              <a key={id} href={`/${id}`} aria-current={id === brand ? "page" : undefined}>
-                {BRANDS[id].tab}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </div>
-
       <div className="brand-root" data-brand={brand}>
       <div className="workspace">
-        <div className="workspace-head">
+        <div className="page-head">
           <div>
-            <p className="eyebrow">{payload.brand.shortName}</p>
-            <h1 className="display">{payload.brand.name}</h1>
+            <h1>Content Calendar</h1>
+            <p className="lede">{payload.brand.name}</p>
           </div>
+        </div>
+        <MetricCards metrics={metrics} />
+        <div className="workspace-head">
+          <div />
           <div className="head-actions">
             {month ? (
               <label className="month-pick">
@@ -497,9 +490,6 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
               }}
             >
               Lists
-            </button>
-            <button type="button" className="btn" onClick={() => openNew()}>
-              Add post
             </button>
             <button type="button" className="btn primary" onClick={() => { setUploadOpen(true); setError(""); }}>
               Add month
@@ -539,7 +529,7 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
               <div className="segment" role="group" aria-label="View">
                 {(["calendar", "list", "board"] as View[]).map((item) => (
                   <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)}>
-                    {item === "calendar" ? "Month" : item === "list" ? "List" : "Board"}
+                    {item === "calendar" ? "Month" : item === "list" ? "List" : "Pipeline"}
                   </button>
                 ))}
               </div>
@@ -802,27 +792,6 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
         </div>
       ) : null}
 
-      {ready && nameOpen ? (
-        <div className="name-modal">
-          <form
-            className="name-card"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const field = new FormData(event.currentTarget).get("editor");
-              saveName(typeof field === "string" ? field : "");
-            }}
-          >
-            <h2>Your name</h2>
-            <p>Shown on comments and edits, and remembered in this browser.</p>
-            <label htmlFor="editor">Name</label>
-            <input id="editor" name="editor" defaultValue={name} maxLength={60} required autoFocus />
-            <button className="btn primary" type="submit">
-              Continue
-            </button>
-          </form>
-        </div>
-      ) : null}
-
       {uploadOpen ? (
         <div className="name-modal" onMouseDown={() => setUploadOpen(false)}>
           <div className="name-card upload-card" onMouseDown={(event) => event.stopPropagation()}>
@@ -887,10 +856,7 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
               {month.products.map((product) => (
                 <li key={product.id}>
                   <strong>{product.name}</strong>
-                  <span>
-                    {[product.role, product.code, product.maker].filter(Boolean).join(" · ")}
-                  </span>
-                  <small>{productLines(product.sizeLabel).join(" ") || product.location}</small>
+                  <span>{[product.role, product.maker].filter(Boolean).join(" · ")}</span>
                 </li>
               ))}
             </ul>
@@ -898,6 +864,5 @@ export function CalendarApp({ initial }: { initial: CalendarPayload }) {
         </div>
       ) : null}
       </div>
-    </div>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { MetricCards } from "./metric-cards";
+import { PerformancePanel } from "./performance-panel";
+import type { PerfSnapshot } from "../lib/performance-data";
 import { readEditorName } from "../lib/editor";
 import {
   BRANDS,
@@ -39,7 +41,7 @@ function labelFor(post: PulsePost): string {
   return post.productName.split("\n")[0] || post.theme || "Post";
 }
 
-export function OverviewView({ brand, initial }: { brand: BrandId; initial: OverviewData }) {
+export function OverviewView({ brand, initial, performance }: { brand: BrandId; initial: OverviewData; performance: PerfSnapshot }) {
   const [data, setData] = useState(initial);
   const [name, setName] = useState("");
   const showroom = BRANDS[brand];
@@ -76,6 +78,8 @@ export function OverviewView({ brand, initial }: { brand: BrandId; initial: Over
         </div>
         <span className="showroom-badge">{showroom.name}</span>
       </div>
+      <PerformancePanel brand={brand} initial={performance} />
+      <h2 className="calendar-label">Content calendar</h2>
       <MetricCards metrics={data.metrics} />
       <section className="panel brief-preview">
         <div className="panel-head">

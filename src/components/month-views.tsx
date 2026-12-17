@@ -18,6 +18,17 @@ import {
 
 const SHORT: Record<string, string> = { Facebook: "FB", Instagram: "IG", TikTok: "TT", Telegram: "TG" };
 
+function PostThumb({ post }: { post: Post }) {
+  if (!post.photoUpdatedAt) return null;
+  return (
+    <img
+      className="post-photo"
+      alt=""
+      src={`/api/posts/${encodeURIComponent(post.id)}/photo?v=${encodeURIComponent(post.photoUpdatedAt)}`}
+    />
+  );
+}
+
 function labelFor(post: Post): string {
   return productLines(post.productName)[0] || post.pillar || post.theme || "Post";
 }
@@ -126,6 +137,7 @@ export function MonthGrid({
                     }
                   }}
                 >
+                  <PostThumb post={post} />
                   <span>{labelFor(post)}</span>
                   <small>
                     {formatGroup(post.format)}
@@ -158,6 +170,7 @@ export function PostList({ posts, members, onOpen, onStatus }: { posts: Post[]; 
           {items.map((post) => (
             <article key={post.id}>
               <button type="button" className="list-main" onClick={() => onOpen(post)}>
+                <PostThumb post={post} />
                 <strong>{labelFor(post)}</strong>
                 <span>{post.theme}</span>
                 <small>
@@ -199,6 +212,7 @@ export function StatusBoard({
             {items.map((post) => (
               <article key={post.id}>
                 <button type="button" onClick={() => onOpen(post)}>
+                  <PostThumb post={post} />
                   <strong>{labelFor(post)}</strong>
                   <small>
                     {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(post.postDate + "T00:00:00Z"))} · {formatGroup(post.format)}

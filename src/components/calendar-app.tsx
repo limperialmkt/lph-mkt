@@ -34,6 +34,22 @@ function catalogChoices(terms: { label: string }[], extras: string[]): string[] 
   return [...labels, ...extras.filter((item) => item && !seen.has(item))];
 }
 
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function suggestMonth(months: { year: number; month: number }[]): { year: number; month: number } {
+  if (months.length === 0) {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Phnom_Penh", year: "numeric", month: "numeric" }).formatToParts(new Date());
+    return {
+      year: Number(parts.find((part) => part.type === "year")?.value ?? "2027"),
+      month: Number(parts.find((part) => part.type === "month")?.value ?? "1"),
+    };
+  }
+  const latest = [...months].sort((left, right) => left.year - right.year || left.month - right.month).at(-1);
+  if (!latest) return { year: 2027, month: 2 };
+  if (latest.month === 12) return { year: latest.year + 1, month: 1 };
+  return { year: latest.year, month: latest.month + 1 };
+}
+
 type View = "calendar" | "list" | "board";
 type ImportSummary = {
   months: { id: string; title: string; posts: number; products: number; exists: boolean }[];
@@ -79,6 +95,9 @@ export function CalendarApp({
   const [saving, setSaving] = useState(false);
   const [syncedAt, setSyncedAt] = useState<Date | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [emptyYear, setEmptyYear] = useState(2027);
+  const [emptyMonth, setEmptyMonth] = useState(2);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadSummary, setUploadSummary] = useState<ImportSummary | null>(null);
   const [shortlistOpen, setShortlistOpen] = useState(false);
@@ -147,6 +166,7 @@ export function CalendarApp({
 
   function openPost(post: Post) {
     const next = toInput(post);
+    setPendingPhoto(null);
     setOpenId(post.id);
     setDraft(next);
     setBaseline(JSON.stringify(next));
@@ -159,9 +179,20 @@ export function CalendarApp({
     const fallback = month ? `${month.year}-${String(month.month).padStart(2, "0")}-01` : new Date().toISOString().slice(0, 10);
     const next = emptyInput(iso || fallback);
     next.roles = defaultRoles(next.format, payload.team ?? []);
+    setPendingPhoto(null);
     setOpenId("new");
     setDraft(next);
     setBaseline(JSON.stringify(next));
+    setError("");
+  }
+
+  function openMonthModal() {
+    const next = suggestMonth(payload.months);
+    setEmptyYear(next.year);
+    setEmptyMonth(next.month);
+    setUploadFile(null);
+    setUploadSummary(null);
+    setUploadOpen(true);
     setError("");
   }
 
@@ -193,11 +224,24 @@ export function CalendarApp({
     try {
       if (openId === "new") {
         const created = await requestJson<{ id: string }>("/api/posts", "POST", { ...draft, brand, actorName });
+        let photoError = "";
+        if (pendingPhoto) {
+          const form = new FormData();
+          form.set("file", pendingPhoto);
+          form.set("actorName", actorName);
+          try {
+            await requestJson(`/api/posts/${created.id}/photo`, "POST", form);
+            setPendingPhoto(null);
+          } catch (caught) {
+            photoError = caught instanceof Error ? caught.message : "Could not upload that photo.";
+          }
+        }
         const monthId = `${brand}-${draft.postDate.slice(0, 7)}`;
         const data = await refresh(monthId);
         const post = data.month?.posts.find((item) => item.id === created.id);
         if (post) openPost(post);
         else setOpenId(null);
+        if (photoError) setError(photoError);
       } else if (openId) {
         await mutate(`/api/posts/${openId}`, "PATCH", draft);
         const data = await refresh(payload.month?.id);
@@ -408,6 +452,32 @@ export function CalendarApp({
     }
   }
 
+  async function createEmptyMonth() {
+    const actorName = requireName();
+    if (!actorName) return;
+    setSaving(true);
+    setError("");
+    try {
+      const created = await requestJson<{ id: string; title: string; created: boolean }>("/api/months", "POST", {
+        brand,
+        year: emptyYear,
+        month: emptyMonth,
+        actorName,
+      });
+      setUploadOpen(false);
+      setUploadFile(null);
+      setUploadSummary(null);
+      const url = new URL(window.location.href);
+      url.searchParams.set("month", created.id);
+      window.history.replaceState(null, "", url);
+      await refresh(created.id);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not create that month.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function removeMonth() {
     if (!payload.month) return;
     setError("");
@@ -491,8 +561,8 @@ export function CalendarApp({
             >
               Lists
             </button>
-            <button type="button" className="btn primary" onClick={() => { setUploadOpen(true); setError(""); }}>
-              Add month
+            <button type="button" className="btn primary" onClick={openMonthModal}>
+              + New month
             </button>
           </div>
         </div>
@@ -502,10 +572,10 @@ export function CalendarApp({
         {!month ? (
           <div className="empty-state">
             <h2 className="display">No months yet</h2>
-            <p>Upload a spreadsheet with the same columns, or add a single post. Posts added here stay on {payload.brand.name}.</p>
+            <p>Start a month here, then add posts with + New post. Or upload a spreadsheet. Posts added here stay on {payload.brand.name}.</p>
             <div className="head-actions">
-              <button type="button" className="btn primary" onClick={() => setUploadOpen(true)}>
-                Add a month
+              <button type="button" className="btn primary" onClick={openMonthModal}>
+                + New month
               </button>
               <button type="button" className="btn" onClick={() => openNew()}>
                 Add a post
@@ -660,7 +730,7 @@ export function CalendarApp({
           conflict={Boolean(serverPost && dirty && openedStamp && serverPost.updatedAt !== openedStamp)}
           saving={saving}
           onDraft={setDraft}
-          onClose={() => { setOpenId(null); setDraft(null); }}
+          onClose={() => { setOpenId(null); setDraft(null); setPendingPhoto(null); }}
           onSave={() => void saveDraft()}
           onStatus={(status) => {
             if (openId === "new") setDraft({ ...draft, status });
@@ -674,6 +744,12 @@ export function CalendarApp({
             const next = toInput(serverPost);
             setDraft(next);
             setBaseline(JSON.stringify(next));
+          }}
+          actorName={name}
+          pendingPhoto={pendingPhoto}
+          onPendingPhoto={setPendingPhoto}
+          onPhoto={() => {
+            void refresh().catch((caught) => setError(caught instanceof Error ? caught.message : "Could not refresh."));
           }}
         />
       ) : null}
@@ -795,50 +871,86 @@ export function CalendarApp({
       {uploadOpen ? (
         <div className="name-modal" onMouseDown={() => setUploadOpen(false)}>
           <div className="name-card upload-card" onMouseDown={(event) => event.stopPropagation()}>
-            <h2>Add a month</h2>
-            <p>
-              This file is added to <strong>{payload.brand.name}</strong> only. Use the same columns: Date, Theme / Campaign, Content Pillar, Platforms, Format, Product Name, Image Link, Visual / Design Direction, Caption Idea (Khmer), Caption Gist (English), Hashtags, and Status.
-            </p>
-            <input
-              type="file"
-              accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void previewFile(file);
-              }}
-            />
-            {uploadSummary ? (
-              <ul className="import-list">
-                {uploadSummary.months.map((item) => (
-                  <li key={item.id}>
-                    {item.title}: {item.posts} posts{item.products ? `, ${item.products} products` : ""}
-                    {item.exists ? " · already on this showroom" : ""}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {uploadSummary?.warnings.map((warning) => (
-              <p key={warning} className="quiet">{warning}</p>
-            ))}
-            <div className="head-actions">
-              {uploadSummary && uploadSummary.months.some((item) => item.exists) ? (
-                <>
-                  <button type="button" className="btn" disabled={saving} onClick={() => void commitImport("append")}>
-                    Add alongside
-                  </button>
-                  <button type="button" className="btn primary" disabled={saving} onClick={() => void commitImport("replace")}>
-                    Replace month
-                  </button>
-                </>
-              ) : (
-                <button type="button" className="btn primary" disabled={saving || !uploadSummary} onClick={() => void commitImport("create")}>
-                  {saving ? "Adding…" : "Add this month"}
-                </button>
-              )}
-              <button type="button" className="btn quiet" onClick={() => setUploadOpen(false)}>
-                Cancel
+            <h2>New month</h2>
+            <section className="month-path">
+              <h3>Create it here</h3>
+              <p>Pick a month, such as February 2027, and start it empty. Then add posts with + New post. No spreadsheet needed.</p>
+              <div className="month-picks">
+                <label>
+                  Month
+                  <select value={emptyMonth} onChange={(event) => setEmptyMonth(Number(event.target.value))}>
+                    {MONTH_NAMES.map((label, index) => (
+                      <option key={label} value={index + 1}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Year
+                  <select value={emptyYear} onChange={(event) => setEmptyYear(Number(event.target.value))}>
+                    {Array.from(new Set([emptyYear, ...payload.months.map((item) => item.year), 2026, 2027, 2028, 2029, 2030, 2031, 2032]))
+                      .filter((year) => year >= 2024 && year <= 2040)
+                      .sort((left, right) => left - right)
+                      .map((year) => (
+                        <option key={year} value={year}>
+                          {year}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              </div>
+              <button type="button" className="btn primary" disabled={saving} onClick={() => void createEmptyMonth()}>
+                {saving ? "Creating…" : `Create ${MONTH_NAMES[emptyMonth - 1] ?? ""} ${emptyYear}`}
               </button>
-            </div>
+            </section>
+            <div className="or-line"><span>or</span></div>
+            <section className="month-path">
+              <h3>Upload a spreadsheet</h3>
+              <p>
+                Add an .xlsx or .csv to <strong>{payload.brand.name}</strong>. Use the same columns: Date, Theme / Campaign, Content Pillar, Platforms, Format, Product Name, Image Link, Visual / Design Direction, Caption Idea (Khmer), Caption Gist (English), Hashtags, and Status.
+              </p>
+              <input
+                type="file"
+                accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void previewFile(file);
+                }}
+              />
+              {uploadSummary ? (
+                <ul className="import-list">
+                  {uploadSummary.months.map((item) => (
+                    <li key={item.id}>
+                      {item.title}: {item.posts} posts{item.products ? `, ${item.products} products` : ""}
+                      {item.exists ? " · already on this showroom" : ""}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {uploadSummary?.warnings.map((warning) => (
+                <p key={warning} className="quiet">{warning}</p>
+              ))}
+              <div className="head-actions">
+                {uploadSummary && uploadSummary.months.some((item) => item.exists) ? (
+                  <>
+                    <button type="button" className="btn" disabled={saving} onClick={() => void commitImport("append")}>
+                      Add alongside
+                    </button>
+                    <button type="button" className="btn primary" disabled={saving} onClick={() => void commitImport("replace")}>
+                      Replace month
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="btn primary" disabled={saving || !uploadSummary} onClick={() => void commitImport("create")}>
+                    {saving ? "Adding…" : "Add this month"}
+                  </button>
+                )}
+                <button type="button" className="btn quiet" onClick={() => setUploadOpen(false)}>
+                  Cancel
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       ) : null}

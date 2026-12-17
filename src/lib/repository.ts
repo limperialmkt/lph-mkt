@@ -50,7 +50,8 @@ const ROLE_COLUMNS: Record<RoleSlot, string> = {
 const POST_FIELDS = `id, brand_id, month_id, post_date::text as post_date, theme, pillar, platforms, format,
               product_name, image_links, design_direction, caption_khmer, caption_english, hashtags,
               status, content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id,
-              updated_by, updated_at::text as updated_at`;
+              updated_by, updated_at::text as updated_at,
+              (select updated_at::text from post_photos where post_photos.post_id = posts.id) as photo_updated_at`;
 
 export type PostPatch = Omit<Partial<PostInput>, "roles"> & { roles?: Partial<RoleAssignments> };
 
@@ -89,6 +90,7 @@ function mapPost(row: Record<string, unknown>, comments: Comment[], activity: Ac
     roles: mapRoles(row),
     updatedBy: asText(row.updated_by),
     updatedAt: asText(row.updated_at),
+    photoUpdatedAt: asText(row.photo_updated_at),
     comments,
     activity,
   };
@@ -99,19 +101,19 @@ function mapProduct(row: Record<string, unknown>): Product {
     id: asText(row.id),
     role: asText(row.role),
     usedOn: asText(row.used_on),
-    code: asText(row.code),
+    code: "",
     name: asText(row.name),
     className: asText(row.class_name),
     maker: asText(row.maker),
-    sizeLabel: asText(row.size_label),
+    sizeLabel: "",
     salesPrice: "",
     promotion: "",
     promoPrice: "",
-    stockQty: asText(row.stock_qty),
-    agingDays: asText(row.aging_days),
-    location: asText(row.location),
+    stockQty: "",
+    agingDays: "",
+    location: "",
     imageUrl: asText(row.image_url),
-    notes: asText(row.notes),
+    notes: visibleNote(asText(row.notes)),
   };
 }
 
@@ -194,7 +196,7 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
       title: chosen.title,
       year: chosen.year,
       month: chosen.month,
-      themes: themes.map((row) => ({ id: asText(row.id), label: asText(row.label), summary: asText(row.summary) })),
+      themes: themes.map((row) => ({ id: asText(row.id), label: asText(row.label), summary: visibleNote(asText(row.summary)) })),
       notes: notes
         .map((row) => ({ id: asText(row.id), body: visibleNote(asText(row.body)) }))
         .filter((note) => note.body),
@@ -334,6 +336,23 @@ async function ensureMonth(query: Query, brand: BrandId, isoDate: string): Promi
     [key.id, brand, key.year, key.month, key.title],
   );
   return key.id;
+}
+
+export async function createEmptyMonth(brand: BrandId, year: number, month: number): Promise<{ id: string; title: string; created: boolean }> {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12 || year < 2024 || year > 2040) {
+    throw new HttpError(400, "Choose a month.");
+  }
+  const iso = `${year}-${String(month).padStart(2, "0")}-01`;
+  const key = monthKey(brand, iso);
+  if (!key) throw new HttpError(400, "Choose a month.");
+  const existing = await sql<{ id: string }>("select id from months where id = $1 and brand_id = $2", [key.id, brand]);
+  if (existing[0]) return { id: key.id, title: key.title, created: false };
+  await sql(
+    `insert into months (id, brand_id, year, month, title) values ($1, $2, $3, $4, $5)
+     on conflict (id) do nothing`,
+    [key.id, brand, key.year, key.month, key.title],
+  );
+  return { id: key.id, title: key.title, created: true };
 }
 
 export async function createPost(brand: BrandId, input: PostInput, actor: string): Promise<string> {
@@ -606,7 +625,7 @@ async function insertProduct(query: Query, brand: BrandId, monthId: string, prod
       product.promotion,
       product.promoPrice,
       product.stockQty,
-      product.agingDays,
+      "",
       product.location,
       product.imageUrl,
       product.notes,

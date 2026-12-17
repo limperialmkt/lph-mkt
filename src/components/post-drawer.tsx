@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { driveImages } from "../lib/drive";
 import { DriveFigures } from "./drive-figure";
+import { PhotoField } from "./photo-field";
 import {
   captionBundle,
   defaultRoles,
@@ -90,6 +92,10 @@ export function PostDrawer({
   onComment,
   onDelete,
   onReload,
+  actorName,
+  pendingPhoto,
+  onPendingPhoto,
+  onPhoto,
 }: {
   post: Post | null;
   creating: boolean;
@@ -108,6 +114,10 @@ export function PostDrawer({
   onComment: (body: string) => void;
   onDelete: () => void;
   onReload: () => void;
+  actorName: string;
+  pendingPhoto: File | null;
+  onPendingPhoto: (file: File | null) => void;
+  onPhoto: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [comment, setComment] = useState("");
@@ -208,12 +218,22 @@ export function PostDrawer({
             {[product.maker, product.className].filter(Boolean).length > 0 ? (
               <p>{[product.maker, product.className].filter(Boolean).join(" · ")}</p>
             ) : null}
-            {product.agingDays ? <p className="quiet">{product.agingDays} days in stock</p> : null}
             {product.notes ? <p>{product.notes}</p> : null}
           </article>
         ))}
 
-        <DriveFigures raw={gallery} alt={productLines(draft.productName)[0] || draft.theme || "Post image"} />
+        <PhotoField
+          postId={creating ? null : post?.id ?? null}
+          photoUpdatedAt={post?.photoUpdatedAt ?? ""}
+          pending={pendingPhoto}
+          actorName={actorName}
+          alt={productLines(draft.productName)[0] || draft.theme || "Product photo"}
+          onPending={onPendingPhoto}
+          onChanged={onPhoto}
+        />
+        {driveImages(gallery).length > 0 ? (
+          <DriveFigures raw={gallery} alt={productLines(draft.productName)[0] || draft.theme || "Post image"} />
+        ) : null}
 
         <dl className="meta">
           <div>
@@ -349,8 +369,13 @@ export function PostDrawer({
             </label>
           ) : null}
           <label>
-            Image links
-            <textarea rows={3} value={draft.imageLinks} onChange={(event) => onDraft({ ...draft, imageLinks: event.target.value })} />
+            Image link
+            <textarea
+              rows={3}
+              value={draft.imageLinks}
+              placeholder="Optional. Paste a Google Drive or image URL."
+              onChange={(event) => onDraft({ ...draft, imageLinks: event.target.value })}
+            />
           </label>
         </details>
 

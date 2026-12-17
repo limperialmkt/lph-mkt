@@ -5,9 +5,6 @@ import { sql } from "./db";
 const COOKIE = "calendar_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
-type Bucket = { fails: number; reset: number };
-const attempts = globalThis as unknown as { gateBuckets?: Map<string, Bucket> };
-
 function configuredPassword(): string {
   return process.env.CONTENT_CALENDAR_PASSWORD?.trim() ?? "";
 }
@@ -25,23 +22,26 @@ export function passwordMatches(input: string): boolean {
   return expected !== "" && timingSafeEqual(left, right);
 }
 
-export function registerFailure(request: Request): boolean {
-  const map = (attempts.gateBuckets ??= new Map());
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  const key = forwarded.slice(0, 80);
-  const now = Date.now();
-  const current = map.get(key);
-  if (!current || current.reset < now) {
-    map.set(key, { fails: 1, reset: now + 15 * 60 * 1000 });
-    return false;
-  }
-  current.fails += 1;
-  return current.fails > 10;
+function clientKey(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  return createHash("sha256").update(forwarded.slice(0, 80), "utf8").digest("hex");
 }
 
-export function clearFailures(request: Request): void {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  attempts.gateBuckets?.delete(forwarded.slice(0, 80));
+export async function registerFailure(request: Request): Promise<boolean> {
+  const rows = await sql<{ fails: number }>(
+    `insert into login_attempts (client_key, fails, reset_at)
+     values ($1, 1, now() + interval '15 minutes')
+     on conflict (client_key) do update set
+       fails = case when login_attempts.reset_at <= now() then 1 else login_attempts.fails + 1 end,
+       reset_at = case when login_attempts.reset_at <= now() then now() + interval '15 minutes' else login_attempts.reset_at end
+     returning fails`,
+    [clientKey(request)],
+  );
+  return Number(rows[0]?.fails ?? 0) > 10;
+}
+
+export async function clearFailures(request: Request): Promise<void> {
+  await sql("delete from login_attempts where client_key = $1", [clientKey(request)]);
 }
 
 async function sessionKey(): Promise<string> {

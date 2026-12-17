@@ -21,9 +21,7 @@ export function briefTokenMatches(request: Request): boolean {
   const header = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
   if (!match) return false;
-  const dedicated = process.env.MORNING_BRIEF_API_TOKEN?.trim() ?? "";
-  const fallback = process.env.CONTENT_CALENDAR_PASSWORD?.trim() ?? "";
-  const expected = dedicated || fallback;
+  const expected = process.env.MORNING_BRIEF_API_TOKEN?.trim() ?? "";
   if (!expected) return false;
   const left = createHash("sha256").update(match[1], "utf8").digest();
   const right = createHash("sha256").update(expected, "utf8").digest();

@@ -195,12 +195,23 @@ export function clip(raw: unknown, max: number): string {
   return raw.replace(/\u0000/g, "").slice(0, max);
 }
 
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+function hiddenSentence(sentence: string): boolean {
+  return /\b(prices?|costing|cogs|markup|wholesale|margin)\b/i.test(sentence)
+    || /\b(sales price|promo price|product code|showroom location)\b/i.test(sentence)
+    || /\b(days in stock|in stock days|stock age|stock qty|stock quantity|qty)\b/i.test(sentence)
+    || /\b(aging|stock)\b/i.test(sentence)
+    || /aged\s+(promo\s+)?stock/i.test(sentence)
+    || /\b[A-Z]{2,}[-/A-Z0-9]*\d{2,}\b/.test(sentence);
+}
+
 export function visibleNote(text: string): string {
   if (/cost|margin/i.test(text)) return "";
   return text
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence && !/\bprices?\b/i.test(sentence))
+    .filter((sentence) => sentence && !hiddenSentence(sentence))
     .join(" ")
     .trim();
 }
@@ -302,6 +313,7 @@ export type Post = PostInput & {
   monthId: string;
   updatedBy: string;
   updatedAt: string;
+  photoUpdatedAt: string;
   comments: Comment[];
   activity: ActivityItem[];
 };

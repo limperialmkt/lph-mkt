@@ -234,9 +234,12 @@ function productsFromMatrix(rows: CellRead[][], warnings: string[]): ParsedProdu
       skipped = true;
       return "";
     }
+    if (/aging|aged|stock\s*age|days?\s*in\s*stock|in\s*stock\s*days?|\bage\b/.test(header)) {
+      skipped = true;
+      return "";
+    }
     if (header.includes("image")) return "imageUrl";
     if (header.includes("stock")) return "stockQty";
-    if (header.includes("aging") && !header.includes("aged")) return "agingDays";
     if (header.includes("location")) return "location";
     if (header.includes("code")) return "code";
     if (header.includes("class")) return "className";
@@ -269,10 +272,10 @@ function productsFromMatrix(rows: CellRead[][], warnings: string[]): ParsedProdu
       promotion: "",
       promoPrice: "",
       stockQty: clip(record.stockQty ?? "", 40),
-      agingDays: clip(record.agingDays ?? "", 40),
+      agingDays: "",
       location: clip(record.location ?? "", 120),
       imageUrl: clip(record.imageUrl ?? "", 2000),
-      notes: clip(record.notes ?? "", 500),
+      notes: visibleNote(clip(record.notes ?? "", 500)),
     });
     if (products.length > 500) throw new HttpError(400, "That shortlist is too long.");
   }
@@ -299,7 +302,7 @@ function overviewFromMatrix(rows: CellRead[][]): { themes: { label: string; summ
       continue;
     }
     if (mode === "weeks" && label && !/^week$/i.test(label) && !/^total$/i.test(label)) {
-      themes.push({ label: clip(label, 160), summary: clip(summary, 600) });
+      themes.push({ label: clip(label, 160), summary: visibleNote(clip(summary, 600)) });
     }
     if (mode === "notes" && label) {
       const text = visibleNote(label.replace(/^•\s*/, "").trim());

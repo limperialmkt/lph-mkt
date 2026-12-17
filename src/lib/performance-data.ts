@@ -6,6 +6,7 @@ export type PerfExtra = { label: string; value: string; delta: string; sub: stri
 export type PerfCadence = { period: string; pieces: string; mix: string; result: string };
 export type PerfPost = {
   title: string;
+  subtitle: string;
   format: string;
   date: string;
   views: string;
@@ -14,6 +15,9 @@ export type PerfPost = {
   distribution: string;
   note: string;
   tone: "top" | "weak";
+  thumbnailUrl: string;
+  postUrl: string;
+  postUrlLabel: string;
 };
 export type PerfAd = {
   name: string;
@@ -26,9 +30,13 @@ export type PerfAd = {
   costPerResult: string;
   views: string;
   viewers: string;
+  thumbnailUrl: string;
+  postUrl: string;
+  postUrlLabel: string;
 };
 export type PerfSnapshot = {
   showroom: BrandId;
+  seedVersion: number;
   page: string;
   followers: string;
   window: string;
@@ -47,10 +55,16 @@ export type PerfSnapshot = {
 };
 
 const SYNCED = "Synced Dec 17, 2026 · Meta Business Suite";
+export const PERFORMANCE_SEED_VERSION = 2;
+const LPL_AD_CENTER = "https://business.facebook.com/latest/ad_center/all_ads?asset_id=275869203149713&business_id=1180044967077791";
+const LPL_POSTS = "https://business.facebook.com/latest/posts/published_posts?asset_id=275869203149713&business_id=1180044967077791";
+const LPH_ADS = "https://business.facebook.com/latest/insights/content_ads?business_id=1241455557121799&asset_id=113079668339189";
+const LPH_REELS = "https://www.facebook.com/lphomefurniture/reels";
 
 export const PERFORMANCE_SEED: Record<BrandId, PerfSnapshot> = {
   lpl: {
     showroom: "lpl",
+    seedVersion: PERFORMANCE_SEED_VERSION,
     page: "Limperial Luxury",
     followers: "25K",
     window: "Nov 17 – Dec 16, 2026",
@@ -75,21 +89,21 @@ export const PERFORMANCE_SEED: Record<BrandId, PerfSnapshot> = {
     interactions: { followers: "", nonFollowers: "" },
     cadence: null,
     posts: [
-      { title: "Khmer Reel", format: "Reel", date: "Nov 29, 7:00 PM", views: "713", viewers: "448", interactions: "23", distribution: "Organic", note: "avg watch 7s", tone: "top" },
-      { title: "Maria Therese Collection Reel", format: "Reel", date: "Nov 29, 11:00 AM", views: "520", viewers: "368", interactions: "19", distribution: "Organic", note: "", tone: "top" },
-      { title: "Khmer Reel", format: "Reel", date: "Nov 29, 7:01 PM", views: "200", viewers: "—", interactions: "—", distribution: "Organic", note: "", tone: "top" },
-      { title: "Maria Therese Story", format: "Story", date: "Nov 29, 11:01 AM", views: "35", viewers: "—", interactions: "—", distribution: "Organic", note: "", tone: "weak" },
-      { title: "Photo Stories (2)", format: "Story", date: "Nov 29", views: "26 & 14", viewers: "—", interactions: "—", distribution: "Organic", note: "", tone: "weak" },
-      { title: "Video Story", format: "Story", date: "Nov 30, 11:25 AM", views: "0", viewers: "0", interactions: "0", distribution: "Organic", note: "", tone: "weak" },
+      { title: "សិក្ខាបទបង្កសម្រស់បំផុតសម្រាប់អ្នកនៃសម្រស់ឈើឆ្អឹងសហវត្ស Classic និងគុណភាព Italy 🇮🇹👑", subtitle: "Classic Italian Luxury Wood Craftsmanship Reel", format: "Reel", date: "Nov 30, 7:00 PM", views: "8,754", viewers: "—", interactions: "—", distribution: "Organic", note: "", tone: "top", thumbnailUrl: "/meta-thumbs/lpl-post-1.jpg", postUrl: "https://www.facebook.com/reel/1122934567413626", postUrlLabel: "View post" },
+      { title: "ការផ្តល់ជូនពិសេសសម្រាប់ចុងឆ្នាំ 2026 បញ្ចុះតម្លៃរហូតដល់ 50% លើចង្កៀង... 💎", subtitle: "Year-End 2026 Exclusive — Up to 50% Off Chandeliers Reel", format: "Reel", date: "Dec 10, 7:00 PM", views: "7,964", viewers: "—", interactions: "—", distribution: "Organic", note: "", tone: "top", thumbnailUrl: "/meta-thumbs/lpl-post-2.jpg", postUrl: "https://www.facebook.com/reel/1836605740881550", postUrlLabel: "View post" },
+      { title: "Maria Therese Collection 💎 ការចេញដំណើរក្នុងប្រវត្តិការប្រគល់សិល្បៈដែលមិនអាចសាបសូន្យ", subtitle: "Maria Therese Collection Reel", format: "Reel", date: "Nov 29, 11:00 AM", views: "520", viewers: "368", interactions: "19", distribution: "Organic", note: "", tone: "top", thumbnailUrl: "/meta-thumbs/lpl-post-3.jpg", postUrl: "https://www.facebook.com/reel/3239157752946518", postUrlLabel: "View post" },
+      { title: "Maria Therese Story", subtitle: "", format: "Story", date: "Nov 29, 11:01 AM", views: "35", viewers: "—", interactions: "—", distribution: "Organic", note: "", tone: "weak", thumbnailUrl: "", postUrl: LPL_POSTS, postUrlLabel: "Open in Meta" },
+      { title: "Photo Stories (2)", subtitle: "", format: "Story", date: "Nov 29", views: "26 & 14", viewers: "—", interactions: "—", distribution: "Organic", note: "", tone: "weak", thumbnailUrl: "", postUrl: LPL_POSTS, postUrlLabel: "Open in Meta" },
+      { title: "Video Story", subtitle: "", format: "Story", date: "Nov 30, 11:25 AM", views: "0", viewers: "0", interactions: "0", distribution: "Organic", note: "", tone: "weak", thumbnailUrl: "", postUrl: LPL_POSTS, postUrlLabel: "Open in Meta" },
     ],
     ads: [
-      { name: "FB Reel (Mo Harris)", gloss: "", objective: "Video views", status: "Paused", started: "Aug 5, 2026", spend: "$21.14", results: "9,015 ThruPlays", costPerResult: "", views: "50,625", viewers: "40,933" },
-      { name: "FB Post", gloss: "", objective: "Post engagements", status: "Paused", started: "Aug 5, 2026", spend: "$29.95", results: "2,822 engagements", costPerResult: "", views: "45,136", viewers: "—" },
-      { name: "IG Reel (Min Tena)", gloss: "", objective: "Profile visits", status: "Completed", started: "Feb 19, 2026", spend: "$10.63", results: "111 visits", costPerResult: "~$0.10/visit", views: "12,760", viewers: "—" },
-      { name: "FB Post", gloss: "", objective: "Messages", status: "Paused", started: "Jan 16, 2026", spend: "$4.72", results: "1 conversation", costPerResult: "", views: "2,195", viewers: "—" },
-      { name: "FB Post", gloss: "", objective: "Messages", status: "Paused", started: "Jan 12, 2026", spend: "$13.24", results: "3 conversations", costPerResult: "", views: "11,470", viewers: "—" },
-      { name: "FB Post", gloss: "", objective: "Messages", status: "Paused", started: "Jan 5, 2026", spend: "$22.38", results: "10 conversations", costPerResult: "", views: "10,147", viewers: "—" },
-      { name: "IG Reel", gloss: "", objective: "Profile visits", status: "Paused", started: "Dec 5, 2025", spend: "$116.52", results: "625 visits", costPerResult: "~$0.19/visit", views: "56,019", viewers: "—" },
+      { name: "FB Reel (Mo Harris)", gloss: "Aug 5 Facebook Reel — Video views", objective: "Video views", status: "Paused", started: "Aug 5, 2026", spend: "$21.14", results: "9,015 ThruPlays", costPerResult: "", views: "50,625", viewers: "40,933", thumbnailUrl: "/meta-thumbs/lpl-ad-1.jpg", postUrl: LPL_AD_CENTER, postUrlLabel: "Open in Meta" },
+      { name: "FB Post", gloss: "Aug 5 Facebook Post — Post engagements", objective: "Post engagements", status: "Paused", started: "Aug 5, 2026", spend: "$29.95", results: "2,822 engagements", costPerResult: "", views: "45,136", viewers: "—", thumbnailUrl: "/meta-thumbs/lpl-ad-2.jpg", postUrl: LPL_AD_CENTER, postUrlLabel: "Open in Meta" },
+      { name: "IG Reel (Min Tena)", gloss: "Feb 19 Instagram Reel — Profile visits", objective: "Profile visits", status: "Completed", started: "Feb 19, 2026", spend: "$10.63", results: "111 visits", costPerResult: "~$0.10/visit", views: "12,760", viewers: "—", thumbnailUrl: "/meta-thumbs/lpl-ad-3.jpg", postUrl: LPL_AD_CENTER, postUrlLabel: "Open in Meta" },
+      { name: "FB Post", gloss: "Jan 16 Facebook Post — Messages", objective: "Messages", status: "Paused", started: "Jan 16, 2026", spend: "$4.72", results: "1 conversation", costPerResult: "", views: "2,195", viewers: "—", thumbnailUrl: "", postUrl: LPL_AD_CENTER, postUrlLabel: "Open in Meta" },
+      { name: "FB Post", gloss: "Jan 12 Facebook Post — Messages", objective: "Messages", status: "Paused", started: "Jan 12, 2026", spend: "$13.24", results: "3 conversations", costPerResult: "", views: "11,470", viewers: "—", thumbnailUrl: "", postUrl: LPL_AD_CENTER, postUrlLabel: "Open in Meta" },
+      { name: "FB Post", gloss: "Jan 5 Facebook Post — Messages", objective: "Messages", status: "Paused", started: "Jan 5, 2026", spend: "$22.38", results: "10 conversations", costPerResult: "", views: "10,147", viewers: "—", thumbnailUrl: "", postUrl: LPL_AD_CENTER, postUrlLabel: "Open in Meta" },
+      { name: "IG Reel", gloss: "Dec 5, 2025 Instagram Reel — Profile visits", objective: "Profile visits", status: "Paused", started: "Dec 5, 2025", spend: "$116.52", results: "625 visits", costPerResult: "~$0.19/visit", views: "56,019", viewers: "—", thumbnailUrl: "", postUrl: LPL_AD_CENTER, postUrlLabel: "Open in Meta" },
     ],
     takeaways: [
       "Reels (74.2%) and multi-photo carousels (18.6%) drive 92.8% of all views; space posts out across the week instead of publishing minutes apart.",
@@ -99,6 +113,7 @@ export const PERFORMANCE_SEED: Record<BrandId, PerfSnapshot> = {
   },
   lph: {
     showroom: "lph",
+    seedVersion: PERFORMANCE_SEED_VERSION,
     page: "LP Home",
     followers: "11K",
     window: "Nov 16 – Dec 15, 2026",
@@ -125,19 +140,19 @@ export const PERFORMANCE_SEED: Record<BrandId, PerfSnapshot> = {
       result: "6.7K FB views, 556 IG reach, 32 new contacts",
     },
     posts: [
-      { title: "Multi-media", format: "Multi-media", date: "Mon Dec 7, 3:25 PM", views: "13,049", viewers: "4,596", interactions: "31", distribution: "Boosted", note: "12,300 from ads", tone: "top" },
-      { title: "Crossposted Reel", format: "Reel", date: "Thu Nov 26, 10:32 AM", views: "2,685", viewers: "2,744", interactions: "15", distribution: "Boosted", note: "2,000 from ads", tone: "top" },
-      { title: "Crossposted Reel", format: "Reel", date: "Sat Nov 28, 10:38 AM", views: "1,875", viewers: "1,136", interactions: "16", distribution: "Boosted", note: "1,000 from ads", tone: "top" },
-      { title: "Reel", format: "Reel", date: "Sat Nov 21, 7:00 PM", views: "1,198", viewers: "963", interactions: "13", distribution: "Organic", note: "", tone: "top" },
-      { title: "Crossposted Reel", format: "Reel", date: "Wed Dec 9, 9:32 AM", views: "1,037", viewers: "571", interactions: "34", distribution: "Organic", note: "highest engagement", tone: "top" },
-      { title: "Reel", format: "Reel", date: "Thu Dec 3, 7:00 PM", views: "981", viewers: "596", interactions: "15", distribution: "Organic", note: "", tone: "top" },
-      { title: "Stories", format: "Story", date: "—", views: "0–50", viewers: "—", interactions: "—", distribution: "Organic", note: "e.g. 24, 26, 47 views; most unboosted posts under 1,000 views", tone: "weak" },
+      { title: "ប្រម៉ូសិនចុងឆ្នាំ បញ្ចុះតម្លៃរហូតដល់ 50% លើ...", subtitle: "Year-End Promo — Up to 50% Off", format: "Multi-media", date: "Dec 7, 3:25 PM", views: "13,126", viewers: "4,596", interactions: "31", distribution: "Boosted", note: "12.3K ads", tone: "top", thumbnailUrl: "/meta-thumbs/lph-post-1.jpg", postUrl: "https://www.facebook.com/lphomefurniture/posts/pfbid0qS7ntovDhGP7S2NF26w87uaHeqQk33cFz89pUTjfw7dCbmkQVWTsAP1Rt4fTsn2ul", postUrlLabel: "View post" },
+      { title: "❗ បញ្ចុះតម្លៃ 30% ទៅលើគ្រែគេងជា...", subtitle: "30% Off Beds", format: "Reel", date: "Nov 26, 10:32 AM", views: "2,685", viewers: "2,744", interactions: "15", distribution: "Boosted", note: "2K ads", tone: "top", thumbnailUrl: "/meta-thumbs/lph-post-2.jpg", postUrl: LPH_REELS, postUrlLabel: "Open Reels" },
+      { title: "ស្រាលឡើងណាបង ❗ ការបញ្ចុះតម្លៃទៅ...", subtitle: "So Lightweight! Special Discount", format: "Reel", date: "Nov 28, 10:38 AM", views: "1,878", viewers: "1,136", interactions: "16", distribution: "Boosted", note: "1K ads", tone: "top", thumbnailUrl: "/meta-thumbs/lph-post-3.jpg", postUrl: "https://www.facebook.com/reel/1832043044747723/", postUrlLabel: "View post" },
+      { title: "❗ បញ្ចុះតម្លៃ 30% ទៅលើគ្រែគេងជាច្រើនប្រ...", subtitle: "30% Off Multiple Bed Styles", format: "Reel", date: "Nov 21, 7:00 PM", views: "1,199", viewers: "963", interactions: "13", distribution: "Organic", note: "", tone: "top", thumbnailUrl: "/meta-thumbs/lph-post-4.jpg", postUrl: LPH_REELS, postUrlLabel: "Open Reels" },
+      { title: "LP Home Christmas Sale បញ្ចុះតម្លៃពិ...", subtitle: "LP Home Christmas Sale", format: "Reel", date: "Dec 9, 9:32 AM", views: "1,037", viewers: "571", interactions: "34", distribution: "Organic", note: "highest engagement", tone: "top", thumbnailUrl: "/meta-thumbs/lph-post-5.jpg", postUrl: LPH_REELS, postUrlLabel: "Open Reels" },
+      { title: "ប្រម៉ូសិនចុងឆ្នាំពី LP Home មកដល់ហើយបង...", subtitle: "Year-End Promo from LP Home", format: "Reel", date: "Dec 3, 7:00 PM", views: "981", viewers: "596", interactions: "15", distribution: "Organic", note: "", tone: "top", thumbnailUrl: "/meta-thumbs/lph-post-6.jpg", postUrl: LPH_REELS, postUrlLabel: "Open Reels" },
+      { title: "Stories", subtitle: "", format: "Story", date: "—", views: "0–50", viewers: "—", interactions: "—", distribution: "Organic", note: "e.g. 24, 26, 47 views; most unboosted posts under 1,000 views", tone: "weak", thumbnailUrl: "", postUrl: "", postUrlLabel: "" },
     ],
     ads: [
-      { name: "ប្រម៉ូសិនចុងឆ្នាំ បញ្ចុះតម្លៃរហូតដល់ 50%...", gloss: "Year-end promo, up to 50% off", objective: "Get Messages", status: "Active", started: "", spend: "$49.76", results: "32 conversations", costPerResult: "$1.55/result", views: "12,417", viewers: "4,281" },
-      { name: "ម៉ូតកំពុងពេញនិយមខ្លាំង! ម៉ូតមើលមិនចេះសាំ!", gloss: "Popular timeless style", objective: "Get Messages", status: "Paused", started: "", spend: "$72.23", results: "23 conversations", costPerResult: "$3.14/result", views: "11,812", viewers: "4,014" },
-      { name: "ស្រាលឡើងណាបង ❗", gloss: "So lightweight!", objective: "Get Messages", status: "Paused", started: "", spend: "$3.40", results: "0 conversations", costPerResult: "—", views: "1,073", viewers: "686" },
-      { name: "រកឯណាបាន ចង្កៀងស្អាតដែលប្រណីត ហើយគុណភាពខ្ពស់...", gloss: "Elegant high-quality lamp", objective: "Get Messages", status: "Paused", started: "", spend: "$21.44", results: "26 conversations", costPerResult: "$0.82/result", views: "9,897", viewers: "8,116" },
+      { name: "ប្រម៉ូសិនចុងឆ្នាំ បញ្ចុះតម្លៃរហូតដល់ 50%...", gloss: "Year-end up to 50% off", objective: "Get Messages", status: "Active", started: "", spend: "$49.76", results: "32 conversations", costPerResult: "$1.55/result", views: "12,417", viewers: "4,281", thumbnailUrl: "/meta-thumbs/lph-ad-1.jpg", postUrl: "https://www.facebook.com/lphomefurniture/posts/pfbid0qS7ntovDhGP7S2NF26w87uaHeqQk33cFz89pUTjfw7dCbmkQVWTsAP1Rt4fTsn2ul", postUrlLabel: "View post" },
+      { name: "ម៉ូតកំពុងពេញនិយមខ្លាំង! ម៉ូតមើលមិនចេះសាំ!", gloss: "Trending timeless styles", objective: "Get Messages", status: "Paused", started: "", spend: "$72.23", results: "23 conversations", costPerResult: "$3.14/result", views: "11,812", viewers: "4,014", thumbnailUrl: "/meta-thumbs/lph-ad-2.jpg", postUrl: LPH_ADS, postUrlLabel: "Open in Meta" },
+      { name: "ស្រាលឡើងណាបង ❗", gloss: "So lightweight!", objective: "Get Messages", status: "Paused", started: "", spend: "$3.40", results: "0 conversations", costPerResult: "—", views: "1,073", viewers: "686", thumbnailUrl: "/meta-thumbs/lph-ad-3.jpg", postUrl: "https://www.facebook.com/reel/1832043044747723/", postUrlLabel: "View post" },
+      { name: "រកឯណាបាន ចង្កៀងស្អាតដែលប្រណីត ហើយគុណភាពខ្ពស់...", gloss: "Luxury high-quality chandelier", objective: "Get Messages", status: "Paused", started: "", spend: "$21.44", results: "26 conversations", costPerResult: "$0.82/result", views: "9,897", viewers: "8,116", thumbnailUrl: "", postUrl: LPH_ADS, postUrlLabel: "Open in Meta" },
     ],
     takeaways: [
       "Product-specific lamp/chandelier ad ($0.82/conv) and 50% year-end promo ($1.55/conv) beat the generic style ad ($3.14/conv) by 2x–4x—shift spend to hero products and clear promos.",
@@ -225,13 +240,14 @@ export function readSnapshot(showroom: BrandId, value: unknown): { snapshot: Per
   const posts = readList(body.posts, 40, (item) => {
     if (!item || typeof item !== "object") return null;
     const row = item as Record<string, unknown>;
-    const title = text(row.title, 160);
+    const title = text(row.title, 400);
     const tone = row.tone === "weak" ? "weak" : row.tone === "top" ? "top" : "";
     const distribution = text(row.distribution, 20);
     if (!title || !tone) return null;
     if (distribution && !["Organic", "Boosted", "Paid"].includes(distribution)) return null;
     return {
       title,
+      subtitle: text(row.subtitle, 180),
       format: text(row.format, 40),
       date: text(row.date, 40),
       views: text(row.views, 40),
@@ -240,12 +256,15 @@ export function readSnapshot(showroom: BrandId, value: unknown): { snapshot: Per
       distribution,
       note: text(row.note, 160),
       tone,
+      thumbnailUrl: safeThumbnailUrl(text(row.thumbnailUrl, 500_000)),
+      postUrl: safePostUrl(text(row.postUrl, 500)),
+      postUrlLabel: text(row.postUrlLabel, 40),
     } satisfies PerfPost;
   });
   const ads = readList(body.ads, 40, (item) => {
     if (!item || typeof item !== "object") return null;
     const row = item as Record<string, unknown>;
-    const name = text(row.name, 200);
+    const name = text(row.name, 240);
     const status = text(row.status, 20);
     if (!name || !["Active", "Paused", "Completed"].includes(status)) return null;
     return {
@@ -259,6 +278,9 @@ export function readSnapshot(showroom: BrandId, value: unknown): { snapshot: Per
       costPerResult: text(row.costPerResult, 40),
       views: text(row.views, 40),
       viewers: text(row.viewers, 40),
+      thumbnailUrl: safeThumbnailUrl(text(row.thumbnailUrl, 500_000)),
+      postUrl: safePostUrl(text(row.postUrl, 500)),
+      postUrlLabel: text(row.postUrlLabel, 40),
     } satisfies PerfAd;
   });
   const takeaways = readList(body.takeaways, 6, (item) => {
@@ -287,6 +309,7 @@ export function readSnapshot(showroom: BrandId, value: unknown): { snapshot: Per
   return {
     snapshot: {
       showroom,
+      seedVersion: PERFORMANCE_SEED_VERSION,
       page,
       followers: text(body.followers, 20),
       window: windowLabel,
@@ -304,6 +327,29 @@ export function readSnapshot(showroom: BrandId, value: unknown): { snapshot: Per
       takeaways,
     },
   };
+}
+
+export function safeThumbnailUrl(value: string): string {
+  const raw = value.trim();
+  if (!raw) return "";
+  if (/^\/meta-thumbs\/[a-z0-9][a-z0-9._-]*\.(jpg|jpeg|png|webp)$/i.test(raw)) return raw;
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[a-z0-9+/=\s]+$/i.test(raw) && raw.length <= 500_000) return raw.replace(/\s/g, "");
+  if (raw.length > 500 || !/^https:\/\//i.test(raw)) return "";
+  try {
+    return new URL(raw).protocol === "https:" ? raw : "";
+  } catch {
+    return "";
+  }
+}
+
+export function safePostUrl(value: string): string {
+  const raw = value.trim();
+  if (!raw || raw.length > 500 || !/^https:\/\//i.test(raw)) return "";
+  try {
+    return new URL(raw).protocol === "https:" ? raw : "";
+  } catch {
+    return "";
+  }
 }
 
 export function shareNumber(value: string): number {

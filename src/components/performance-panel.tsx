@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { costNumber, shareNumber, type PerfAd, type PerfPost, type PerfSnapshot } from "../lib/performance-data";
+import { costNumber, safePostUrl, safeThumbnailUrl, shareNumber, type PerfAd, type PerfPost, type PerfSnapshot } from "../lib/performance-data";
 import type { BrandId } from "../lib/model";
 
 function deltaClass(delta: string): string {
@@ -77,6 +77,76 @@ function CostBars({ ads }: { ads: PerfAd[] }) {
   );
 }
 
+function hasKhmer(value: string): boolean {
+  return /[\u1780-\u17FF]/.test(value);
+}
+
+function FormatMark({ format }: { format: string }) {
+  const kind = /reel/i.test(format) ? "reel" : /story/i.test(format) ? "story" : "photo";
+  return (
+    <span className="thumb-fallback" aria-hidden="true">
+      {kind === "reel" ? (
+        <svg viewBox="0 0 24 24"><path d="M9 7.5v9l7-4.5-7-4.5Z" /></svg>
+      ) : kind === "story" ? (
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.7" /></svg>
+      ) : (
+        <svg viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.7" /></svg>
+      )}
+    </span>
+  );
+}
+
+function Thumb({ src, format }: { src: string; format: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <FormatMark format={format} />;
+  return <img className="thumb" src={src} alt="" width={48} height={48} onError={() => setFailed(true)} />;
+}
+
+function Identity({
+  title,
+  subtitle,
+  format,
+  thumbnailUrl,
+  postUrl,
+  postUrlLabel,
+}: {
+  title: string;
+  subtitle: string;
+  format: string;
+  thumbnailUrl: string;
+  postUrl: string;
+  postUrlLabel: string;
+}) {
+  const href = safePostUrl(postUrl);
+  const thumb = safeThumbnailUrl(thumbnailUrl);
+  const label = postUrlLabel || "View post";
+  const titleClass = hasKhmer(title) ? "km perf-name" : "perf-name";
+  return (
+    <div className="perf-identity">
+      {href ? (
+        <a className="thumb-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
+          <Thumb src={thumb} format={format} />
+        </a>
+      ) : (
+        <Thumb src={thumb} format={format} />
+      )}
+      <div className="perf-copy">
+        {href ? (
+          <a className={titleClass} href={href} target="_blank" rel="noopener noreferrer">{title}</a>
+        ) : (
+          <span className={titleClass}>{title}</span>
+        )}
+        {subtitle ? <small className={hasKhmer(subtitle) ? "km" : undefined}>{subtitle}</small> : null}
+        {href ? (
+          <a className="pill external" href={href} target="_blank" rel="noopener noreferrer">
+            {label} <span aria-hidden="true">↗</span>
+          </a>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function PostTable({ posts }: { posts: PerfPost[] }) {
   if (posts.length === 0) return <p className="quiet">No posts in this window.</p>;
   return (
@@ -96,18 +166,20 @@ function PostTable({ posts }: { posts: PerfPost[] }) {
         <tbody>
           {posts.map((post, index) => (
             <tr key={`${post.title}-${post.date}-${index}`}>
-              <td>{post.title}</td>
+              <td>
+                <Identity title={post.title} subtitle={post.subtitle} format={post.format} thumbnailUrl={post.thumbnailUrl} postUrl={post.postUrl} postUrlLabel={post.postUrlLabel} />
+              </td>
               <td><span className="pill">{post.format}</span></td>
               <td>{post.date}</td>
               <td>
                 {post.views}
-                {post.note && /from ads|views|under/.test(post.note) ? <small>{post.note}</small> : null}
+                {post.note && /ads|views|under/.test(post.note) ? <small>{post.note}</small> : null}
               </td>
               <td>{post.viewers}</td>
               <td>{post.interactions}</td>
               <td>
                 <span className={post.distribution === "Organic" ? "pill" : "pill paid"}>{post.distribution}</span>
-                {post.note && !/from ads|views|under/.test(post.note) ? <small>{post.note}</small> : null}
+                {post.note && !/ads|views|under/.test(post.note) ? <small>{post.note}</small> : null}
               </td>
             </tr>
           ))}
@@ -140,8 +212,7 @@ function AdTable({ ads }: { ads: PerfAd[] }) {
           {ads.map((ad, index) => (
             <tr key={`${ad.name}-${ad.started}-${ad.spend}-${index}`}>
               <td>
-                <span className={ad.gloss ? "km" : undefined}>{ad.name}</span>
-                {ad.gloss ? <small>{ad.gloss}</small> : null}
+                <Identity title={ad.name} subtitle={ad.gloss} format={ad.objective} thumbnailUrl={ad.thumbnailUrl} postUrl={ad.postUrl} postUrlLabel={ad.postUrlLabel} />
               </td>
               <td><span className={`pill status-${ad.status.toLowerCase()}`}>{ad.status}</span></td>
               <td>{ad.objective}</td>

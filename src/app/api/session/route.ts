@@ -1,3 +1,4 @@
+import { recordEvent } from "../../../lib/collab";
 import {
   clearFailures,
   clearSessionCookie,
@@ -23,6 +24,8 @@ export async function POST(request: Request) {
     const password = typeof body.password === "string" ? body.password.slice(0, 200) : "";
     if (!passwordMatches(password)) return json({ error: "That password isn't right." }, 401);
     await clearFailures(request);
+    const name = typeof body.name === "string" ? body.name.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    if (name) await recordEvent({ kind: "access", actor: name, showroom: "", summary: "Signed in" });
     const value = await createSessionValue();
     return json({ ok: true }, 200, { "set-cookie": await sessionCookie(value, request) });
   } catch (error) {

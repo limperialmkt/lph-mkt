@@ -5,6 +5,7 @@ import { MetricCards } from "./metric-cards";
 import { MonthGrid, PostList, StatusBoard } from "./month-views";
 import { PostDrawer } from "./post-drawer";
 import { readEditorName } from "../lib/editor";
+import { noteLocalChange } from "../lib/live";
 import {
   EMPTY_FILTERS,
   defaultRoles,
@@ -69,6 +70,7 @@ async function requestJson<T>(url: string, method: string, body?: unknown): Prom
     throw new Error("Locked");
   }
   if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  if (method !== "GET") noteLocalChange();
   return data;
 }
 
@@ -142,20 +144,29 @@ export function CalendarApp({
     return data;
   }
 
+  const blocking = dirty || openId === "new" || uploadOpen || teamOpen || listsOpen || Boolean(pendingPhoto);
+  const blockRef = useRef(blocking);
+  blockRef.current = blocking;
+  const [queuedSync, setQueuedSync] = useState(false);
+
   useEffect(() => {
-    const tick = () => {
-      if (document.visibilityState !== "visible") return;
-      void refresh().catch(() => undefined);
+    const onRemote = () => {
+      if (blockRef.current) setQueuedSync(true);
+      else void refresh().catch(() => undefined);
     };
-    const timer = window.setInterval(tick, 12000);
-    window.addEventListener("focus", tick);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", tick);
-    };
-    // Refresh the open brand on a timer. Month changes call refresh directly.
+    window.addEventListener("lph-remote", onRemote);
+    return () => window.removeEventListener("lph-remote", onRemote);
+    // Refresh when another teammate changes something, unless a draft is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [brand, payload.month?.id]);
+
+  useEffect(() => {
+    if (!queuedSync || blocking) return;
+    setQueuedSync(false);
+    void refresh().catch(() => undefined);
+    // Apply a held update once the draft or modal closes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queuedSync, blocking]);
 
   function requireName(): string | null {
     const trimmed = name.trim();
@@ -427,11 +438,14 @@ export function CalendarApp({
 
   async function commitImport(mode: "create" | "append" | "replace") {
     if (!uploadFile) return;
+    const actorName = requireName();
+    if (!actorName) return;
     setSaving(true);
     setError("");
     const form = new FormData();
     form.set("brand", brand);
     form.set("mode", mode);
+    form.set("actorName", actorName);
     form.set("file", uploadFile);
     try {
       const summary = await requestJson<ImportSummary>("/api/import", "POST", form);

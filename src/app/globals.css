@@ -624,6 +624,85 @@ img { max-width: 100%; display: block; }
 .search-results a, .search-results p { padding: 0.55rem 0.7rem; text-decoration: none; border-radius: 10px; }
 .search-results a:hover { background: var(--chip); }
 .search-results small { display: block; color: var(--muted); }
+.live-tools { display: flex; align-items: center; gap: 0.4rem; }
+.presence { position: relative; }
+.presence-btn, .activity-btn {
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.5rem 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  box-shadow: var(--shadow);
+}
+.presence-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #2f9e62;
+  box-shadow: 0 0 0 3px rgba(47, 158, 98, 0.2);
+}
+.live-pop {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  width: min(320px, 78vw);
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--card-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 0.8rem;
+  z-index: 8;
+}
+.live-pop strong { display: block; margin-bottom: 0.45rem; }
+.live-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.live-pop li { display: grid; }
+.live-pop small, .activity-log small { color: var(--muted); }
+.sync-pill {
+  position: fixed;
+  top: 4.5rem;
+  right: 1.2rem;
+  z-index: 9;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--card-line);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.78rem;
+  box-shadow: var(--shadow);
+}
+.activity-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 8, 10, 0.46);
+  z-index: 30;
+  display: flex;
+  justify-content: flex-end;
+}
+.activity-sheet {
+  width: min(460px, 100%);
+  height: 100%;
+  overflow: auto;
+  background: var(--canvas);
+  color: var(--ink);
+  border-left: 1px solid var(--line);
+  padding: 1rem 1.1rem 2rem;
+}
+.activity-sheet h2 { margin: 0; font-size: 1.6rem; }
+.activity-filters { display: grid; gap: 0.7rem; margin: 0.8rem 0 1rem; }
+.activity-filters label { display: grid; gap: 0.3rem; font-size: 0.82rem; }
+.activity-filters select {
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.65rem;
+}
+.activity-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.activity-log li { display: grid; gap: 0.15rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--line); }
 .name-pill {
   border: 1px solid var(--line);
   background: var(--field);

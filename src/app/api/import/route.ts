@@ -28,7 +28,9 @@ export async function POST(request: Request) {
       if (error instanceof HttpError) throw error;
       throw new HttpError(400, "Could not read that spreadsheet. Save it as .xlsx and use the same columns.");
     }
-    const result = await importCalendar(brand, parsed, mode);
+    const actorName = form.get("actorName");
+    const actor = typeof actorName === "string" ? actorName.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    const result = await importCalendar(brand, parsed, mode, actor);
     if ("conflict" in result) return json({ ...result, error: "That month already exists on this showroom." }, 409);
     return json(result);
   } catch (error) {

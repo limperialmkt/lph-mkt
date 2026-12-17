@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BRANDS, briefShowroomLabel, type BrandId, type BriefShowroom } from "../lib/model";
 import { readEditorName, writeEditorName } from "../lib/editor";
+import { LiveBar } from "./live-bar";
 
 type Section = "overview" | "brief" | "calendar";
 
@@ -154,6 +155,7 @@ export function CommandShell({
               </div>
             ) : null}
           </div>
+          <LiveBar brand={brand} section={section} name={name} />
           <button type="button" className="name-pill" onClick={() => setNameOpen(true)}>
             {name || "Your name"}
           </button>

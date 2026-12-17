@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { recordEvent, subjectLine } from "./collab";
 import { sql } from "./db";
 import { HttpError } from "./http";
 import { PHOTO_MAX_BYTES } from "./model";
@@ -66,6 +67,16 @@ export async function savePostPhoto(postId: string, bytes: Uint8Array, type: str
     actor,
     prior[0] ? "replaced the product photo" : "added a product photo",
   ]);
+  const post = await sql<{ brand_id: string; product_name: string; theme: string }>(
+    "select brand_id, product_name, theme from posts where id = $1",
+    [postId],
+  );
+  await recordEvent({
+    kind: "edit",
+    actor,
+    showroom: post[0]?.brand_id ?? "",
+    summary: `${prior[0] ? "Replaced" : "Uploaded"} a product photo for ${subjectLine(post[0]?.product_name ?? "", post[0]?.theme ?? "")}`,
+  });
 }
 
 export async function deletePostPhoto(postId: string, actor: string): Promise<void> {
@@ -79,4 +90,14 @@ export async function deletePostPhoto(postId: string, actor: string): Promise<vo
     actor,
     "removed the product photo",
   ]);
+  const post = await sql<{ brand_id: string; product_name: string; theme: string }>(
+    "select brand_id, product_name, theme from posts where id = $1",
+    [postId],
+  );
+  await recordEvent({
+    kind: "edit",
+    actor,
+    showroom: post[0]?.brand_id ?? "",
+    summary: `Removed a product photo from ${subjectLine(post[0]?.product_name ?? "", post[0]?.theme ?? "")}`,
+  });
 }

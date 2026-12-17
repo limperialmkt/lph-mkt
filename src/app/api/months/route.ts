@@ -13,10 +13,10 @@ export async function POST(request: Request) {
     if (!(await requestHasSession(request))) return json({ error: "Locked" }, 401);
     const body = await readJson(request);
     if (!isBrand(body.brand)) return json({ error: "Choose a showroom." }, 400);
-    actorFrom(body);
+    const actor = actorFrom(body);
     const year = typeof body.year === "number" ? body.year : Number(body.year);
     const month = typeof body.month === "number" ? body.month : Number(body.month);
-    const created = await createEmptyMonth(body.brand, year, month);
+    const created = await createEmptyMonth(body.brand, year, month, actor);
     return json(created, created.created ? 201 : 200);
   } catch (error) {
     return fail(error);

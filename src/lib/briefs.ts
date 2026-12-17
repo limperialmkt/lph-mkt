@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { recordEvent } from "./collab";
 import { sql, transaction } from "./db";
 import { HttpError } from "./http";
 import {
@@ -130,6 +131,8 @@ export async function upsertBrief(body: Record<string, unknown>): Promise<Mornin
   if (!Array.isArray(body.items)) throw new HttpError(400, "Send the day's items.");
   if (body.items.length > 40) throw new HttpError(400, "A brief can hold up to 40 items.");
   const items = body.items.map((item, index) => ({ ...readItem(item, index), sort: index }));
+  const actor = typeof body.actorName === "string" ? body.actorName.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) : "";
+  const existing = await sql("select brief_date from morning_briefs where brief_date = $1", [date]);
   await transaction(async (query) => {
     await query(
       `insert into morning_briefs (brief_date, summary) values ($1, $2)
@@ -160,6 +163,15 @@ export async function upsertBrief(body: Record<string, unknown>): Promise<Mornin
   });
   const saved = await loadBrief(date);
   if (!saved) throw new HttpError(500, "Could not save that brief.");
+  const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+  await recordEvent({
+    kind: "edit",
+    actor: actor || "Morning Brief",
+    showroom: "both",
+    summary: `${existing[0] ? "Updated" : "Published"} the Morning Brief for ${when}`,
+  });
   return saved;
 }
 
@@ -167,6 +179,10 @@ export async function deleteBrief(date: string): Promise<void> {
   if (!isIsoDate(date)) throw new HttpError(400, "Choose a valid date.");
   const rows = await sql<{ brief_date: string }>("delete from morning_briefs where brief_date = $1 returning brief_date::text", [date]);
   if (!rows[0]) throw new HttpError(404, "No brief on that date.");
+  const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+  await recordEvent({ kind: "edit", actor: "Morning Brief", showroom: "both", summary: `Removed the Morning Brief for ${when}` });
 }
 
 export async function addBriefNote(date: string, author: string, body: string): Promise<void> {
@@ -181,6 +197,15 @@ export async function addBriefNote(date: string, author: string, body: string): 
     author,
     text,
   ]);
+  const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+  await recordEvent({
+    kind: "edit",
+    actor: author,
+    showroom: "both",
+    summary: `Added a note on the Morning Brief for ${when}`,
+  });
 }
 
 export async function searchBriefs(queryText: string): Promise<{ date: string; title: string; summary: string; showroom: BriefShowroom }[]> {

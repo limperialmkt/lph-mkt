@@ -53,15 +53,16 @@ export function OverviewView({ brand, initial }: { brand: BrandId; initial: Over
   }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
+    const load = () => {
       void fetch(`/api/overview?brand=${brand}`)
         .then(async (response) => {
           if (!response.ok) return;
           setData((await response.json()) as OverviewData);
         })
         .catch(() => undefined);
-    }, 20000);
-    return () => window.clearInterval(timer);
+    };
+    window.addEventListener("lph-remote", load);
+    return () => window.removeEventListener("lph-remote", load);
   }, [brand]);
 
   const highlights = (data.brief?.items ?? []).slice(0, 3);

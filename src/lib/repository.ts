@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { recordEvent, subjectLine } from "./collab";
 import { sql, transaction } from "./db";
 import { HttpError } from "./http";
 import type { ParsedFile, ParsedMonth, ParsedProduct } from "./sheet";
@@ -338,7 +339,7 @@ async function ensureMonth(query: Query, brand: BrandId, isoDate: string): Promi
   return key.id;
 }
 
-export async function createEmptyMonth(brand: BrandId, year: number, month: number): Promise<{ id: string; title: string; created: boolean }> {
+export async function createEmptyMonth(brand: BrandId, year: number, month: number, actor: string): Promise<{ id: string; title: string; created: boolean }> {
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12 || year < 2024 || year > 2040) {
     throw new HttpError(400, "Choose a month.");
   }
@@ -352,6 +353,7 @@ export async function createEmptyMonth(brand: BrandId, year: number, month: numb
      on conflict (id) do nothing`,
     [key.id, brand, key.year, key.month, key.title],
   );
+  await recordEvent({ kind: "edit", actor, showroom: brand, summary: `Created ${key.title}` });
   return { id: key.id, title: key.title, created: true };
 }
 
@@ -402,6 +404,10 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
       actor,
       `${actor} added this post.`,
     ]);
+    await recordEvent(
+      { kind: "edit", actor, showroom: brand, summary: `Created a post for ${subjectLine(input.productName, input.theme)}` },
+      query,
+    );
   });
   return id;
 }
@@ -493,15 +499,33 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
         summary,
       ]);
     }
+    const label = subjectLine(current.productName, current.theme);
+    const statusChanged = Boolean(patch.status && patch.status !== current.status);
+    const summary =
+      statusChanged && lines.length > 1
+        ? `Edited ${label} and moved it to ${patch.status}`
+        : statusChanged
+          ? `Moved ${label} to ${patch.status}`
+          : `Edited ${label}`;
+    await recordEvent({ kind: "edit", actor, showroom: brand, summary }, query);
   });
 }
 
-export async function deletePost(brand: BrandId, id: string): Promise<void> {
+export async function deletePost(brand: BrandId, id: string, actor: string): Promise<void> {
+  const current = await loadOwnedPost(brand, id);
+  if (!current) throw new HttpError(404, "That post is not on this showroom.");
   const rows = await sql<{ id: string }>("delete from posts where id = $1 and brand_id = $2 returning id", [id, brand]);
   if (!rows[0]) throw new HttpError(404, "That post is not on this showroom.");
+  await recordEvent({
+    kind: "edit",
+    actor,
+    showroom: brand,
+    summary: `Deleted ${subjectLine(current.productName, current.theme)}`,
+  });
 }
 
-export async function deleteEmptyMonth(brand: BrandId, id: string): Promise<void> {
+export async function deleteEmptyMonth(brand: BrandId, id: string, actor: string): Promise<void> {
+  const current = await sql<{ title: string }>("select title from months where id = $1 and brand_id = $2", [id, brand]);
   const rows = await sql<{ id: string }>(
     `delete from months where id = $1 and brand_id = $2
      and not exists (select 1 from posts p where p.month_id = months.id)
@@ -509,6 +533,12 @@ export async function deleteEmptyMonth(brand: BrandId, id: string): Promise<void
     [id, brand],
   );
   if (!rows[0]) throw new HttpError(400, "Only an empty month can be removed.");
+  await recordEvent({
+    kind: "edit",
+    actor,
+    showroom: brand,
+    summary: `Removed ${current[0]?.title || "an empty month"}`,
+  });
 }
 
 export async function addComment(brand: BrandId, postId: string, author: string, body: string): Promise<void> {
@@ -516,12 +546,19 @@ export async function addComment(brand: BrandId, postId: string, author: string,
   if (text.length < 1 || text.length > 2000) throw new HttpError(400, "Write a comment of up to 2000 characters.");
   const owned = await sql<{ id: string }>("select id from posts where id = $1 and brand_id = $2", [postId, brand]);
   if (!owned[0]) throw new HttpError(404, "That post is not on this showroom.");
+  const post = await loadOwnedPost(brand, postId);
   await sql("insert into comments (id, post_id, author_name, body) values ($1, $2, $3, $4)", [
     randomUUID(),
     postId,
     author,
     text,
   ]);
+  await recordEvent({
+    kind: "edit",
+    actor: author,
+    showroom: brand,
+    summary: `Commented on ${subjectLine(post?.productName ?? "", post?.theme ?? "")}`,
+  });
 }
 
 export type MonthImportSummary = {
@@ -633,7 +670,7 @@ async function insertProduct(query: Query, brand: BrandId, monthId: string, prod
   );
 }
 
-export async function importCalendar(brand: BrandId, parsed: ParsedFile, mode: "preview" | "create" | "append" | "replace") {
+export async function importCalendar(brand: BrandId, parsed: ParsedFile, mode: "preview" | "create" | "append" | "replace", actor = "") {
   const existing = await existingMonthIds(brand, parsed.months);
   const months = summarize(brand, parsed.months, existing);
   if (mode === "preview") return { preview: true as const, months, warnings: parsed.warnings };
@@ -657,6 +694,12 @@ export async function importCalendar(brand: BrandId, parsed: ParsedFile, mode: "
       const stored = full ? month : { ...month, themes: [], notes: [], products: [] };
       await insertMonthContents(query, brand, stored, id, full, members);
       await rememberTerms(query, brand, stored.posts);
+      const verb = mode === "replace" && exists ? "Replaced" : exists ? "Added posts to" : "Imported";
+      if (actor) {
+        await recordEvent({ kind: "edit", actor, showroom: brand, summary: `${verb} ${month.title}` }, query);
+      } else {
+        await query("update sync_clock set revision = now() where id = 1");
+      }
     }
   });
   return { ok: true as const, months, warnings: parsed.warnings };

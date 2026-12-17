@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { noteLocalChange } from "../lib/live";
 import { PHOTO_MAX_BYTES } from "../lib/model";
 
 export function PhotoField({
@@ -77,6 +78,7 @@ export function PhotoField({
       const response = await fetch(`/api/posts/${encodeURIComponent(postId)}/photo`, { method: "POST", body: form });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error || "Could not upload that photo.");
+      noteLocalChange();
       onPending(null);
       onChanged();
     } catch (error) {
@@ -101,6 +103,7 @@ export function PhotoField({
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error || "Could not remove that photo.");
+      noteLocalChange();
       onPending(null);
       onChanged();
     } catch (error) {

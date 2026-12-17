@@ -35,8 +35,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     if (!safeId(id)) return json({ error: "Unknown post." }, 404);
     const body = await readJson(request);
     if (!isBrand(body.brand)) return json({ error: "Choose a showroom." }, 400);
-    actorFrom(body);
-    await deletePost(body.brand, id);
+    await deletePost(body.brand, id, actorFrom(body));
     return json({ ok: true });
   } catch (error) {
     return fail(error);

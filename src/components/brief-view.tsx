@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readEditorName } from "../lib/editor";
+import { noteLocalChange } from "../lib/live";
 import {
   BRIEF_CATEGORIES,
   badgeDate,
@@ -37,6 +38,7 @@ async function send(url: string, method: string, body?: unknown) {
     throw new Error("Locked");
   }
   if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  if (method !== "GET") noteLocalChange();
   return data;
 }
 
@@ -59,6 +61,11 @@ export function BriefView({
   const [draft, setDraft] = useState(EMPTY_ITEM);
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState("");
+  const [queued, setQueued] = useState(false);
+  const dateRef = useRef(date);
+  dateRef.current = date;
+  const busyRef = useRef(false);
+  busyRef.current = Boolean(editing || adding || note.trim());
 
   async function openDate(next: string) {
     setDate(next);
@@ -158,6 +165,21 @@ export function BriefView({
       setError(caught instanceof Error ? caught.message : "Could not add that note.");
     }
   }
+
+  useEffect(() => {
+    const onRemote = () => {
+      if (busyRef.current) setQueued(true);
+      else void openDate(dateRef.current);
+    };
+    window.addEventListener("lph-remote", onRemote);
+    return () => window.removeEventListener("lph-remote", onRemote);
+  }, []);
+
+  useEffect(() => {
+    if (!queued || editing || adding || note.trim()) return;
+    setQueued(false);
+    void openDate(date);
+  }, [queued, editing, adding, note, date]);
 
   const grouped = BRIEF_CATEGORIES.map((category) => ({
     ...category,

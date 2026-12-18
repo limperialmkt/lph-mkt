@@ -2,7 +2,7 @@
 
 Command center for Limperial Luxury and LP Home. Overview, Morning Brief, and Content Calendar.
 
-Each showroom has its own months and posts. The January 2027 Limperial Luxury plan is seeded. LP Home starts empty and grows by spreadsheet upload or by adding posts. Morning Briefs are shared by the team and start empty.
+Each showroom has its own months and posts. January 2027 is seeded for both Limperial Luxury and LP Home (13 posts each, eight multi-product boost candidates). Later months are left as the team saved them. Morning Briefs and Meta Performance are separate and are not replaced when the January calendar is rebuilt.
 
 The published app stays private. People who can open it sign in to Grok Bot. The shared password gate is used if the app is later made public. People set their name in the browser so comments and edits show who made them.
 

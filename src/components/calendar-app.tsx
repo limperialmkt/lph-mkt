@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MetricCards } from "./metric-cards";
 import { MonthGrid, PostList, StatusBoard } from "./month-views";
 import { PostDrawer } from "./post-drawer";
+import { StrategyBanner } from "./strategy-banner";
 import { readEditorName } from "../lib/editor";
 import { noteLocalChange } from "../lib/live";
 import {
@@ -87,7 +88,7 @@ export function CalendarApp({
 }) {
   const [payload, setPayload] = useState(initial);
   const [metrics, setMetrics] = useState(initialMetrics);
-  const [view, setView] = useState<View>("calendar");
+  const [view, setView] = useState<View>("list");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [name, setName] = useState("");
   const [openId, setOpenId] = useState<string | "new" | null>(null);
@@ -598,6 +599,10 @@ export function CalendarApp({
           </div>
         ) : (
           <>
+            {month.year === 2027 && month.month === 1 ? (
+              <StrategyBanner brand={brand} posts={month.posts} team={payload.team ?? []} />
+            ) : null}
+
             {month.themes.length > 0 ? (
               <div className="weeks">
                 {month.themes.map((theme) => (
@@ -613,7 +618,7 @@ export function CalendarApp({
               <div className="segment" role="group" aria-label="View">
                 {(["calendar", "list", "board"] as View[]).map((item) => (
                   <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)}>
-                    {item === "calendar" ? "Month" : item === "list" ? "List" : "Pipeline"}
+                    {item === "calendar" ? "Month" : item === "list" ? "Table" : "Pipeline"}
                   </button>
                 ))}
               </div>

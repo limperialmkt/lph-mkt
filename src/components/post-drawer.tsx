@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { driveImages } from "../lib/drive";
 import { DriveFigures } from "./drive-figure";
 import { PhotoField } from "./photo-field";
+import { PostBadges } from "./month-views";
 import {
+  BOOST_OBJECTIVES,
+  calendarDate,
   captionBundle,
   defaultRoles,
   isVideoFormat,
-  longDate,
   matchProducts,
   PLATFORMS,
   productLines,
@@ -163,8 +165,18 @@ export function PostDrawer({
             </button>
           ) : null}
         </div>
-        <p className="display date-line">{creating ? "New post" : longDate(draft.postDate)}</p>
-        <h2>{draft.theme || (creating ? "Untitled post" : "Untitled")}</h2>
+        <p className="display date-line">{creating ? "New post" : calendarDate(draft.postDate)}</p>
+        <label className="title-field">
+          Title
+          <input
+            value={draft.title}
+            aria-label="Title"
+            placeholder="Post title"
+            onChange={(event) => onDraft({ ...draft, title: event.target.value })}
+          />
+        </label>
+        <p className="theme-line">{draft.theme || "No theme yet"}</p>
+        <PostBadges post={draft} />
         <div className="split">
           <label>
             Status
@@ -176,7 +188,61 @@ export function PostDrawer({
               ))}
             </select>
           </label>
+          <label className="boost-toggle">
+            <span>Boost candidate</span>
+            <input
+              type="checkbox"
+              checked={draft.boost}
+              onChange={(event) => {
+                const boost = event.target.checked;
+                const vakhim = members.find((member) => member.name === "Vakhim")?.id ?? "";
+                onDraft({
+                  ...draft,
+                  boost,
+                  boostObjective: boost
+                    ? draft.boostObjective && draft.boostObjective !== "None (organic)"
+                      ? draft.boostObjective
+                      : "Messaging conversations"
+                    : "None (organic)",
+                  boostMemberId: boost ? draft.boostMemberId || vakhim : "",
+                });
+              }}
+            />
+          </label>
         </div>
+        {draft.boost ? (
+          <div className="split">
+            <label>
+              Boost objective
+              <select
+                aria-label="Boost objective"
+                value={BOOST_OBJECTIVES.includes(draft.boostObjective as (typeof BOOST_OBJECTIVES)[number]) ? draft.boostObjective : "Messaging conversations"}
+                onChange={(event) => onDraft({ ...draft, boostObjective: event.target.value })}
+              >
+                {BOOST_OBJECTIVES.map((objective) => (
+                  <option key={objective} value={objective}>
+                    {objective}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Boost owner
+              <select
+                aria-label="Boost owner"
+                value={members.some((member) => member.id === draft.boostMemberId) ? draft.boostMemberId : ""}
+                onChange={(event) => onDraft({ ...draft, boostMemberId: event.target.value })}
+              >
+                <option value="">Unassigned</option>
+                {members.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        ) : null}
         <div className="roles">
           {ROLE_SLOTS.filter((slot) => !slot.videoOnly || isVideoFormat(draft.format)).map((slot) => (
             <label key={slot.id}>
@@ -251,8 +317,19 @@ export function PostDrawer({
         </dl>
 
         <section>
-          <h3>Design brief</h3>
+          <h3>Tone note</h3>
           <textarea
+            aria-label="Tone note"
+            value={draft.toneNote}
+            rows={3}
+            onChange={(event) => onDraft({ ...draft, toneNote: event.target.value })}
+          />
+        </section>
+
+        <section>
+          <h3>Creative brief</h3>
+          <textarea
+            aria-label="Creative brief"
             value={draft.designDirection}
             rows={4}
             onChange={(event) => onDraft({ ...draft, designDirection: event.target.value })}

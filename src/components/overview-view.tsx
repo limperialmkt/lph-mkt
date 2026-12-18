@@ -38,7 +38,7 @@ function greeting(name: string): string {
 }
 
 function labelFor(post: PulsePost): string {
-  return post.productName.split("\n")[0] || post.theme || "Post";
+  return post.title.trim() || post.productName.split("\n")[0] || post.theme || "Post";
 }
 
 export function OverviewView({ brand, initial, performance }: { brand: BrandId; initial: OverviewData; performance: PerfSnapshot }) {

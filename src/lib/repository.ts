@@ -48,9 +48,10 @@ const ROLE_COLUMNS: Record<RoleSlot, string> = {
   talent: "talent_member_id",
 };
 
-const POST_FIELDS = `id, brand_id, month_id, post_date::text as post_date, theme, pillar, platforms, format,
-              product_name, image_links, design_direction, caption_khmer, caption_english, hashtags,
-              status, content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id,
+const POST_FIELDS = `id, brand_id, month_id, post_date::text as post_date, title, theme, pillar, platforms, format,
+              product_name, image_links, design_direction, tone_note, caption_khmer, caption_english, hashtags,
+              status, boost, boost_objective, boost_member_id,
+              content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id,
               updated_by, updated_at::text as updated_at,
               (select updated_at::text from post_photos where post_photos.post_id = posts.id) as photo_updated_at`;
 
@@ -58,6 +59,10 @@ export type PostPatch = Omit<Partial<PostInput>, "roles"> & { roles?: Partial<Ro
 
 function asText(value: unknown): string {
   return value == null ? "" : String(value);
+}
+
+function asBool(value: unknown): boolean {
+  return value === true || value === "t" || value === "true" || value === 1;
 }
 
 function mapRoles(row: Record<string, unknown>): RoleAssignments {
@@ -77,6 +82,7 @@ function mapPost(row: Record<string, unknown>, comments: Comment[], activity: Ac
     brandId: asText(row.brand_id) as BrandId,
     monthId: asText(row.month_id),
     postDate: asText(row.post_date).slice(0, 10),
+    title: asText(row.title),
     theme: asText(row.theme),
     pillar: asText(row.pillar),
     platforms: parsePlatforms(asText(row.platforms)),
@@ -84,10 +90,14 @@ function mapPost(row: Record<string, unknown>, comments: Comment[], activity: Ac
     productName: asText(row.product_name),
     imageLinks: asText(row.image_links),
     designDirection: asText(row.design_direction),
+    toneNote: asText(row.tone_note),
     captionKhmer: asText(row.caption_khmer),
     captionEnglish: asText(row.caption_english),
     hashtags: asText(row.hashtags),
     status: isStatus(status) ? status : "Planned",
+    boost: asBool(row.boost),
+    boostObjective: asText(row.boost_objective),
+    boostMemberId: asText(row.boost_member_id),
     roles: mapRoles(row),
     updatedBy: asText(row.updated_by),
     updatedAt: asText(row.updated_at),
@@ -286,17 +296,22 @@ export function readCreate(body: Record<string, unknown>): PostInput {
   if (!isStatus(status)) throw new HttpError(400, "Choose a status from the list.");
   return {
     postDate,
+    title: clip(body.title, 200),
     theme: clip(body.theme, 400),
     pillar: clip(body.pillar, 120),
     platforms: readPlatforms(body.platforms),
-    format: clip(body.format, 120),
+    format: clip(body.format, 160),
     productName: clip(body.productName, 2000),
     imageLinks: clip(body.imageLinks, 4000),
     designDirection: clip(body.designDirection, 4000),
+    toneNote: clip(body.toneNote, 800),
     captionKhmer: clip(body.captionKhmer, 8000),
     captionEnglish: clip(body.captionEnglish, 8000),
     hashtags: clip(body.hashtags, 1000),
     status,
+    boost: body.boost === true,
+    boostObjective: clip(body.boostObjective, 80) || (body.boost === true ? "Messaging conversations" : "None (organic)"),
+    boostMemberId: "boostMemberId" in body ? readMemberId(body.boostMemberId) : "",
     roles: "roles" in body ? readFullRoles(body.roles) : blankRoles(),
   };
 }
@@ -308,13 +323,15 @@ export function readPatch(body: Record<string, unknown>): PostPatch {
     if (!isIsoDate(postDate)) throw new HttpError(400, "Choose a valid date.");
     patch.postDate = postDate;
   }
+  if ("title" in body) patch.title = clip(body.title, 200);
   if ("theme" in body) patch.theme = clip(body.theme, 400);
   if ("pillar" in body) patch.pillar = clip(body.pillar, 120);
   if ("platforms" in body) patch.platforms = readPlatforms(body.platforms);
-  if ("format" in body) patch.format = clip(body.format, 120);
+  if ("format" in body) patch.format = clip(body.format, 160);
   if ("productName" in body) patch.productName = clip(body.productName, 2000);
   if ("imageLinks" in body) patch.imageLinks = clip(body.imageLinks, 4000);
   if ("designDirection" in body) patch.designDirection = clip(body.designDirection, 4000);
+  if ("toneNote" in body) patch.toneNote = clip(body.toneNote, 800);
   if ("captionKhmer" in body) patch.captionKhmer = clip(body.captionKhmer, 8000);
   if ("captionEnglish" in body) patch.captionEnglish = clip(body.captionEnglish, 8000);
   if ("hashtags" in body) patch.hashtags = clip(body.hashtags, 1000);
@@ -323,6 +340,9 @@ export function readPatch(body: Record<string, unknown>): PostPatch {
     if (!isStatus(status)) throw new HttpError(400, "Choose a status from the list.");
     patch.status = status;
   }
+  if ("boost" in body) patch.boost = body.boost === true;
+  if ("boostObjective" in body) patch.boostObjective = clip(body.boostObjective, 80);
+  if ("boostMemberId" in body) patch.boostMemberId = readMemberId(body.boostMemberId);
   if ("roles" in body) patch.roles = readRolePatch(body.roles);
   if (Object.keys(patch).length === 0) throw new HttpError(400, "Nothing to update.");
   return patch;
@@ -358,27 +378,29 @@ export async function createEmptyMonth(brand: BrandId, year: number, month: numb
 }
 
 export async function createPost(brand: BrandId, input: PostInput, actor: string): Promise<string> {
-  if (!input.productName.trim() && !input.captionKhmer.trim() && !input.theme.trim()) {
-    throw new HttpError(400, "Add a product, a caption, or a theme.");
+  if (!input.productName.trim() && !input.captionKhmer.trim() && !input.theme.trim() && !input.title.trim()) {
+    throw new HttpError(400, "Add a title, a product, a caption, or a theme.");
   }
   const id = randomUUID();
   const members = await listTeam();
   const roles = settleRoles(input.roles, members, input.format);
+  const boostMember = input.boost ? knownMember(members, input.boostMemberId) : "";
   await transaction(async (query) => {
     const monthId = await ensureMonth(query, brand, input.postDate);
     await query(
       `insert into posts (
-         id, brand_id, month_id, post_date, theme, pillar, platforms, format, product_name, image_links,
-         design_direction, caption_khmer, caption_english, hashtags, status,
+         id, brand_id, month_id, post_date, title, theme, pillar, platforms, format, product_name, image_links,
+         design_direction, tone_note, caption_khmer, caption_english, hashtags, status, boost, boost_objective, boost_member_id,
          content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id, updated_by
        ) values (
-         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
+         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26
        )`,
       [
         id,
         brand,
         monthId,
         input.postDate,
+        input.title,
         input.theme,
         input.pillar,
         input.platforms.join(", "),
@@ -386,10 +408,14 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
         input.productName,
         input.imageLinks,
         input.designDirection,
+        input.toneNote,
         input.captionKhmer,
         input.captionEnglish,
         input.hashtags,
         input.status,
+        input.boost,
+        input.boostObjective,
+        boostMember || null,
         roles.content || null,
         roles.shoot || null,
         roles.edit || null,
@@ -405,7 +431,7 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
       `${actor} added this post.`,
     ]);
     await recordEvent(
-      { kind: "edit", actor, showroom: brand, summary: `Created a post for ${subjectLine(input.productName, input.theme)}` },
+      { kind: "edit", actor, showroom: brand, summary: `Created a post for ${input.title.trim() || subjectLine(input.productName, input.theme)}` },
       query,
     );
   });
@@ -447,8 +473,10 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
   if (patch.captionEnglish !== undefined && patch.captionEnglish !== current.captionEnglish) writing.push("English gist");
   if (patch.hashtags !== undefined && patch.hashtags !== current.hashtags) writing.push("hashtags");
   if (patch.designDirection !== undefined && patch.designDirection !== current.designDirection) writing.push("design brief");
+  if (patch.toneNote !== undefined && patch.toneNote !== current.toneNote) writing.push("tone note");
   if (writing.length) lines.push(`${actor} updated the ${writing.join(", ")}.`);
   const details: string[] = [];
+  if (patch.title !== undefined && patch.title !== current.title) details.push("title");
   if (patch.theme !== undefined && patch.theme !== current.theme) details.push("theme");
   if (patch.pillar !== undefined && patch.pillar !== current.pillar) details.push("pillar");
   if (patch.format !== undefined && patch.format !== current.format) details.push("format");
@@ -456,6 +484,12 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
   if (patch.imageLinks !== undefined && patch.imageLinks !== current.imageLinks) details.push("images");
   if (patch.postDate !== undefined && patch.postDate !== current.postDate) details.push("date");
   if (patch.platforms && patch.platforms.join(", ") !== current.platforms.join(", ")) details.push("platforms");
+  if (patch.boost !== undefined && patch.boost !== current.boost) details.push(patch.boost ? "boost on" : "boost off");
+  if (patch.boostObjective !== undefined && patch.boostObjective !== current.boostObjective) details.push("boost objective");
+  if (patch.boostMemberId !== undefined && patch.boostMemberId !== current.boostMemberId) {
+    const name = memberName(members, patch.boostMemberId);
+    lines.push(name ? `${actor} set Boost to ${name}.` : `${actor} cleared Boost.`);
+  }
   if (details.length) lines.push(`${actor} updated the ${details.join(", ")}.`);
   if (lines.length === 0) return;
 
@@ -471,6 +505,7 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
       set("post_date", patch.postDate);
       set("month_id", monthId);
     }
+    if (patch.title !== undefined) set("title", patch.title);
     if (patch.theme !== undefined) set("theme", patch.theme);
     if (patch.pillar !== undefined) set("pillar", patch.pillar);
     if (patch.platforms) set("platforms", patch.platforms.join(", "));
@@ -478,10 +513,18 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
     if (patch.productName !== undefined) set("product_name", patch.productName);
     if (patch.imageLinks !== undefined) set("image_links", patch.imageLinks);
     if (patch.designDirection !== undefined) set("design_direction", patch.designDirection);
+    if (patch.toneNote !== undefined) set("tone_note", patch.toneNote);
     if (patch.captionKhmer !== undefined) set("caption_khmer", patch.captionKhmer);
     if (patch.captionEnglish !== undefined) set("caption_english", patch.captionEnglish);
     if (patch.hashtags !== undefined) set("hashtags", patch.hashtags);
     if (patch.status) set("status", patch.status);
+    if (patch.boost !== undefined) set("boost", patch.boost);
+    if (patch.boostObjective !== undefined) set("boost_objective", patch.boostObjective);
+    if (patch.boost !== undefined || patch.boostMemberId !== undefined) {
+      const boosted = patch.boost ?? current.boost;
+      const member = boosted ? knownMember(members, patch.boostMemberId ?? current.boostMemberId) : "";
+      set("boost_member_id", member || null);
+    }
     for (const slot of ROLE_SLOTS) {
       if (nextRoles[slot.id] !== current.roles[slot.id]) set(ROLE_COLUMNS[slot.id], nextRoles[slot.id] || null);
     }
@@ -499,7 +542,7 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
         summary,
       ]);
     }
-    const label = subjectLine(current.productName, current.theme);
+    const label = current.title.trim() || subjectLine(current.productName, current.theme);
     const statusChanged = Boolean(patch.status && patch.status !== current.status);
     const summary =
       statusChanged && lines.length > 1
@@ -520,7 +563,7 @@ export async function deletePost(brand: BrandId, id: string, actor: string): Pro
     kind: "edit",
     actor,
     showroom: brand,
-    summary: `Deleted ${subjectLine(current.productName, current.theme)}`,
+    summary: `Deleted ${current.title.trim() || subjectLine(current.productName, current.theme)}`,
   });
 }
 
@@ -557,7 +600,7 @@ export async function addComment(brand: BrandId, postId: string, author: string,
     kind: "edit",
     actor: author,
     showroom: brand,
-    summary: `Commented on ${subjectLine(post?.productName ?? "", post?.theme ?? "")}`,
+    summary: `Commented on ${post?.title.trim() || subjectLine(post?.productName ?? "", post?.theme ?? "")}`,
   });
 }
 
@@ -868,7 +911,7 @@ export async function removeTerm(
 
 export async function loadPulse(brand: BrandId): Promise<PulsePost[]> {
   const rows = await sql(
-    `select id, post_date::text as post_date, status, platforms, theme, product_name, pillar, format
+    `select id, post_date::text as post_date, status, platforms, title, theme, product_name, pillar, format
      from posts where brand_id = $1 order by post_date, id`,
     [brand],
   );
@@ -879,6 +922,7 @@ export async function loadPulse(brand: BrandId): Promise<PulsePost[]> {
       postDate: asText(row.post_date).slice(0, 10),
       status: isStatus(status) ? status : "Planned",
       platforms: parsePlatforms(asText(row.platforms)),
+      title: asText(row.title),
       theme: asText(row.theme),
       productName: asText(row.product_name),
       pillar: asText(row.pillar),
@@ -902,10 +946,10 @@ export function summarizePulse(posts: PulsePost[]) {
 export async function searchPosts(brand: BrandId, queryText: string): Promise<{ id: string; monthId: string; postDate: string; title: string; theme: string }[]> {
   const needle = `%${queryText.replace(/[\\%_]/g, "\\$&")}%`;
   const rows = await sql(
-    `select id, month_id, post_date::text as post_date, product_name, theme
+    `select id, month_id, post_date::text as post_date, title, product_name, theme
      from posts
      where brand_id = $1
-       and (product_name ilike $2 escape '\\' or theme ilike $2 escape '\\' or pillar ilike $2 escape '\\'
+       and (title ilike $2 escape '\\' or product_name ilike $2 escape '\\' or theme ilike $2 escape '\\' or pillar ilike $2 escape '\\'
             or caption_english ilike $2 escape '\\' or caption_khmer ilike $2 escape '\\')
      order by post_date desc
      limit 8`,
@@ -915,7 +959,7 @@ export async function searchPosts(brand: BrandId, queryText: string): Promise<{ 
     id: asText(row.id),
     monthId: asText(row.month_id),
     postDate: asText(row.post_date).slice(0, 10),
-    title: asText(row.product_name).split("\n")[0] || asText(row.theme) || "Post",
+    title: asText(row.title) || asText(row.product_name).split("\n")[0] || asText(row.theme) || "Post",
     theme: asText(row.theme),
   }));
 }

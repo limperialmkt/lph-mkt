@@ -93,9 +93,10 @@ export function isVideoFormat(format: string): boolean {
 export const ROLE_SLOTS = [
   { id: "content", label: "Content", optional: false, videoOnly: false },
   { id: "shoot", label: "Shoot", optional: false, videoOnly: false },
-  { id: "edit", label: "Edit/Design", optional: false, videoOnly: false },
+  { id: "edit", label: "Design", optional: false, videoOnly: false },
   { id: "product", label: "Product input", optional: true, videoOnly: false },
-  { id: "talent", label: "Talent/Presenter", optional: true, videoOnly: true },
+  { id: "talent", label: "Talent", optional: true, videoOnly: true },
+  { id: "boost", label: "Boost owner", optional: true, videoOnly: false },
 ] as const;
 
 export type RoleSlot = (typeof ROLE_SLOTS)[number]["id"];
@@ -124,7 +125,7 @@ const SEEDED_MEMBERS = [
 ];
 
 export function blankRoles(): RoleAssignments {
-  return { content: "", shoot: "", edit: "", product: "", talent: "" };
+  return { content: "", shoot: "", edit: "", product: "", talent: "", boost: "" };
 }
 
 function resolveMember(members: TeamMember[], id: string, name: string): string {
@@ -137,11 +138,10 @@ export function defaultRoles(format: string, members: TeamMember[]): RoleAssignm
   return {
     content: resolveMember(members, SEEDED_MEMBERS[0].id, SEEDED_MEMBERS[0].name),
     shoot: resolveMember(members, SEEDED_MEMBERS[1].id, SEEDED_MEMBERS[1].name),
-    edit: video
-      ? resolveMember(members, SEEDED_MEMBERS[1].id, SEEDED_MEMBERS[1].name)
-      : resolveMember(members, SEEDED_MEMBERS[2].id, SEEDED_MEMBERS[2].name),
+    edit: resolveMember(members, SEEDED_MEMBERS[2].id, SEEDED_MEMBERS[2].name),
     product: "",
     talent: video ? resolveMember(members, SEEDED_MEMBERS[3].id, SEEDED_MEMBERS[3].name) : "",
+    boost: "",
   };
 }
 
@@ -239,6 +239,35 @@ export function visibleNote(text: string): string {
     .trim();
 }
 
+export function postBadge(post: { productName: string; boost: boolean; boostObjective: string }): { label: string; objective: string } {
+  const count = productLines(post.productName).length;
+  const multi = count >= 2;
+  const label = multi && post.boost ? `${count} products · Boost` : multi ? `${count} products` : post.boost ? "Boost" : "";
+  const objective = post.boost && post.boostObjective && post.boostObjective !== "None (organic)" ? post.boostObjective : "";
+  return { label, objective };
+}
+
+export function workloadLine(posts: Pick<Post, "format" | "boost" | "productName" | "roles">[], members: TeamMember[]): string {
+  const nameOf = (id: string) => members.find((member) => member.id === id)?.name ?? "";
+  let pro = 0;
+  let phone = 0;
+  let designed = 0;
+  let boosts = 0;
+  let captions = 0;
+  let sopheak = 0;
+  for (const post of posts) {
+    const shoot = nameOf(post.roles.shoot);
+    if (isVideoFormat(post.format) && shoot === "Mengheang") pro += 1;
+    if (isVideoFormat(post.format) && shoot === "Sreynich") phone += 1;
+    if (/carousel|poster|multi-image/i.test(post.format)) designed += 1;
+    if (post.boost && productLines(post.productName).length >= 2) boosts += 1;
+    if (nameOf(post.roles.content) === "Sreynich") captions += 1;
+    if (Object.values(post.roles).some((id) => nameOf(id) === "Sopheak")) sopheak += 1;
+  }
+  const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+  return `Team workload: Mengheang ${plural(pro, "pro Reel")} · Sreynich ${plural(phone, "phone Reel")} and captions on ${captions} · Pisey ${designed} carousels and posters, plus Reel covers · Vakhim ${plural(boosts, "multi-product boost")} · Sopheak ${sopheak}`;
+}
+
 export function productLines(name: string): string[] {
   return name
     .split(/\n+/)
@@ -269,9 +298,9 @@ export function monthCells(year: number, month: number): { iso: string; inMonth:
 export function longDate(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
   return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
+    weekday: "short",
     day: "numeric",
-    month: "long",
+    month: "short",
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year, month - 1, day)));
@@ -331,7 +360,6 @@ export type PostInput = {
   status: Status;
   boost: boolean;
   boostObjective: string;
-  boostMemberId: string;
   roles: RoleAssignments;
 };
 
@@ -348,6 +376,16 @@ export type Post = PostInput & {
 
 export type ThemeWeek = { id: string; label: string; summary: string };
 export type MonthNote = { id: string; body: string };
+export type MonthStrategy = {
+  headline: string;
+  working: string[];
+  dropped: string[];
+  boostRule: string;
+  boostPlan: string;
+  tone: string;
+  focus: string[];
+  keyNumbers: { label: string; value: string }[];
+};
 export type MonthSummary = { id: string; title: string; year: number; month: number; postCount: number };
 
 export type CalendarPayload = {
@@ -362,6 +400,7 @@ export type CalendarPayload = {
     month: number;
     themes: ThemeWeek[];
     notes: MonthNote[];
+    strategy: MonthStrategy | null;
     posts: Post[];
     products: Product[];
   };
@@ -395,7 +434,7 @@ export function postMatches(post: Post, filters: Filters): boolean {
   if (filters.pillar && post.pillar !== filters.pillar) return false;
   if (filters.theme && post.theme !== filters.theme) return false;
   if (filters.status && post.status !== filters.status) return false;
-  if (filters.person && !assignedMemberIds(post.roles, post.format, post.boostMemberId).includes(filters.person)) return false;
+  if (filters.person && !assignedMemberIds(post.roles, post.format).includes(filters.person)) return false;
   const query = filters.search.trim().toLowerCase();
   if (query) {
     const haystack = [post.title, post.productName, post.theme, post.pillar, post.format].join("\n").toLowerCase();
@@ -558,7 +597,6 @@ export function toInput(post: Post): PostInput {
     status: post.status,
     boost: post.boost,
     boostObjective: post.boostObjective,
-    boostMemberId: post.boostMemberId,
     roles: post.roles,
   };
 }
@@ -581,7 +619,6 @@ export function emptyInput(postDate: string): PostInput {
     status: "Planned",
     boost: false,
     boostObjective: "None (organic)",
-    boostMemberId: "",
     roles: blankRoles(),
   };
 }
@@ -616,8 +653,8 @@ export function januaryWorkload(brand: BrandId, posts: Post[], team: TeamMember[
   const reelCovers = videos.filter((post) => post.roles.edit === pisey);
   const captions = posts.filter((post) => post.roles.content === sreynich);
   const stills = posts.filter((post) => !isVideoFormat(post.format) && post.roles.shoot === mengheang);
-  const boosts = posts.filter((post) => post.boost && isMultiProduct(post) && post.boostMemberId === vakhim);
-  const sopheakPosts = posts.filter((post) => assignedMemberIds(post.roles, post.format, post.boostMemberId).includes(sopheak));
+  const boosts = posts.filter((post) => post.boost && isMultiProduct(post) && post.roles.boost === vakhim);
+  const sopheakPosts = posts.filter((post) => assignedMemberIds(post.roles, post.format).includes(sopheak));
   const devitPosts = posts.filter((post) => post.roles.product === devit);
   const salesPosts = videos.filter((post) => post.roles.talent === sales);
   const devitRow: WorkloadRow = {

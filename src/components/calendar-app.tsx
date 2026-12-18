@@ -599,10 +599,9 @@ export function CalendarApp({
           </div>
         ) : (
           <>
-            {month.year === 2027 && month.month === 1 ? (
-              <StrategyBanner brand={brand} posts={month.posts} team={payload.team ?? []} />
+            {month.year === 2027 && month.month === 1 && month.strategy ? (
+              <StrategyBanner strategy={month.strategy} posts={month.posts} members={payload.team ?? []} />
             ) : null}
-
             {month.themes.length > 0 ? (
               <div className="weeks">
                 {month.themes.map((theme) => (

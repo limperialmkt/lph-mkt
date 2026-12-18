@@ -185,6 +185,38 @@ img { max-width: 100%; display: block; }
   flex-wrap: wrap;
 }
 .workspace-head { margin-bottom: 1rem; }
+.strategy {
+  margin: 0 0 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.9rem;
+}
+.strategy summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+.strategy .workload { margin: 0.55rem 0 0.2rem; font-weight: 650; }
+.strategy p { margin: 0.45rem 0 0; }
+.strategy h2 { margin: 0 0 0.3rem; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.strategy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1.2rem; margin-top: 0.7rem; }
+.strategy ul, .key-numbers { margin: 0.35rem 0 0; padding-left: 1.1rem; }
+.strategy li, .key-numbers { color: var(--muted); font-size: 0.86rem; }
+.key-numbers { display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; list-style: none; padding: 0; }
+.checkline { display: flex; align-items: center; gap: 0.45rem; }
+.marks { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.mark {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.08rem 0.45rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.01em;
+  background: var(--chip);
+  color: var(--ink);
+}
+.mark.boost, .mark.objective { background: var(--accent-soft); color: var(--accent); }
+.event .mark, .list .mark, .board .mark { white-space: normal; overflow: visible; text-overflow: unset; }
+@media (max-width: 800px) {
+  .strategy-grid { grid-template-columns: 1fr; }
+}
 .weeks {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { driveImages } from "../lib/drive";
 import { DriveFigures } from "./drive-figure";
 import { PhotoField } from "./photo-field";
+import { PostMarks } from "./month-views";
 import {
   captionBundle,
   defaultRoles,
@@ -164,7 +165,15 @@ export function PostDrawer({
           ) : null}
         </div>
         <p className="display date-line">{creating ? "New post" : longDate(draft.postDate)}</p>
-        <h2>{draft.theme || (creating ? "Untitled post" : "Untitled")}</h2>
+        <label>
+          Title
+          <input
+            value={draft.title}
+            aria-label="Title"
+            onChange={(event) => onDraft({ ...draft, title: event.target.value })}
+          />
+        </label>
+        <PostMarks post={draft} />
         <div className="split">
           <label>
             Status
@@ -176,7 +185,44 @@ export function PostDrawer({
               ))}
             </select>
           </label>
+          <label className="checkline">
+            <input
+              type="checkbox"
+              checked={draft.boost}
+              onChange={(event) => {
+                const boost = event.target.checked;
+                const vakhim = members.find((member) => member.name === "Vakhim")?.id ?? "";
+                const roles = { ...draft.roles };
+                if (boost && !roles.boost && vakhim) roles.boost = vakhim;
+                if (!boost) roles.boost = "";
+                onDraft({
+                  ...draft,
+                  boost,
+                  roles,
+                  boostObjective: boost
+                    ? draft.boostObjective && draft.boostObjective !== "None (organic)"
+                      ? draft.boostObjective
+                      : "Messaging conversations"
+                    : "None (organic)",
+                });
+              }}
+            />
+            Boost candidate
+          </label>
         </div>
+        {draft.boost ? (
+          <label>
+            Boost objective
+            <select
+              aria-label="Boost objective"
+              value={draft.boostObjective === "Video views" ? "Video views" : "Messaging conversations"}
+              onChange={(event) => onDraft({ ...draft, boostObjective: event.target.value })}
+            >
+              <option value="Messaging conversations">Messaging conversations</option>
+              <option value="Video views">Video views</option>
+            </select>
+          </label>
+        ) : null}
         <div className="roles">
           {ROLE_SLOTS.filter((slot) => !slot.videoOnly || isVideoFormat(draft.format)).map((slot) => (
             <label key={slot.id}>
@@ -251,7 +297,17 @@ export function PostDrawer({
         </dl>
 
         <section>
-          <h3>Design brief</h3>
+          <h3>Tone note</h3>
+          <textarea
+            aria-label="Tone note"
+            value={draft.toneNote}
+            rows={3}
+            onChange={(event) => onDraft({ ...draft, toneNote: event.target.value })}
+          />
+        </section>
+
+        <section>
+          <h3>Creative brief</h3>
           <textarea
             value={draft.designDirection}
             rows={4}

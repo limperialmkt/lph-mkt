@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { recordEvent, subjectLine } from "./collab";
 import { sql, transaction } from "./db";
+import { ensureCalendarSeed } from "./january-2027";
 import { HttpError } from "./http";
 import type { ParsedFile, ParsedMonth, ParsedProduct } from "./sheet";
 import {
@@ -17,6 +18,7 @@ import {
   metricsFor,
   monthKey,
   parsePlatforms,
+  type MonthStrategy,
   periodBounds,
   visibleNote,
   type ActivityItem,
@@ -46,11 +48,12 @@ const ROLE_COLUMNS: Record<RoleSlot, string> = {
   edit: "edit_member_id",
   product: "product_member_id",
   talent: "talent_member_id",
+  boost: "boost_member_id",
 };
 
-const POST_FIELDS = `id, brand_id, month_id, post_date::text as post_date, theme, pillar, platforms, format,
-              product_name, image_links, design_direction, caption_khmer, caption_english, hashtags,
-              status, content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id,
+const POST_FIELDS = `id, brand_id, month_id, post_date::text as post_date, title, theme, pillar, platforms, format,
+              product_name, image_links, design_direction, tone_note, caption_khmer, caption_english, hashtags,
+              status, boost, boost_objective, content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id, boost_member_id,
               updated_by, updated_at::text as updated_at,
               (select updated_at::text from post_photos where post_photos.post_id = posts.id) as photo_updated_at`;
 
@@ -67,6 +70,7 @@ function mapRoles(row: Record<string, unknown>): RoleAssignments {
     edit: asText(row.edit_member_id),
     product: asText(row.product_member_id),
     talent: asText(row.talent_member_id),
+    boost: asText(row.boost_member_id),
   };
 }
 
@@ -77,6 +81,7 @@ function mapPost(row: Record<string, unknown>, comments: Comment[], activity: Ac
     brandId: asText(row.brand_id) as BrandId,
     monthId: asText(row.month_id),
     postDate: asText(row.post_date).slice(0, 10),
+    title: asText(row.title),
     theme: asText(row.theme),
     pillar: asText(row.pillar),
     platforms: parsePlatforms(asText(row.platforms)),
@@ -84,10 +89,13 @@ function mapPost(row: Record<string, unknown>, comments: Comment[], activity: Ac
     productName: asText(row.product_name),
     imageLinks: asText(row.image_links),
     designDirection: asText(row.design_direction),
+    toneNote: asText(row.tone_note),
     captionKhmer: asText(row.caption_khmer),
     captionEnglish: asText(row.caption_english),
     hashtags: asText(row.hashtags),
     status: isStatus(status) ? status : "Planned",
+    boost: row.boost === true || row.boost === "t" || row.boost === "true",
+    boostObjective: asText(row.boost_objective),
     roles: mapRoles(row),
     updatedBy: asText(row.updated_by),
     updatedAt: asText(row.updated_at),
@@ -129,7 +137,35 @@ async function rowsFor<T extends { post_id: string }>(table: "comments" | "activ
   );
 }
 
+function parseStrategy(raw: string): MonthStrategy | null {
+  if (!raw.trim()) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<MonthStrategy>;
+    if (!value || typeof value.headline !== "string") return null;
+    const lines = (input: unknown) => (Array.isArray(input) ? input.filter((item): item is string => typeof item === "string") : []);
+    const numbers = Array.isArray(value.keyNumbers)
+      ? value.keyNumbers.filter(
+          (item): item is { label: string; value: string } =>
+            Boolean(item) && typeof item === "object" && typeof item.label === "string" && typeof item.value === "string",
+        )
+      : [];
+    return {
+      headline: value.headline,
+      working: lines(value.working),
+      dropped: lines(value.dropped),
+      boostRule: typeof value.boostRule === "string" ? value.boostRule : "",
+      boostPlan: typeof value.boostPlan === "string" ? value.boostPlan : "",
+      tone: typeof value.tone === "string" ? value.tone : "",
+      focus: lines(value.focus),
+      keyNumbers: numbers,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promise<CalendarPayload> {
+  await ensureCalendarSeed();
   const months = await sql<Record<string, unknown>>(
     `select m.id, m.title, m.year, m.month,
             (select count(*)::int from posts p where p.month_id = m.id and p.brand_id = m.brand_id) as post_count
@@ -149,7 +185,7 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
   const [team, lists] = await Promise.all([listTeam(), listTerms(brand)]);
   if (!chosen) return { brand: BRANDS[brand], team, lists, months: summaries, month: null };
 
-  const [themes, notes, postRows, productRows] = await Promise.all([
+  const [themes, notes, postRows, productRows, strategyRows] = await Promise.all([
     sql<Record<string, unknown>>(
       "select id, label, summary from week_themes where month_id = $1 order by sort_order, id",
       [chosen.id],
@@ -164,11 +200,11 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
       [brand, chosen.id],
     ),
     sql<Record<string, unknown>>(
-      `select id, role, used_on, code, name, class_name, maker, size_label,
-              stock_qty, aging_days, location, image_url, notes
+      `select id, role, used_on, name, class_name, maker, image_url, notes
        from products where brand_id = $1 and month_id = $2 order by name`,
       [brand, chosen.id],
     ),
+    sql<{ strategy: string }>("select strategy from months where id = $1", [chosen.id]),
   ]);
   const ids = postRows.map((row) => asText(row.id));
   const [commentRows, activityRows] = await Promise.all([
@@ -201,6 +237,7 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
       notes: notes
         .map((row) => ({ id: asText(row.id), body: visibleNote(asText(row.body)) }))
         .filter((note) => note.body),
+      strategy: parseStrategy(asText(strategyRows[0]?.strategy)),
       posts: postRows.map((row) => mapPost(row, comments.get(asText(row.id)) ?? [], (activity.get(asText(row.id)) ?? []).slice().reverse())),
       products: productRows.map(mapProduct),
     },
@@ -266,6 +303,7 @@ function settleRoles(roles: RoleAssignments, members: TeamMember[], format: stri
     edit: knownMember(members, next.edit),
     product: knownMember(members, next.product),
     talent: isVideoFormat(format) ? knownMember(members, next.talent) : "",
+    boost: knownMember(members, next.boost),
   };
 }
 
@@ -286,6 +324,7 @@ export function readCreate(body: Record<string, unknown>): PostInput {
   if (!isStatus(status)) throw new HttpError(400, "Choose a status from the list.");
   return {
     postDate,
+    title: clip(body.title, 240),
     theme: clip(body.theme, 400),
     pillar: clip(body.pillar, 120),
     platforms: readPlatforms(body.platforms),
@@ -293,10 +332,13 @@ export function readCreate(body: Record<string, unknown>): PostInput {
     productName: clip(body.productName, 2000),
     imageLinks: clip(body.imageLinks, 4000),
     designDirection: clip(body.designDirection, 4000),
+    toneNote: clip(body.toneNote, 1000),
     captionKhmer: clip(body.captionKhmer, 8000),
     captionEnglish: clip(body.captionEnglish, 8000),
     hashtags: clip(body.hashtags, 1000),
     status,
+    boost: body.boost === true,
+    boostObjective: clip(body.boostObjective, 80),
     roles: "roles" in body ? readFullRoles(body.roles) : blankRoles(),
   };
 }
@@ -308,6 +350,7 @@ export function readPatch(body: Record<string, unknown>): PostPatch {
     if (!isIsoDate(postDate)) throw new HttpError(400, "Choose a valid date.");
     patch.postDate = postDate;
   }
+  if ("title" in body) patch.title = clip(body.title, 240);
   if ("theme" in body) patch.theme = clip(body.theme, 400);
   if ("pillar" in body) patch.pillar = clip(body.pillar, 120);
   if ("platforms" in body) patch.platforms = readPlatforms(body.platforms);
@@ -315,9 +358,12 @@ export function readPatch(body: Record<string, unknown>): PostPatch {
   if ("productName" in body) patch.productName = clip(body.productName, 2000);
   if ("imageLinks" in body) patch.imageLinks = clip(body.imageLinks, 4000);
   if ("designDirection" in body) patch.designDirection = clip(body.designDirection, 4000);
+  if ("toneNote" in body) patch.toneNote = clip(body.toneNote, 1000);
   if ("captionKhmer" in body) patch.captionKhmer = clip(body.captionKhmer, 8000);
   if ("captionEnglish" in body) patch.captionEnglish = clip(body.captionEnglish, 8000);
   if ("hashtags" in body) patch.hashtags = clip(body.hashtags, 1000);
+  if ("boost" in body) patch.boost = body.boost === true;
+  if ("boostObjective" in body) patch.boostObjective = clip(body.boostObjective, 80);
   if ("status" in body) {
     const status = clip(body.status, 40);
     if (!isStatus(status)) throw new HttpError(400, "Choose a status from the list.");
@@ -358,7 +404,7 @@ export async function createEmptyMonth(brand: BrandId, year: number, month: numb
 }
 
 export async function createPost(brand: BrandId, input: PostInput, actor: string): Promise<string> {
-  if (!input.productName.trim() && !input.captionKhmer.trim() && !input.theme.trim()) {
+  if (!input.productName.trim() && !input.captionKhmer.trim() && !input.theme.trim() && !input.title.trim()) {
     throw new HttpError(400, "Add a product, a caption, or a theme.");
   }
   const id = randomUUID();
@@ -368,17 +414,18 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
     const monthId = await ensureMonth(query, brand, input.postDate);
     await query(
       `insert into posts (
-         id, brand_id, month_id, post_date, theme, pillar, platforms, format, product_name, image_links,
-         design_direction, caption_khmer, caption_english, hashtags, status,
-         content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id, updated_by
+         id, brand_id, month_id, post_date, title, theme, pillar, platforms, format, product_name, image_links,
+         design_direction, tone_note, caption_khmer, caption_english, hashtags, status, boost, boost_objective,
+         content_member_id, shoot_member_id, edit_member_id, product_member_id, talent_member_id, boost_member_id, updated_by
        ) values (
-         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
+         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26
        )`,
       [
         id,
         brand,
         monthId,
         input.postDate,
+        input.title,
         input.theme,
         input.pillar,
         input.platforms.join(", "),
@@ -386,15 +433,19 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
         input.productName,
         input.imageLinks,
         input.designDirection,
+        input.toneNote,
         input.captionKhmer,
         input.captionEnglish,
         input.hashtags,
         input.status,
+        input.boost,
+        input.boostObjective,
         roles.content || null,
         roles.shoot || null,
         roles.edit || null,
         roles.product || null,
         roles.talent || null,
+        roles.boost || null,
         actor,
       ],
     );
@@ -446,10 +497,14 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
   if (patch.captionKhmer !== undefined && patch.captionKhmer !== current.captionKhmer) writing.push("Khmer caption");
   if (patch.captionEnglish !== undefined && patch.captionEnglish !== current.captionEnglish) writing.push("English gist");
   if (patch.hashtags !== undefined && patch.hashtags !== current.hashtags) writing.push("hashtags");
-  if (patch.designDirection !== undefined && patch.designDirection !== current.designDirection) writing.push("design brief");
+  if (patch.designDirection !== undefined && patch.designDirection !== current.designDirection) writing.push("creative brief");
+  if (patch.toneNote !== undefined && patch.toneNote !== current.toneNote) writing.push("tone note");
   if (writing.length) lines.push(`${actor} updated the ${writing.join(", ")}.`);
   const details: string[] = [];
+  if (patch.title !== undefined && patch.title !== current.title) details.push("title");
   if (patch.theme !== undefined && patch.theme !== current.theme) details.push("theme");
+  if (patch.boost !== undefined && patch.boost !== current.boost) details.push(patch.boost ? "boost on" : "boost off");
+  if (patch.boostObjective !== undefined && patch.boostObjective !== current.boostObjective) details.push("boost objective");
   if (patch.pillar !== undefined && patch.pillar !== current.pillar) details.push("pillar");
   if (patch.format !== undefined && patch.format !== current.format) details.push("format");
   if (patch.productName !== undefined && patch.productName !== current.productName) details.push("product");
@@ -471,6 +526,7 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
       set("post_date", patch.postDate);
       set("month_id", monthId);
     }
+    if (patch.title !== undefined) set("title", patch.title);
     if (patch.theme !== undefined) set("theme", patch.theme);
     if (patch.pillar !== undefined) set("pillar", patch.pillar);
     if (patch.platforms) set("platforms", patch.platforms.join(", "));
@@ -478,6 +534,9 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
     if (patch.productName !== undefined) set("product_name", patch.productName);
     if (patch.imageLinks !== undefined) set("image_links", patch.imageLinks);
     if (patch.designDirection !== undefined) set("design_direction", patch.designDirection);
+    if (patch.toneNote !== undefined) set("tone_note", patch.toneNote);
+    if (patch.boost !== undefined) set("boost", patch.boost);
+    if (patch.boostObjective !== undefined) set("boost_objective", patch.boostObjective);
     if (patch.captionKhmer !== undefined) set("caption_khmer", patch.captionKhmer);
     if (patch.captionEnglish !== undefined) set("caption_english", patch.captionEnglish);
     if (patch.hashtags !== undefined) set("hashtags", patch.hashtags);
@@ -867,6 +926,7 @@ export async function removeTerm(
 }
 
 export async function loadPulse(brand: BrandId): Promise<PulsePost[]> {
+  await ensureCalendarSeed();
   const rows = await sql(
     `select id, post_date::text as post_date, status, platforms, theme, product_name, pillar, format
      from posts where brand_id = $1 order by post_date, id`,

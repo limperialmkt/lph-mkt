@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { driveImages } from "../lib/drive";
 import {
   formatGroup,
   longDate,
   monthCells,
+  postBadge,
   productLines,
   ROLE_SLOTS,
   shortDay,
@@ -19,18 +21,34 @@ import {
 const SHORT: Record<string, string> = { Facebook: "FB", Instagram: "IG", TikTok: "TT", Telegram: "TG" };
 
 function PostThumb({ post }: { post: Post }) {
-  if (!post.photoUpdatedAt) return null;
+  const [failed, setFailed] = useState(false);
+  if (post.photoUpdatedAt) {
+    return (
+      <img
+        className="post-photo"
+        alt=""
+        src={`/api/posts/${encodeURIComponent(post.id)}/photo?v=${encodeURIComponent(post.photoUpdatedAt)}`}
+      />
+    );
+  }
+  const image = driveImages(post.imageLinks)[0];
+  if (!image || failed) return null;
+  return <img className="post-photo" alt="" src={image.thumb} onError={() => setFailed(true)} />;
+}
+
+export function PostMarks({ post }: { post: Pick<Post, "productName" | "boost" | "boostObjective"> }) {
+  const badge = postBadge(post);
+  if (!badge.label && !badge.objective) return null;
   return (
-    <img
-      className="post-photo"
-      alt=""
-      src={`/api/posts/${encodeURIComponent(post.id)}/photo?v=${encodeURIComponent(post.photoUpdatedAt)}`}
-    />
+    <div className="marks">
+      {badge.label ? <span className={post.boost ? "mark boost" : "mark"}>{badge.label}</span> : null}
+      {badge.objective ? <span className="mark objective">{badge.objective}</span> : null}
+    </div>
   );
 }
 
 function labelFor(post: Post): string {
-  return productLines(post.productName)[0] || post.pillar || post.theme || "Post";
+  return post.title || productLines(post.productName)[0] || post.pillar || post.theme || "Post";
 }
 
 function peopleOn(post: Post, members: TeamMember[]) {
@@ -40,7 +58,7 @@ function peopleOn(post: Post, members: TeamMember[]) {
     const member = members.find((item) => item.id === id);
     if (!member) continue;
     const word = ROLE_SLOTS.find((item) => item.id === slot)?.label ?? slot;
-    const short = word === "Edit/Design" ? "Edit" : word === "Product input" ? "Product" : word === "Talent/Presenter" ? "Talent" : word;
+    const short = word === "Product input" ? "Product" : word;
     const found = people.find((person) => person.id === id);
     if (found) found.roles.push(short);
     else people.push({ id, name: member.name, roles: [short] });
@@ -139,6 +157,7 @@ export function MonthGrid({
                 >
                   <PostThumb post={post} />
                   <span>{labelFor(post)}</span>
+                  <PostMarks post={post} />
                   <small>
                     {formatGroup(post.format)}
                     {post.platforms.length ? ` · ${post.platforms.map((platform) => SHORT[platform] ?? platform).join(" ")}` : ""}
@@ -172,6 +191,7 @@ export function PostList({ posts, members, onOpen, onStatus }: { posts: Post[]; 
               <button type="button" className="list-main" onClick={() => onOpen(post)}>
                 <PostThumb post={post} />
                 <strong>{labelFor(post)}</strong>
+                <PostMarks post={post} />
                 <span>{post.theme}</span>
                 <small>
                   {post.pillar} · {formatGroup(post.format)} · {post.platforms.join(", ") || "No platform"}
@@ -214,6 +234,7 @@ export function StatusBoard({
                 <button type="button" onClick={() => onOpen(post)}>
                   <PostThumb post={post} />
                   <strong>{labelFor(post)}</strong>
+                  <PostMarks post={post} />
                   <small>
                     {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(post.postDate + "T00:00:00Z"))} · {formatGroup(post.format)}
                   </small>

@@ -190,6 +190,7 @@ function postsFromMatrix(rows: CellRead[][], warnings: string[]): PostInput[] {
     const images = column.image >= 0 ? clip(row[column.image]?.text ?? "", 4000) : "";
     posts.push({
       postDate: iso,
+      title: "",
       theme: column.theme >= 0 ? clip(row[column.theme]?.text ?? "", 400) : "",
       pillar: column.pillar >= 0 ? clip(row[column.pillar]?.text ?? "", 120) : "",
       platforms: (column.platforms >= 0 ? parsePlatforms(row[column.platforms]?.text ?? "") : []) as Platform[],
@@ -197,10 +198,13 @@ function postsFromMatrix(rows: CellRead[][], warnings: string[]): PostInput[] {
       productName: product.startsWith("—") ? "" : product,
       imageLinks: images.startsWith("—") ? "" : images,
       designDirection: column.design >= 0 ? clip(row[column.design]?.text ?? "", 4000) : "",
+      toneNote: "",
       captionKhmer: column.khmer >= 0 ? clip(row[column.khmer]?.text ?? "", 8000) : "",
       captionEnglish: column.english >= 0 ? clip(row[column.english]?.text ?? "", 8000) : "",
       hashtags: column.hashtags >= 0 ? clip(row[column.hashtags]?.text ?? "", 1000) : "",
       status: statusFrom(column.status >= 0 ? (row[column.status]?.text ?? "") : "", warnings, `Row ${headerAt + offset + 2}`),
+      boost: false,
+      boostObjective: "",
       roles: blankRoles(),
     });
   });

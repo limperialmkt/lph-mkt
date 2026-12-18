@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MetricCards } from "./metric-cards";
 import { MonthGrid, PostList, StatusBoard } from "./month-views";
+import { StrategyBanner } from "./strategy-banner";
 import { PostDrawer } from "./post-drawer";
 import { readEditorName } from "../lib/editor";
 import { noteLocalChange } from "../lib/live";
@@ -598,6 +599,9 @@ export function CalendarApp({
           </div>
         ) : (
           <>
+            {month.year === 2027 && month.month === 1 && month.strategy ? (
+              <StrategyBanner strategy={month.strategy} posts={month.posts} members={payload.team ?? []} />
+            ) : null}
             {month.themes.length > 0 ? (
               <div className="weeks">
                 {month.themes.map((theme) => (

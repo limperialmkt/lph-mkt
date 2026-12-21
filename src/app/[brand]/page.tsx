@@ -1,25 +1,62 @@
-import { notFound } from "next/navigation";
+"use client";
+
+import { useEffect, useState } from "react";
+import { notFound, useParams } from "next/navigation";
+import { AuthGate } from "../../components/auth-gate";
 import { CommandShell } from "../../components/command-shell";
-import { GateForm } from "../../components/gate-form";
 import { OverviewView } from "../../components/overview-view";
-import { loadBrief } from "../../lib/briefs";
-import { jarHasSession } from "../../lib/gate";
-import { isBrand, phnomPenhDate } from "../../lib/model";
-import { loadPerformance } from "../../lib/performance";
-import { loadPulse, summarizePulse } from "../../lib/repository";
+import { isBrand, phnomPenhDate, type BrandId } from "../../lib/model";
+import { loadBrief, loadPerformance, loadPulse, summarizePulse } from "../../lib/store";
+import type { PerfSnapshot } from "../../lib/performance-data";
+import type { MorningBrief, Platform, PulsePost, ShowroomMetrics, Status } from "../../lib/model";
 
-export const dynamic = "force-dynamic";
+type OverviewData = {
+  metrics: ShowroomMetrics;
+  byStatus: Record<Status, number>;
+  byPlatform: Record<Platform, number>;
+  upcoming: PulsePost[];
+  today: string;
+  brief: MorningBrief | null;
+};
 
-export default async function OverviewPage({ params }: { params: Promise<{ brand: string }> }) {
-  const { brand } = await params;
-  if (!isBrand(brand)) notFound();
-  if (!(await jarHasSession())) return <GateForm nextPath={`/${brand}`} />;
-  const posts = await loadPulse(brand);
-  const today = phnomPenhDate();
-  const [brief, performance] = await Promise.all([loadBrief(today), loadPerformance(brand)]);
+function OverviewScreen({ brand }: { brand: BrandId }) {
+  const [initial, setInitial] = useState<OverviewData | null>(null);
+  const [performance, setPerformance] = useState<PerfSnapshot | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    const today = phnomPenhDate();
+    void Promise.all([loadPulse(brand), loadBrief(today), loadPerformance(brand)])
+      .then(([posts, brief, snapshot]) => {
+        if (cancelled) return;
+        setInitial({ ...summarizePulse(posts), today, brief });
+        setPerformance(snapshot);
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) setError(caught instanceof Error ? caught.message : "Could not open Overview.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [brand]);
+
+  if (error) return <p className="banner">{error}</p>;
+  if (!initial || !performance) return <p className="quiet">Loading Overview…</p>;
   return (
     <CommandShell brand={brand} section="overview">
-      <OverviewView brand={brand} initial={{ ...summarizePulse(posts), today, brief }} performance={performance} />
+      <OverviewView brand={brand} initial={initial} performance={performance} />
     </CommandShell>
+  );
+}
+
+export default function OverviewPage() {
+  const params = useParams<{ brand: string }>();
+  const brand = params.brand;
+  if (!isBrand(brand)) notFound();
+  return (
+    <AuthGate nextPath={`/${brand}/`}>
+      <OverviewScreen brand={brand} />
+    </AuthGate>
   );
 }

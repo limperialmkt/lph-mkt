@@ -2,15 +2,75 @@
 
 Command center for Limperial Luxury and LP Home. Overview, Morning Brief, and Content Calendar.
 
-Each showroom has its own months and posts. January 2027 is seeded for both Limperial Luxury and LP Home (13 posts each, eight multi-product boost candidates). Later months are left as the team saved them. Morning Briefs and Meta Performance are separate and are not replaced when the January calendar is rebuilt.
+The app is a static site for **GitHub Pages**. Sign-in and live team data use **Firebase Authentication (Email/Password)** and **Cloud Firestore** on the free Spark plan. Showroom data stays private behind sign-in.
 
-The published app stays private. People who can open it sign in to Grok Bot. The shared password gate is used if the app is later made public. People set their name in the browser so comments and edits show who made them.
+January 2027 is seeded for both Limperial Luxury and LP Home (13 posts each, eight multi-product boost candidates). If Firestore is empty on first signed-in load, the app writes that verified calendar, the team list, and the Meta performance snapshots. If Firestore cannot be reached, the same January calendar is shown locally so nothing is lost.
 
-Morning brief and performance updates use the same sign-in as the rest of the app. A private key does not authorize those calls.
-
-Local development uses PGlite when `DATABASE_URL` is unset. Set `CONTENT_CALENDAR_PASSWORD` in the environment before starting the server. Do not commit that value or write it into a file in this repo.
+## Local development
 
 ```bash
+cp .env.example .env.local
+# fill in the Firebase web config
 npm install
 npm run dev
 ```
+
+Production static build:
+
+```bash
+npm run build
+```
+
+The site is written to `out/`.
+
+## Environment variables
+
+Set these as GitHub Actions secrets, and in `.env.local` for local work:
+
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
+- `NEXT_PUBLIC_BASE_PATH` — `/<repo>` on a GitHub Pages project site, or empty for a custom domain
+
+The GitHub Pages workflow sets `NEXT_PUBLIC_BASE_PATH` to `/<repository-name>` automatically.
+
+## Firebase setup (Spark plan)
+
+Create the Firebase project under `limperialhome.mkt2@gmail.com`.
+
+1. Open [Firebase Console](https://console.firebase.google.com/) and create a project. Stay on the free Spark plan.
+2. Add a **Web** app and copy the config values into the environment variables above.
+3. Enable **Authentication → Sign-in method → Email/Password**.
+4. Create **Cloud Firestore** in production mode.
+5. Publish `firestore.rules` so every read and write requires `request.auth != null`. From this repo:
+
+   ```bash
+   npx firebase-tools login
+   npx firebase-tools use <project-id>
+   npx firebase-tools deploy --only firestore:rules
+   ```
+
+6. In Authentication → Settings → Authorized domains, add:
+   - `localhost`
+   - `<user>.github.io`
+   - any custom domain
+7. Create team accounts in Authentication, or let a teammate use **Need an account? Create one** on the sign-in screen. After the team is in, you can disable public sign-up in Firebase if you prefer to add users yourself.
+
+## GitHub Pages handoff
+
+1. Push this repository to GitHub.
+2. In the repo, open **Settings → Pages** and set the source to **GitHub Actions**.
+3. Add the six `NEXT_PUBLIC_FIREBASE_*` values as **Settings → Secrets and variables → Actions** secrets.
+4. Merge to `main`. `.github/workflows/deploy-pages.yml` builds the static site and deploys it.
+5. Open `https://<user>.github.io/<repo>/` and sign in.
+
+The marketing team can then update calendar posts, Morning Briefs, and daily Meta Performance snapshots from the signed-in app. No Grok Bot hosting is required.
+
+## What stays the same
+
+- Both showrooms, January 2027 peak-day posts, recommended GMT+7 times, Drive photo links, and workload credits
+- Captions credited to Sopheak or Vakhim; Mengheang credited for photography
+- Confidentiality rules that hide prices, stock, and internal product codes

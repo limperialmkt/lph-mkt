@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Kantumruy_Pro, Noto_Sans_Khmer, Plus_Jakarta_Sans } from "next/font/google";
+import { BufferPolyfill } from "../components/buffer-polyfill";
 import "./globals.css";
 
 const sans = Plus_Jakarta_Sans({
@@ -36,7 +37,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${display.variable} ${khmer.variable} ${khmerFallback.variable}`}>{children}</body>
+      <body className={`${sans.variable} ${display.variable} ${khmer.variable} ${khmerFallback.variable}`}>
+        <BufferPolyfill />
+        {children}
+      </body>
     </html>
   );
 }

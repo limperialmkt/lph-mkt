@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { apiFetch } from "../lib/client-api";
 import { noteLocalChange } from "../lib/live";
 import { PHOTO_MAX_BYTES } from "../lib/model";
+import { loadPhotoUrl } from "../lib/store";
 
 export function PhotoField({
   postId,
@@ -26,6 +28,7 @@ export function PhotoField({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState("");
+  const [remote, setRemote] = useState("");
 
   useEffect(() => {
     if (!pending) {
@@ -37,7 +40,20 @@ export function PhotoField({
     return () => URL.revokeObjectURL(url);
   }, [pending]);
 
-  const remote = postId && photoUpdatedAt ? `/api/posts/${encodeURIComponent(postId)}/photo?v=${encodeURIComponent(photoUpdatedAt)}` : "";
+  useEffect(() => {
+    let cancelled = false;
+    if (!postId || !photoUpdatedAt) {
+      setRemote("");
+      return;
+    }
+    void loadPhotoUrl(postId).then((url) => {
+      if (!cancelled) setRemote(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [postId, photoUpdatedAt]);
+
   const shown = preview || remote;
 
   function requireName(): string | null {
@@ -75,7 +91,7 @@ export function PhotoField({
       const form = new FormData();
       form.set("file", file);
       form.set("actorName", name);
-      const response = await fetch(`/api/posts/${encodeURIComponent(postId)}/photo`, { method: "POST", body: form });
+      const response = await apiFetch(`/api/posts/${encodeURIComponent(postId)}/photo`, { method: "POST", body: form });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error || "Could not upload that photo.");
       noteLocalChange();
@@ -96,7 +112,7 @@ export function PhotoField({
     if (!name) return;
     setBusy(true);
     try {
-      const response = await fetch(`/api/posts/${encodeURIComponent(postId)}/photo`, {
+      const response = await apiFetch(`/api/posts/${encodeURIComponent(postId)}/photo`, {
         method: "DELETE",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ actorName: name }),

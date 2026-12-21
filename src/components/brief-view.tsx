@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { apiFetch } from "../lib/client-api";
 import { readEditorName } from "../lib/editor";
 import { noteLocalChange } from "../lib/live";
+import { goHome } from "../lib/paths";
 import {
   BRIEF_CATEGORIES,
   badgeDate,
@@ -27,14 +29,14 @@ const EMPTY_ITEM = {
 };
 
 async function send(url: string, method: string, body?: unknown) {
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     method,
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = (await response.json().catch(() => ({}))) as { error?: string; brief?: MorningBrief };
   if (response.status === 401) {
-    window.location.href = "/";
+    goHome();
     throw new Error("Locked");
   }
   if (!response.ok) throw new Error(data.error || "Something went wrong.");
@@ -61,6 +63,7 @@ export function BriefView({
   const [draft, setDraft] = useState(EMPTY_ITEM);
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState("");
+  const [summaryDraft, setSummaryDraft] = useState(initial?.summary ?? "");
   const [queued, setQueued] = useState(false);
   const dateRef = useRef(date);
   dateRef.current = date;
@@ -75,13 +78,14 @@ export function BriefView({
     const url = new URL(window.location.href);
     url.searchParams.set("date", next);
     window.history.replaceState(null, "", url);
-    const response = await fetch(`/api/morning-briefs/${next}`);
+    const response = await apiFetch(`/api/morning-briefs/${next}`);
     if (response.status === 404) {
       setBrief(null);
+      setSummaryDraft("");
       return;
     }
     if (response.status === 401) {
-      window.location.href = "/";
+      goHome();
       return;
     }
     const data = (await response.json()) as { brief?: MorningBrief; error?: string };
@@ -90,6 +94,7 @@ export function BriefView({
       return;
     }
     setBrief(data.brief);
+    setSummaryDraft(data.brief.summary);
   }
 
   async function saveItems(items: Omit<BriefItem, "id">[], summary = brief?.summary ?? "") {
@@ -213,6 +218,25 @@ export function BriefView({
           <p>Your daily 8:00 AM Morning Brief will appear here automatically — or add one manually.</p>
         </section>
       ) : null}
+      <form
+        className="panel"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const current = (brief?.items ?? []).map(({ id: _id, ...item }) => item);
+          void saveItems(current, summaryDraft).catch((caught: unknown) => {
+            setError(caught instanceof Error ? caught.message : "Could not save that brief.");
+          });
+        }}
+      >
+        <h2>{brief ? "Update this brief" : "Add today's brief"}</h2>
+        <label>
+          Summary
+          <textarea rows={3} value={summaryDraft} maxLength={600} onChange={(event) => setSummaryDraft(event.target.value)} />
+        </label>
+        <button className="btn primary" type="submit">
+          {brief ? "Save brief" : "Add brief"}
+        </button>
+      </form>
       {brief?.summary ? <p className="brief-lead">{brief.summary}</p> : null}
       {grouped.map((group) =>
         group.items.length === 0 ? null : (

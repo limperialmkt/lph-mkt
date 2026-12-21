@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BRANDS, briefShowroomLabel, type BrandId, type BriefShowroom } from "../lib/model";
+import { apiFetch } from "../lib/client-api";
 import { readEditorName, writeEditorName } from "../lib/editor";
+import { signOut } from "firebase/auth";
+import { getFirebaseAuth } from "../lib/firebase";
+import { appPath, goHome } from "../lib/paths";
 import { LiveBar } from "./live-bar";
 
 type Section = "overview" | "brief" | "calendar";
@@ -59,10 +63,10 @@ export function CommandShell({
       return;
     }
     const timer = window.setTimeout(() => {
-      void fetch(`/api/search?brand=${brand}&q=${encodeURIComponent(q)}`)
+      void apiFetch(`/api/search?brand=${brand}&q=${encodeURIComponent(q)}`)
         .then(async (response) => {
           if (response.status === 401) {
-            window.location.href = "/";
+            goHome();
             return;
           }
           if (!response.ok) return;
@@ -74,14 +78,14 @@ export function CommandShell({
   }, [brand, query]);
 
   function sectionHref(id: BrandId, target: Section): string {
-    if (target === "brief") return `/${id}/brief`;
-    if (target === "calendar") return `/${id}/calendar`;
-    return `/${id}`;
+    if (target === "brief") return appPath(`/${id}/brief/`);
+    if (target === "calendar") return appPath(`/${id}/calendar/`);
+    return appPath(`/${id}/`);
   }
 
   async function lock() {
-    await fetch("/api/session", { method: "DELETE" });
-    window.location.href = "/";
+    await signOut(getFirebaseAuth()).catch(() => undefined);
+    goHome();
   }
 
   const showroom = BRANDS[brand];
@@ -108,13 +112,13 @@ export function CommandShell({
           ) : null}
         </div>
         <nav className="side-nav" aria-label="Sections">
-          <a href={`/${brand}`} aria-current={section === "overview" ? "page" : undefined} onClick={() => setNavOpen(false)}>
+          <a href={appPath(`/${brand}/`)} aria-current={section === "overview" ? "page" : undefined} onClick={() => setNavOpen(false)}>
             Overview
           </a>
-          <a href={`/${brand}/brief`} aria-current={section === "brief" ? "page" : undefined} onClick={() => setNavOpen(false)}>
+          <a href={appPath(`/${brand}/brief/`)} aria-current={section === "brief" ? "page" : undefined} onClick={() => setNavOpen(false)}>
             Morning Brief
           </a>
-          <a href={`/${brand}/calendar`} aria-current={section === "calendar" ? "page" : undefined} onClick={() => setNavOpen(false)}>
+          <a href={appPath(`/${brand}/calendar/`)} aria-current={section === "calendar" ? "page" : undefined} onClick={() => setNavOpen(false)}>
             Content Calendar
           </a>
         </nav>
@@ -141,13 +145,13 @@ export function CommandShell({
               <div className="search-results">
                 {hits.posts.length === 0 && hits.briefs.length === 0 ? <p>No matches.</p> : null}
                 {hits.posts.map((post) => (
-                  <a key={post.id} href={`/${brand}/calendar?month=${encodeURIComponent(post.monthId)}&post=${encodeURIComponent(post.id)}`}>
+                  <a key={post.id} href={appPath(`/${brand}/calendar/?month=${encodeURIComponent(post.monthId)}&post=${encodeURIComponent(post.id)}`)}>
                     <small>Content Calendar</small>
                     {post.title}
                   </a>
                 ))}
                 {hits.briefs.map((item) => (
-                  <a key={`${item.date}-${item.title}`} href={`/${brand}/brief?date=${item.date}`}>
+                  <a key={`${item.date}-${item.title}`} href={appPath(`/${brand}/brief/?date=${item.date}`)}>
                     <small>Morning Brief · {briefShowroomLabel(item.showroom)}</small>
                     {item.title}
                   </a>
@@ -161,7 +165,7 @@ export function CommandShell({
           </button>
           <a
             className="btn primary new-post"
-            href={`/${brand}/calendar?compose=1`}
+            href={appPath(`/${brand}/calendar/?compose=1`)}
             onClick={(event) => {
               if (section !== "calendar") return;
               event.preventDefault();

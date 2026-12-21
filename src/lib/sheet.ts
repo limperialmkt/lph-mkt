@@ -1,6 +1,5 @@
-import "server-only";
 import { Workbook, type Cell, type Worksheet } from "exceljs";
-import { HttpError } from "./http";
+import { AppError } from "./errors";
 import {
   clip,
   isIsoDate,
@@ -281,7 +280,7 @@ function productsFromMatrix(rows: CellRead[][], warnings: string[]): ParsedProdu
       imageUrl: clip(record.imageUrl ?? "", 2000),
       notes: visibleNote(clip(record.notes ?? "", 500)),
     });
-    if (products.length > 500) throw new HttpError(400, "That shortlist is too long.");
+    if (products.length > 500) throw new AppError(400, "That shortlist is too long.");
   }
   return products;
 }
@@ -353,8 +352,8 @@ function csvRows(text: string): CellRead[][] {
 }
 
 function assemble(posts: PostInput[], products: ParsedProduct[], overview: { themes: { label: string; summary: string }[]; notes: string[] }, warnings: string[]): ParsedFile {
-  if (posts.length === 0) throw new HttpError(400, "No dated posts were found. Use the same columns as the January calendar.");
-  if (posts.length > 400) throw new HttpError(400, "That file has more posts than this calendar accepts.");
+  if (posts.length === 0) throw new AppError(400, "No dated posts were found. Use the same columns as the January calendar.");
+  if (posts.length > 400) throw new AppError(400, "That file has more posts than this calendar accepts.");
   const groups = new Map<string, PostInput[]>();
   for (const post of posts) {
     const key = post.postDate.slice(0, 7);
@@ -382,11 +381,11 @@ function assemble(posts: PostInput[], products: ParsedProduct[], overview: { the
   return { months, warnings };
 }
 
-export async function parseSpreadsheet(bytes: Buffer, filename: string): Promise<ParsedFile> {
+export async function parseSpreadsheet(bytes: Uint8Array, filename: string): Promise<ParsedFile> {
   const warnings: string[] = [];
   const lower = filename.toLowerCase();
   if (lower.endsWith(".csv") || (bytes[0] !== 0x50 && bytes[1] !== 0x4b)) {
-    const text = bytes.toString("utf8");
+    const text = new TextDecoder("utf-8").decode(bytes);
     return assemble(postsFromMatrix(csvRows(text), warnings), [], { themes: [], notes: [] }, warnings);
   }
   const workbook = new Workbook();
@@ -396,7 +395,7 @@ export async function parseSpreadsheet(bytes: Buffer, filename: string): Promise
     .map((sheet) => ({ sheet, posts: postsFromMatrix(sheet.rows, warnings) }))
     .filter((sheet) => sheet.posts.length > 0)
     .sort((left, right) => Number(/calendar/i.test(right.sheet.name)) - Number(/calendar/i.test(left.sheet.name)));
-  if (calendars.length === 0) throw new HttpError(400, "No dated posts were found. Use the same columns as the January calendar.");
+  if (calendars.length === 0) throw new AppError(400, "No dated posts were found. Use the same columns as the January calendar.");
   const posts = calendars[0].posts;
   const productSheet = sheets.find((sheet) => /shortlist|product/i.test(sheet.name)) ?? sheets.find((sheet) => productsFromMatrix(sheet.rows, []).length > 0);
   const products = productSheet ? productsFromMatrix(productSheet.rows, warnings) : [];

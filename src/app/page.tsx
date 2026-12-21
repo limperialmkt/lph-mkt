@@ -1,10 +1,33 @@
-import { redirect } from "next/navigation";
-import { GateForm } from "../components/gate-form";
-import { jarHasSession } from "../lib/gate";
+"use client";
 
-export const dynamic = "force-dynamic";
+import { useEffect } from "react";
+import { AuthGate } from "../components/auth-gate";
+import { goTo } from "../lib/paths";
 
-export default async function HomePage() {
-  if (await jarHasSession()) redirect("/lpl");
-  return <GateForm nextPath="/lpl" />;
+function HomeRedirect() {
+  useEffect(() => {
+    const stored = sessionStorage.getItem("lph-spa-redirect");
+    if (stored) {
+      sessionStorage.removeItem("lph-spa-redirect");
+      window.location.replace(stored);
+      return;
+    }
+    goTo("/lpl/");
+  }, []);
+  return (
+    <main className="gate">
+      <div className="gate-card">
+        <p className="eyebrow">LPH-Marketing</p>
+        <h1>Opening Limperial Luxury</h1>
+      </div>
+    </main>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <AuthGate nextPath="/lpl/">
+      <HomeRedirect />
+    </AuthGate>
+  );
 }

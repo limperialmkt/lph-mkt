@@ -5,8 +5,10 @@ import { MetricCards } from "./metric-cards";
 import { MonthGrid, PostList, StatusBoard } from "./month-views";
 import { PostDrawer } from "./post-drawer";
 import { StrategyBanner } from "./strategy-banner";
+import { requestJson } from "../lib/client-api";
 import { readEditorName } from "../lib/editor";
 import { noteLocalChange } from "../lib/live";
+import { goHome } from "../lib/paths";
 import {
   EMPTY_FILTERS,
   STATUSES,
@@ -60,18 +62,8 @@ type ImportSummary = {
   conflict?: boolean;
 };
 
-async function requestJson<T>(url: string, method: string, body?: unknown): Promise<T> {
-  const response = await fetch(url, {
-    method,
-    headers: body instanceof FormData ? undefined : { "content-type": "application/json" },
-    body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = (await response.json().catch(() => ({}))) as T & { error?: string };
-  if (response.status === 401) {
-    window.location.href = "/";
-    throw new Error("Locked");
-  }
-  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+async function sendJson<T>(url: string, method: string, body?: unknown): Promise<T> {
+  const data = await requestJson<T>(url, method, body);
   if (method !== "GET") noteLocalChange();
   return data;
 }
@@ -135,13 +127,13 @@ export function CalendarApp({
 
   async function refresh(monthId?: string | null) {
     const id = monthId === undefined ? payload.month?.id : monthId || undefined;
-    const data = await requestJson<CalendarPayload>(
+    const data = await sendJson<CalendarPayload>(
       `/api/calendar?brand=${brand}${id ? `&month=${encodeURIComponent(id)}` : ""}`,
       "GET",
     );
     setPayload(data);
     setSyncedAt(new Date());
-    const pulse = await requestJson<{ metrics: ShowroomMetrics }>(`/api/overview?brand=${brand}`, "GET").catch(() => null);
+    const pulse = await sendJson<{ metrics: ShowroomMetrics }>(`/api/overview?brand=${brand}`, "GET").catch(() => null);
     if (pulse?.metrics) setMetrics(pulse.metrics);
     return data;
   }
@@ -222,7 +214,7 @@ export function CalendarApp({
   async function mutate(path: string, method: string, body: Record<string, unknown>) {
     const actorName = requireName();
     if (!actorName) throw new Error("Add your name first.");
-    await requestJson(path, method, { ...body, brand, actorName });
+    await sendJson(path, method, { ...body, brand, actorName });
   }
 
   async function saveDraft() {
@@ -236,14 +228,14 @@ export function CalendarApp({
     }
     try {
       if (openId === "new") {
-        const created = await requestJson<{ id: string }>("/api/posts", "POST", { ...draft, brand, actorName });
+        const created = await sendJson<{ id: string }>("/api/posts", "POST", { ...draft, brand, actorName });
         let photoError = "";
         if (pendingPhoto) {
           const form = new FormData();
           form.set("file", pendingPhoto);
           form.set("actorName", actorName);
           try {
-            await requestJson(`/api/posts/${created.id}/photo`, "POST", form);
+            await sendJson(`/api/posts/${created.id}/photo`, "POST", form);
             setPendingPhoto(null);
           } catch (caught) {
             photoError = caught instanceof Error ? caught.message : "Could not upload that photo.";
@@ -361,14 +353,15 @@ export function CalendarApp({
     if (!actorName) return;
     setError("");
     try {
-      const response = await fetch(`/api/terms/${id}`, {
+      const { apiFetch } = await import("../lib/client-api");
+      const response = await apiFetch(`/api/terms/${id}`, {
         method: "DELETE",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ brand, actorName, confirm }),
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string; used?: number; label?: string };
       if (response.status === 401) {
-        window.location.href = "/";
+        goHome();
         return;
       }
       if (response.status === 409 && data.used && data.label) {
@@ -428,7 +421,7 @@ export function CalendarApp({
     form.set("mode", "preview");
     form.set("file", file);
     try {
-      const summary = await requestJson<ImportSummary>("/api/import", "POST", form);
+      const summary = await sendJson<ImportSummary>("/api/import", "POST", form);
       setUploadSummary(summary);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Could not read that file.";
@@ -450,7 +443,7 @@ export function CalendarApp({
     form.set("actorName", actorName);
     form.set("file", uploadFile);
     try {
-      const summary = await requestJson<ImportSummary>("/api/import", "POST", form);
+      const summary = await sendJson<ImportSummary>("/api/import", "POST", form);
       const first = summary.months[0]?.id;
       setUploadOpen(false);
       setUploadFile(null);
@@ -474,7 +467,7 @@ export function CalendarApp({
     setSaving(true);
     setError("");
     try {
-      const created = await requestJson<{ id: string; title: string; created: boolean }>("/api/months", "POST", {
+      const created = await sendJson<{ id: string; title: string; created: boolean }>("/api/months", "POST", {
         brand,
         year: emptyYear,
         month: emptyMonth,

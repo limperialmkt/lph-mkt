@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { apiFetch } from "../lib/client-api";
 import { BRANDS, type BrandId } from "../lib/model";
+import { watchLiveChanges } from "../lib/store";
 
 type Section = "overview" | "brief" | "calendar";
 type Person = { name: string; showroom: string; section: string };
@@ -60,53 +62,27 @@ export function LiveBar({ brand, section, name }: { brand: BrandId; section: Sec
   const [room, setRoom] = useState("");
   const [kind, setKind] = useState("");
   const [pill, setPill] = useState(false);
-  const seen = useRef("");
   const quiet = useRef(false);
   const presenceRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let timer = 0;
-    const poll = async () => {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const response = await fetch("/api/sync");
-        if (!response.ok) return;
-        const data = (await response.json()) as { revision?: string };
-        const revision = data.revision ?? "";
-        if (!seen.current) {
-          seen.current = revision;
-          return;
-        }
-        if (revision === seen.current) return;
-        seen.current = revision;
-        window.dispatchEvent(new Event("lph-remote"));
-        if (!quiet.current) {
-          setPill(true);
-          window.setTimeout(() => setPill(false), 4000);
-        }
-      } catch {
-        // The next visible tick tries again.
-      } finally {
-        quiet.current = false;
+    const onRemote = () => {
+      if (!quiet.current) {
+        setPill(true);
+        window.setTimeout(() => setPill(false), 4000);
       }
+      quiet.current = false;
     };
-    const start = () => {
-      void poll();
-      timer = window.setInterval(() => void poll(), 8000);
-    };
-    const onShow = () => {
-      if (document.visibilityState === "visible") void poll();
-    };
+    const stop = watchLiveChanges(() => {
+      window.dispatchEvent(new Event("lph-remote"));
+      onRemote();
+    });
     const onLocal = () => {
       quiet.current = true;
-      void poll();
     };
-    start();
-    document.addEventListener("visibilitychange", onShow);
     window.addEventListener("lph-local-change", onLocal);
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onShow);
+      stop();
       window.removeEventListener("lph-local-change", onLocal);
     };
   }, []);
@@ -119,7 +95,7 @@ export function LiveBar({ brand, section, name }: { brand: BrandId; section: Sec
       if (!name && !offline) return;
       const mine = ++ticket;
       try {
-        const response = await fetch("/api/presence", {
+        const response = await apiFetch("/api/presence", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ clientId: id, name, showroom: brand, section, offline }),
@@ -136,11 +112,6 @@ export function LiveBar({ brand, section, name }: { brand: BrandId; section: Sec
     };
     const leave = () => {
       const id = clientId();
-      const body = JSON.stringify({ clientId: id, name, showroom: brand, section, offline: true });
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon("/api/presence", new Blob([body], { type: "application/json" }));
-        return;
-      }
       void send(true);
     };
     beat();
@@ -169,7 +140,7 @@ export function LiveBar({ brand, section, name }: { brand: BrandId; section: Sec
       const params = new URLSearchParams();
       if (room) params.set("showroom", room);
       if (kind) params.set("kind", kind);
-      void fetch(`/api/activity?${params.toString()}`)
+      void apiFetch(`/api/activity?${params.toString()}`)
         .then(async (response) => {
           if (!response.ok) return;
           const data = (await response.json()) as { events?: TeamEvent[] };

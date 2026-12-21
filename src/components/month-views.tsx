@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { driveImages } from "../lib/drive";
+import { loadPhotoUrl } from "../lib/store";
 import {
   calendarDate,
   formatGroup,
@@ -24,14 +25,22 @@ const SHORT: Record<string, string> = { Facebook: "FB", Instagram: "IG", TikTok:
 
 function PostThumb({ post }: { post: Post }) {
   const [failed, setFailed] = useState(false);
-  if (post.photoUpdatedAt) {
-    return (
-      <img
-        className="post-photo"
-        alt=""
-        src={`/api/posts/${encodeURIComponent(post.id)}/photo?v=${encodeURIComponent(post.photoUpdatedAt)}`}
-      />
-    );
+  const [photo, setPhoto] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    if (!post.photoUpdatedAt) {
+      setPhoto("");
+      return;
+    }
+    void loadPhotoUrl(post.id).then((url) => {
+      if (!cancelled) setPhoto(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [post.id, post.photoUpdatedAt]);
+  if (post.photoUpdatedAt && photo) {
+    return <img className="post-photo" alt="" src={photo} />;
   }
   const image = driveImages(post.imageLinks)[0];
   if (!image || failed) return null;

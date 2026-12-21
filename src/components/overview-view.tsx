@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { MetricCards } from "./metric-cards";
 import { PerformancePanel } from "./performance-panel";
 import type { PerfSnapshot } from "../lib/performance-data";
+import { apiFetch } from "../lib/client-api";
 import { readEditorName } from "../lib/editor";
+import { appPath } from "../lib/paths";
 import {
   BRANDS,
   STATUSES,
@@ -56,7 +58,7 @@ export function OverviewView({ brand, initial, performance }: { brand: BrandId; 
 
   useEffect(() => {
     const load = () => {
-      void fetch(`/api/overview?brand=${brand}`)
+      void apiFetch(`/api/overview?brand=${brand}`)
         .then(async (response) => {
           if (!response.ok) return;
           setData((await response.json()) as OverviewData);
@@ -87,7 +89,7 @@ export function OverviewView({ brand, initial, performance }: { brand: BrandId; 
             <h2>Today&apos;s Morning Brief</h2>
             <p>{badgeDate(data.today)} · {showroom.name}</p>
           </div>
-          <a className="btn" href={`/${brand}/brief`}>
+          <a className="btn" href={appPath(`/${brand}/brief/`)}>
             Open Morning Brief
           </a>
         </div>
@@ -136,7 +138,7 @@ export function OverviewView({ brand, initial, performance }: { brand: BrandId; 
           <ul className="upcoming">
             {data.upcoming.map((post) => (
               <li key={post.id}>
-                <a href={`/${brand}/calendar?month=${brand}-${post.postDate.slice(0, 7)}&post=${post.id}`}>
+                <a href={appPath(`/${brand}/calendar/?month=${brand}-${post.postDate.slice(0, 7)}&post=${post.id}`)}>
                   <strong>{labelFor(post)}</strong>
                   <small>{badgeDate(post.postDate)} · {post.status}</small>
                 </a>

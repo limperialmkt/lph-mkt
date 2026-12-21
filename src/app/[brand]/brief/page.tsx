@@ -1,30 +1,55 @@
-import { notFound } from "next/navigation";
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { notFound, useParams, useSearchParams } from "next/navigation";
+import { AuthGate } from "../../../components/auth-gate";
 import { BriefView } from "../../../components/brief-view";
 import { CommandShell } from "../../../components/command-shell";
-import { GateForm } from "../../../components/gate-form";
-import { listBriefDates, loadBrief } from "../../../lib/briefs";
-import { jarHasSession } from "../../../lib/gate";
-import { isBrand, isIsoDate, phnomPenhDate } from "../../../lib/model";
+import { isBrand, isIsoDate, phnomPenhDate, type BrandId, type MorningBrief } from "../../../lib/model";
+import { listBriefDates, loadBrief } from "../../../lib/store";
 
-export const dynamic = "force-dynamic";
+function BriefScreen({ brand }: { brand: BrandId }) {
+  const search = useSearchParams();
+  const dateParam = search.get("date") ?? "";
+  const chosen = dateParam && isIsoDate(dateParam) ? dateParam : phnomPenhDate();
+  const [dates, setDates] = useState<string[] | null>(null);
+  const [brief, setBrief] = useState<MorningBrief | null>(null);
+  const [error, setError] = useState("");
 
-export default async function BriefPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ brand: string }>;
-  searchParams: Promise<{ date?: string }>;
-}) {
-  const { brand } = await params;
-  if (!isBrand(brand)) notFound();
-  const { date } = await searchParams;
-  const chosen = date && isIsoDate(date) ? date : phnomPenhDate();
-  if (!(await jarHasSession())) return <GateForm nextPath={`/${brand}/brief?date=${chosen}`} />;
-  const archive = await listBriefDates();
-  const brief = await loadBrief(chosen);
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([listBriefDates(), loadBrief(chosen)])
+      .then(([archive, loaded]) => {
+        if (cancelled) return;
+        setDates(archive.dates);
+        setBrief(loaded);
+      })
+      .catch((caught: unknown) => {
+        if (!cancelled) setError(caught instanceof Error ? caught.message : "Could not open Morning Brief.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [chosen]);
+
+  if (error) return <p className="banner">{error}</p>;
+  if (!dates) return <p className="quiet">Loading Morning Brief…</p>;
   return (
     <CommandShell brand={brand} section="brief">
-      <BriefView brand={brand} dates={archive.dates} initialDate={chosen} initial={brief} />
+      <BriefView brand={brand} dates={dates} initialDate={chosen} initial={brief} />
     </CommandShell>
+  );
+}
+
+export default function BriefPage() {
+  const params = useParams<{ brand: string }>();
+  const brand = params.brand;
+  if (!isBrand(brand)) notFound();
+  return (
+    <AuthGate nextPath={`/${brand}/brief/`}>
+      <Suspense fallback={<p className="quiet">Loading Morning Brief…</p>}>
+        <BriefScreen brand={brand} />
+      </Suspense>
+    </AuthGate>
   );
 }

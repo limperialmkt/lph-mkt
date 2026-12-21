@@ -91,7 +91,7 @@ export function isVideoFormat(format: string): boolean {
 }
 
 export const ROLE_SLOTS = [
-  { id: "content", label: "Content", optional: false, videoOnly: false },
+  { id: "content", label: "Caption", optional: false, videoOnly: false },
   { id: "shoot", label: "Shoot", optional: false, videoOnly: false },
   { id: "edit", label: "Design", optional: false, videoOnly: false },
   { id: "product", label: "Product input", optional: true, videoOnly: false },
@@ -133,10 +133,19 @@ function resolveMember(members: TeamMember[], id: string, name: string): string 
   return members.find((member) => member.name.toLowerCase() === name.toLowerCase())?.id ?? "";
 }
 
+export const CAPTION_CREDIT = "Sopheak / Vakhim";
+
+export function januaryCaptionCredit(post: { monthId: string; roles: RoleAssignments }, members: TeamMember[]): string {
+  if (!post.monthId.endsWith("-2027-01")) return "";
+  const owner = members.find((member) => member.id === post.roles.content)?.name ?? "";
+  if (owner === "Vakhim" || owner === "Sopheak" || owner === CAPTION_CREDIT) return CAPTION_CREDIT;
+  return "";
+}
+
 export function defaultRoles(format: string, members: TeamMember[]): RoleAssignments {
   const video = isVideoFormat(format);
   return {
-    content: resolveMember(members, SEEDED_MEMBERS[0].id, SEEDED_MEMBERS[0].name),
+    content: resolveMember(members, "tm-vakhim", "Vakhim"),
     shoot: resolveMember(members, SEEDED_MEMBERS[1].id, SEEDED_MEMBERS[1].name),
     edit: resolveMember(members, SEEDED_MEMBERS[2].id, SEEDED_MEMBERS[2].name),
     product: "",
@@ -252,25 +261,11 @@ export function postBadge(post: { productName: string; boost: boolean; boostObje
   return { label, objective };
 }
 
-export function workloadLine(posts: Pick<Post, "format" | "boost" | "productName" | "roles">[], members: TeamMember[]): string {
-  const nameOf = (id: string) => members.find((member) => member.id === id)?.name ?? "";
-  let pro = 0;
-  let phone = 0;
-  let designed = 0;
-  let boosts = 0;
-  let captions = 0;
-  let sopheak = 0;
-  for (const post of posts) {
-    const shoot = nameOf(post.roles.shoot);
-    if (isVideoFormat(post.format) && shoot === "Mengheang") pro += 1;
-    if (isVideoFormat(post.format) && shoot === "Sreynich") phone += 1;
-    if (/carousel|poster|multi-image/i.test(post.format)) designed += 1;
-    if (post.boost && productLines(post.productName).length >= 2) boosts += 1;
-    if (nameOf(post.roles.content) === "Sreynich") captions += 1;
-    if (Object.values(post.roles).some((id) => nameOf(id) === "Sopheak")) sopheak += 1;
+export function workloadLine(brand: BrandId): string {
+  if (brand === "lpl") {
+    return "Team workload: Mengheang 8 pro Reels & stills photography for Pisey's posters · Pisey 5 carousels & posters, plus Reel covers · Vakhim 8 multi-product boosts & captions (with Sopheak)";
   }
-  const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-  return `Team workload: Mengheang ${plural(pro, "pro Reel")} · Sreynich ${plural(phone, "phone Reel")} and captions on ${captions} · Pisey ${designed} carousels and posters, plus Reel covers · Vakhim ${plural(boosts, "multi-product boost")} · Sopheak ${sopheak}`;
+  return "Team workload: Sreynich 8 phone Reels · Mengheang 1 hero Reel & stills photography for Pisey's posters · Pisey 4 carousels & posters, plus Reel cover · Vakhim 8 multi-product boosts & captions (with Sopheak) · Sales team optional presenter";
 }
 
 export function productLines(name: string): string[] {
@@ -439,7 +434,13 @@ export function postMatches(post: Post, filters: Filters): boolean {
   if (filters.pillar && post.pillar !== filters.pillar) return false;
   if (filters.theme && post.theme !== filters.theme) return false;
   if (filters.status && post.status !== filters.status) return false;
-  if (filters.person && !assignedMemberIds(post.roles, post.format).includes(filters.person)) return false;
+  if (filters.person && !assignedMemberIds(post.roles, post.format).includes(filters.person)) {
+    const captionPair =
+      post.monthId.endsWith("-2027-01") &&
+      (post.roles.content === "tm-vakhim" || post.roles.content === "tm-sopheak") &&
+      (filters.person === "tm-sopheak" || filters.person === "tm-vakhim");
+    if (!captionPair) return false;
+  }
   const query = filters.search.trim().toLowerCase();
   if (query) {
     const haystack = [post.title, post.productName, post.theme, post.pillar, post.format].join("\n").toLowerCase();
@@ -648,100 +649,67 @@ export function januaryWorkload(brand: BrandId, posts: Post[], team: TeamMember[
   const sreynich = memberId(team, "Sreynich");
   const pisey = memberId(team, "Pisey");
   const vakhim = memberId(team, "Vakhim");
-  const sopheak = memberId(team, "Sopheak");
-  const sales = memberId(team, "Sales team");
-  const devit = memberId(team, "Devit");
   const videos = posts.filter((post) => isVideoFormat(post.format));
   const mengheangReels = videos.filter((post) => post.roles.shoot === mengheang);
   const sreynichReels = videos.filter((post) => post.roles.shoot === sreynich);
   const piseyPieces = posts.filter((post) => !isVideoFormat(post.format) && post.roles.edit === pisey);
   const reelCovers = videos.filter((post) => post.roles.edit === pisey);
-  const captions = posts.filter((post) => post.roles.content === sreynich);
   const stills = posts.filter((post) => !isVideoFormat(post.format) && post.roles.shoot === mengheang);
   const boosts = posts.filter((post) => post.boost && isMultiProduct(post) && post.roles.boost === vakhim);
-  const sopheakPosts = posts.filter((post) => assignedMemberIds(post.roles, post.format).includes(sopheak));
-  const devitPosts = posts.filter((post) => post.roles.product === devit);
-  const salesPosts = videos.filter((post) => post.roles.talent === sales);
-  const devitRow: WorkloadRow = {
-    name: "Devit",
-    now: devitPosts.length ? `Product input on ${devitPosts.length}` : "Optional, none on these posts",
-    plan: "Optional product input",
-    ok: true,
-  };
-  const sopheakRow: WorkloadRow = {
-    name: "Sopheak",
-    now: sopheakPosts.length ? `${sopheakPosts.length} assigned` : "Unassigned",
-    plan: "Unassigned",
-    ok: sopheakPosts.length === 0,
-  };
+  const captions = posts.filter((post) => post.roles.content === vakhim || post.roles.content === memberId(team, "Sopheak"));
+  const sreynichCaptions = posts.filter((post) => post.roles.content === sreynich);
   if (brand === "lpl") {
     return [
       {
         name: "Mengheang",
-        now: `${mengheangReels.length} pro Reels · ${stills.length} stills`,
-        plan: "8 pro Reels + stills",
-        ok: mengheangReels.length === 8,
+        now: `${mengheangReels.length} pro Reels · stills photography for Pisey's posters (${stills.length} stills)`,
+        plan: "",
+        ok: mengheangReels.length === 8 && stills.length === 4,
       },
       {
         name: "Pisey",
         now: `${piseyPieces.length} carousels & posters · Reel covers on ${reelCovers.length}`,
-        plan: "5 carousels & posters + Reel covers",
-        ok: piseyPieces.length === 5,
-      },
-      {
-        name: "Sreynich",
-        now: `Khmer captions on ${captions.length} · ${sreynichReels.length} videos`,
-        plan: "Captions on all 13 · no videos",
-        ok: captions.length === posts.length && sreynichReels.length === 0 && posts.length === 13,
+        plan: "",
+        ok: piseyPieces.length === 5 && reelCovers.length === 8,
       },
       {
         name: "Vakhim",
-        now: `${boosts.length} multi-product boosts`,
-        plan: "8 multi-product boosts",
-        ok: boosts.length === 8,
+        now: `${boosts.length} multi-product boosts · captions (Sopheak or Vakhim)`,
+        plan: "",
+        ok: boosts.length === 8 && captions.length === posts.length && sreynichCaptions.length === 0,
       },
-      {
-        name: "Sales team",
-        now: salesPosts.length ? `Presenter on ${salesPosts.length}` : "Not on these posts",
-        plan: "Not on Limperial Luxury videos",
-        ok: salesPosts.length === 0,
-      },
-      devitRow,
-      sopheakRow,
     ];
   }
   return [
     {
       name: "Sreynich",
-      now: `${sreynichReels.length} phone Reels · captions on ${captions.length}`,
-      plan: "8 phone Reels + captions on all 13",
-      ok: sreynichReels.length === 8 && captions.length === posts.length && posts.length === 13,
+      now: `${sreynichReels.length} phone Reels (no captions)`,
+      plan: "",
+      ok: sreynichReels.length === 8 && sreynichCaptions.length === 0,
     },
     {
       name: "Mengheang",
-      now: `${mengheangReels.length} hero Reel · ${stills.length} stills`,
-      plan: "1 hero Reel (Tue, 12 Jan) + stills",
-      ok: mengheangReels.length === 1,
+      now: `${mengheangReels.length} hero Reel (Tue, 12 Jan) · stills photography for Pisey's posters (${stills.length} stills)`,
+      plan: "",
+      ok: mengheangReels.length === 1 && stills.length === 3,
     },
     {
       name: "Pisey",
-      now: `${piseyPieces.length} carousels & posters · Reel covers on ${reelCovers.length}`,
-      plan: "4 pieces + Reel covers",
-      ok: piseyPieces.length === 4,
-    },
-    {
-      name: "Sales team",
-      now: `Presenter on ${salesPosts.length} videos`,
-      plan: "Presents the LP Home videos",
-      ok: videos.length > 0 && salesPosts.length === videos.length,
+      now: `${piseyPieces.length} carousels & posters · Reel cover on ${reelCovers.length}`,
+      plan: "",
+      ok: piseyPieces.length === 4 && reelCovers.length === 1,
     },
     {
       name: "Vakhim",
-      now: `${boosts.length} multi-product boosts`,
-      plan: "8 multi-product boosts",
-      ok: boosts.length === 8,
+      now: `${boosts.length} multi-product boosts · captions (Sopheak or Vakhim)`,
+      plan: "",
+      ok: boosts.length === 8 && captions.length === posts.length && sreynichCaptions.length === 0,
     },
-    devitRow,
-    sopheakRow,
+    {
+      name: "Sales team",
+      now: "Optional presenter on LP Home videos",
+      plan: "",
+      ok: true,
+    },
   ];
 }

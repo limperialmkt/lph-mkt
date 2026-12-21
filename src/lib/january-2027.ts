@@ -3,7 +3,7 @@ import { JANUARY_ANALYSIS, JANUARY_POSTS, type JanuaryPost } from "./january-202
 import { sql, transaction } from "./db";
 import { isVideoFormat, type BrandId, type MonthStrategy } from "./model";
 
-export const CALENDAR_SEED_VERSION = "7";
+export const CALENDAR_SEED_VERSION = "8";
 
 type RawPost = JanuaryPost;
 
@@ -99,14 +99,16 @@ const WEEKS: Record<BrandId, { label: string; summary: string }[]> = {
 
 const NOTES: Record<BrandId, string[]> = {
   lpl: [
-    "Captions will be written in Khmer by Sreynich. Titles, briefs, and notes stay in English until then.",
+    "Captions are written by Sopheak or Vakhim. Titles, briefs, and notes stay in English until then.",
     "Thu, 7 Jan 2027 is a remembrance poster only: no product, no promotion, and no boost.",
+    "Mengheang shoots the stills for Pisey's posters.",
     "Devit confirms availability before each shoot.",
   ],
   lph: [
-    "Captions will be written in Khmer by Sreynich. Titles, briefs, and notes stay in English until then.",
+    "Captions are written by Sopheak or Vakhim. Titles, briefs, and notes stay in English until then.",
     "Thu, 7 Jan 2027 is a remembrance poster only: no product, no promotion, and no boost.",
     "The 12 Jan crystal chandelier Reel uses the verified catalog photos, or new shots from that session.",
+    "Mengheang shoots the stills for Pisey's posters.",
     "Devit confirms availability before each shoot.",
   ],
 };
@@ -127,7 +129,7 @@ function assignments(post: RawPost): (string | null)[] {
   const video = isVideoFormat(post.format);
   const shoot = post.shoot === "sreynich" ? PEOPLE.sreynich : post.shoot === "mengheang" ? PEOPLE.mengheang : null;
   const roles = [
-    PEOPLE.sreynich,
+    PEOPLE.vakhim,
     shoot,
     post.cover === "native" ? PEOPLE.sreynich : PEOPLE.pisey,
     post.devit ? PEOPLE.devit : null,

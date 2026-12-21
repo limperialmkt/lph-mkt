@@ -10,6 +10,7 @@ import {
   defaultRoles,
   isVideoFormat,
   calendarDate,
+  januaryCaptionCredit,
   matchProducts,
   PLATFORMS,
   productLines,
@@ -239,7 +240,9 @@ export function PostDrawer({
                 <option value="">{slot.optional ? "None" : "Unassigned"}</option>
                 {members.map((member) => (
                   <option key={member.id} value={member.id}>
-                    {member.name}
+                    {slot.id === "content" && member.id === draft.roles.content && januaryCaptionCredit({ monthId: post?.monthId ?? "", roles: draft.roles }, members)
+                      ? januaryCaptionCredit({ monthId: post?.monthId ?? "", roles: draft.roles }, members)
+                      : member.name}
                   </option>
                 ))}
               </select>
@@ -349,7 +352,12 @@ export function PostDrawer({
             aria-label="Hashtags"
             onChange={(event) => onDraft({ ...draft, hashtags: event.target.value })}
           />
-          <p className="quiet">Copy includes the Khmer caption and the hashtags, ready to paste.</p>
+          <p className="quiet">
+            {januaryCaptionCredit({ monthId: post?.monthId ?? "", roles: draft.roles }, members)
+              ? "Captions: Sopheak / Vakhim. "
+              : ""}
+            Copy includes the Khmer caption and the hashtags, ready to paste.
+          </p>
         </section>
 
         <details className="edit-block">

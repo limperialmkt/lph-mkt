@@ -7,6 +7,7 @@ import {
   formatGroup,
   monthCells,
   postBadge,
+  januaryCaptionCredit,
   productLines,
   recommendedPostTime,
   ROLE_SLOTS,
@@ -61,9 +62,12 @@ function peopleOn(post: Post, members: TeamMember[]) {
     if (!member) continue;
     const word = ROLE_SLOTS.find((item) => item.id === slot)?.label ?? slot;
     const short = word === "Product input" ? "Product" : word;
-    const found = people.find((person) => person.id === id);
+    const credit = slot === "content" ? januaryCaptionCredit(post, members) : "";
+    const name = credit || member.name;
+    const personId = credit ? "caption-credit" : id;
+    const found = people.find((person) => person.id === personId);
     if (found) found.roles.push(short);
-    else people.push({ id, name: member.name, roles: [short] });
+    else people.push({ id: personId, name, roles: [short] });
   }
   return people;
 }

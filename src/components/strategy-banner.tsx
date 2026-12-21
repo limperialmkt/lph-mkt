@@ -16,17 +16,17 @@ export function StrategyBanner({
   const rows = januaryWorkload(posts[0]?.brandId === "lph" ? "lph" : "lpl", posts, members);
   const focus =
     phone === 0
-      ? "All video on this showroom is Mengheang's. Carousel stills are one photo batch for Pisey."
-      : `Phone Reels are Sreynich's. Mengheang's hero video on this showroom: ${pro}. Carousel stills are one photo batch for Pisey.`;
+      ? "Mengheang shoots the Reels and the stills for Pisey's posters."
+      : `Sreynich shoots the phone Reels. Mengheang shoots the hero Reel (${pro}) and the stills for Pisey's posters.`;
   return (
     <details className="strategy" open>
       <summary>Jan 2027 Strategy & Boost Focus</summary>
-      <p className="workload">{workloadLine(posts, members)}</p>
+      <p className="workload">{workloadLine(posts[0]?.brandId === "lph" ? "lph" : "lpl")}</p>
       <ul className="workload">
         {rows.map((row) => (
           <li key={row.name} className={row.ok ? "ok" : "off"}>
-            <strong>{row.name}</strong> {row.now}
-            <em>{row.plan}</em>
+            <strong>{row.name}{row.name === "Sales team" ? " · Optional" : ""}</strong> {row.now}
+            {row.plan ? <em>{row.plan}</em> : null}
           </li>
         ))}
       </ul>

@@ -169,6 +169,11 @@ export function isMultiProduct(post: { productName: string }): boolean {
 
 export const BOOST_OBJECTIVES = ["Messaging conversations", "Video views"] as const;
 
+export function recommendedPostTime(brief: string): string {
+  const match = /Recommended post time:\s*(.+)$/.exec(brief.trim());
+  return match?.[1]?.replace(/\.$/, "").trim() ?? "";
+}
+
 export function calendarDate(iso: string): string {
   if (!isIsoDate(iso)) return iso;
   const [year, month, day] = iso.split("-").map(Number);

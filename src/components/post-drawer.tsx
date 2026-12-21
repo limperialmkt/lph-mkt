@@ -13,6 +13,7 @@ import {
   matchProducts,
   PLATFORMS,
   productLines,
+  recommendedPostTime,
   ROLE_SLOTS,
   STATUSES,
   type CatalogLists,
@@ -293,6 +294,10 @@ export function PostDrawer({
           <div>
             <dt>Pillar</dt>
             <dd>{draft.pillar || "—"}</dd>
+          </div>
+          <div>
+            <dt>Recommended post time</dt>
+            <dd>{recommendedPostTime(draft.designDirection) || "—"}</dd>
           </div>
         </dl>
 

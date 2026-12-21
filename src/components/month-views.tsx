@@ -8,6 +8,7 @@ import {
   monthCells,
   postBadge,
   productLines,
+  recommendedPostTime,
   ROLE_SLOTS,
   shortDay,
   STATUSES,
@@ -162,6 +163,7 @@ export function MonthGrid({
                   <small>
                     {formatGroup(post.format)}
                     {post.platforms.length ? ` · ${post.platforms.map((platform) => SHORT[platform] ?? platform).join(" ")}` : ""}
+                    {recommendedPostTime(post.designDirection) ? ` · ${recommendedPostTime(post.designDirection)}` : ""}
                   </small>
                   <OwnerNames post={post} members={members} tap />
                 </div>
@@ -196,6 +198,7 @@ export function PostList({ posts, members, onOpen, onStatus }: { posts: Post[]; 
                 <span>{post.theme}</span>
                 <small>
                   {post.pillar} · {formatGroup(post.format)} · {post.platforms.join(", ") || "No platform"}
+                  {recommendedPostTime(post.designDirection) ? ` · ${recommendedPostTime(post.designDirection)}` : ""}
                 </small>
                 <OwnerNames post={post} members={members} />
               </button>
@@ -238,6 +241,7 @@ export function StatusBoard({
                   <PostMarks post={post} />
                   <small>
                     {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(post.postDate + "T00:00:00Z"))} · {formatGroup(post.format)}
+                    {recommendedPostTime(post.designDirection) ? ` · ${recommendedPostTime(post.designDirection)}` : ""}
                   </small>
                   <OwnerNames post={post} members={members} />
                 </button>

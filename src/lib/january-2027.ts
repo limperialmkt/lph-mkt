@@ -3,7 +3,7 @@ import { JANUARY_ANALYSIS, JANUARY_POSTS, type JanuaryPost } from "./january-202
 import { sql, transaction } from "./db";
 import { isVideoFormat, type BrandId, type MonthStrategy } from "./model";
 
-export const CALENDAR_SEED_VERSION = "6";
+export const CALENDAR_SEED_VERSION = "7";
 
 type RawPost = JanuaryPost;
 
@@ -53,7 +53,7 @@ const NUMBER_LABELS: Record<string, string> = {
 const WEEKS: Record<BrandId, { label: string; summary: string }[]> = {
   lpl: [
     {
-      label: "1–3 Jan · New Year, New Light",
+      label: "1–2 Jan · New Year, New Light",
       summary: "A grand opening reel, then the Olivier salon. Celebrate the year with light, without a sale.",
     },
     {
@@ -69,13 +69,13 @@ const WEEKS: Record<BrandId, { label: string; summary: string }[]> = {
       summary: "A dining Reel, crystal lamp stills, and the Roslinda Reel in warm gold light.",
     },
     {
-      label: "25–31 Jan · Prosperity and Hosting",
-      summary: "Roslinda stills from the photo batch, then the hosting-room finale six days before Chinese New Year.",
+      label: "27–30 Jan · Prosperity and Hosting",
+      summary: "Roslinda stills from the photo batch, then the hosting-room finale seven days before Chinese New Year.",
     },
   ],
   lph: [
     {
-      label: "1–3 Jan · New Year, New Sofa Energy",
+      label: "1–2 Jan · New Year, New Sofa Energy",
       summary: "A cheerful New Year reel, then a playful sofa comparison of Milano, Lord, and Luna.",
     },
     {
@@ -91,7 +91,7 @@ const WEEKS: Record<BrandId, { label: string; summary: string }[]> = {
       summary: "A phone living-room refresh, a modern carousel, and round two of which corner wins.",
     },
     {
-      label: "25–31 Jan · Countdown to CNY Hosting",
+      label: "28–30 Jan · Countdown to CNY Hosting",
       summary: "Bundle stills from the photo batch, then a phone tour of a hosting-ready home.",
     },
   ],

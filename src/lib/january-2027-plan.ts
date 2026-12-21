@@ -129,7 +129,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Open in darkness; the Gold Basket chandelier lights up slowly. Glide down to the Olivier sofa and marble-top coffee table styled for a New Year reception. End on a wide, glowing room with a discreet \"Happy New Year 2027\" serif line in gold. Calm instrumental music. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "creativeBrief": "Open in darkness; the Gold Basket chandelier lights up slowly. Glide down to the Olivier sofa and marble-top coffee table styled for a New Year reception. End on a wide, glowing room with a discreet \"Happy New Year 2027\" serif line in gold. Calm instrumental music. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -137,7 +137,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "status": "Draft for review"
     },
     {
-      "date": "Sun, 3 Jan 2027",
+      "date": "Sat, 2 Jan 2027",
       "title": "The Olivier Salon: A Living Room for a Fresh Start",
       "pillar": "Room-Set Showcase",
       "theme": "New Year, New Light",
@@ -165,7 +165,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Room-set tour of the full Olivier set: gold-leaf carving, armchair profile, marble top. Minimal gold text naming the set. Close on an invitation to message for a private viewing. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "creativeBrief": "Room-set tour of the full Olivier set: gold-leaf carving, armchair profile, marble top. Minimal gold text naming the set. Close on an invitation to message for a private viewing. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -201,7 +201,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Lighting study in warm tones: crystal close-ups, then the 20-light chandelier, the 6-light chandelier and the matching wall sconce revealed in turn. Elegant instrumental music. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Keep the lighting maker internal-only; only Asfour may be named publicly. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "creativeBrief": "Lighting study in warm tones: crystal close-ups, then the 20-light chandelier, the 6-light chandelier and the matching wall sconce revealed in turn. Elegant instrumental music. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Keep the lighting maker internal-only; only Asfour may be named publicly. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -223,7 +223,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Respectful and dignified. No product, no promotion, no boost.",
-      "creativeBrief": "Quiet commemorative poster in muted tones with generous empty space. Short message of remembrance and peace. Logo-free and footer-free (no logo, signature, or phone footer; Sopheak adds logo if needed). No product, no promo, no boost. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "creativeBrief": "Quiet commemorative poster in muted tones with generous empty space. Short message of remembrance and peace. Logo-free and footer-free (no logo, signature, or phone footer; Sopheak adds logo if needed). No product, no promo, no boost. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": null,
       "presenter": false,
       "devit": false,
@@ -231,7 +231,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "status": "Draft for review"
     },
     {
-      "date": "Sat, 9 Jan 2027",
+      "date": "Fri, 8 Jan 2027",
       "title": "An Entrance Composed in Gold Leaf",
       "pillar": "Styling Inspiration",
       "theme": "Timeless Classics",
@@ -262,7 +262,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Entryway styling story. Slide 1: Rose console beneath the Venus mirror. Slide 2: Flos console with the Flos mirror. Slides 3-4: detail crops of inlay, gold leaf and mirror frames. Use Limperial Luxury dark-and-gold (#C9A45C) framing even where showroom photos are in daylight. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "creativeBrief": "Entryway styling story. Slide 1: Rose console beneath the Venus mirror. Slide 2: Flos console with the Flos mirror. Slides 3-4: detail crops of inlay, gold leaf and mirror frames. Use Limperial Luxury dark-and-gold (#C9A45C) framing even where showroom photos are in daylight. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -298,7 +298,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Slow cinematic pan across the Princess 3-seater, cutting to the armchair and the solid-top coffee table. Warm light, gentle fabric and gold-leaf close-ups. Minimal gold text overlay. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "creativeBrief": "Slow cinematic pan across the Princess 3-seater, cutting to the armchair and the solid-top coffee table. Warm light, gentle fabric and gold-leaf close-ups. Minimal gold text overlay. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -336,7 +336,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Three crystal lights, one flowing camera move: the gold pendant crystal chandelier, the grand crystal chandelier, and the crystal ceiling fixture, each lit alone against a dark backdrop, then a reveal of all three. Crystal details in close-up. Keep catalog model names in internal shoot notes only; only Asfour may be named publicly. End card invites viewers to message for details (Cinzel EN + Kantumruy Pro KH, logo off by default, phone-only footer: 016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "creativeBrief": "Three crystal lights, one flowing camera move: the gold pendant crystal chandelier, the grand crystal chandelier, and the crystal ceiling fixture, each lit alone against a dark backdrop, then a reveal of all three. Crystal details in close-up. Keep catalog model names in internal shoot notes only; only Asfour may be named publicly. End card invites viewers to message for details (Cinzel EN + Kantumruy Pro KH, logo off by default, phone-only footer: 016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -344,7 +344,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "status": "Draft for review"
     },
     {
-      "date": "Sat, 16 Jan 2027",
+      "date": "Fri, 15 Jan 2027",
       "title": "The Curve of the Lady T Salon",
       "pillar": "Styling Inspiration",
       "theme": "The Art of Detail",
@@ -371,7 +371,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Curved silhouettes. Slide 1: full Lady T half moon sofa with armchairs and the Victoria bench. Slides 2-4: curves, fabric texture and bench detail. Even where showroom photos are in soft daylight, wrap in Limperial Luxury dark-and-gold (#C9A45C) framing. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "creativeBrief": "Curved silhouettes. Slide 1: full Lady T half moon sofa with armchairs and the Victoria bench. Slides 2-4: curves, fabric texture and bench detail. Even where showroom photos are in soft daylight, wrap in Limperial Luxury dark-and-gold (#C9A45C) framing. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -407,7 +407,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Dining room-set tour: the mother-of-pearl inlay of the Amouage dining table, Sevres chairs pulled in for guests, and the Flos console styled along the dining wall. Warm candlelit tone. End on the full table set for a family reunion. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "creativeBrief": "Dining room-set tour: the mother-of-pearl inlay of the Amouage dining table, Sevres chairs pulled in for guests, and the Flos console styled along the dining wall. Warm candlelit tone. End on the full table set for a family reunion. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -415,7 +415,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "status": "Draft for review"
     },
     {
-      "date": "Thu, 21 Jan 2027",
+      "date": "Wed, 20 Jan 2027",
       "title": "Crystal Lamps for Elegant Evenings",
       "pillar": "Lighting Collection",
       "theme": "Pre-CNY Home Refresh",
@@ -442,7 +442,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Slide 1: all three crystal table and stand lamps lit together on a dark backdrop with subtle gold accents only (no cream or red accents). Slides 2-4: each lamp alone against a dark backdrop with a short elegant line. Shoot flag: two Asfour table lamps share one catalog photo, so Mengheang and Pisey need fresh separate showroom stills plus a 3-lamp lit group shot. Only Asfour may be named publicly. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "creativeBrief": "Slide 1: all three crystal table and stand lamps lit together on a dark backdrop with subtle gold accents only (no cream or red accents). Slides 2-4: each lamp alone against a dark backdrop with a short elegant line. Shoot flag: two Asfour table lamps share one catalog photo, so Mengheang and Pisey need fresh separate showroom stills plus a 3-lamp lit group shot. Only Asfour may be named publicly. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -482,7 +482,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Slow reveal of the Roslinda 3-seater, armchair and inlay coffee table, then tilt up to the grand crystal chandelier glowing above. Rich textures, dark backdrop with refined gold (#C9A45C) accents. Only Asfour may be named publicly. Boost pacing: run this 23 Jan boost through the last week before 31 Jan so Roslinda is not double-boosted. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "creativeBrief": "Slow reveal of the Roslinda 3-seater, armchair and inlay coffee table, then tilt up to the grand crystal chandelier glowing above. Rich textures, dark backdrop with refined gold (#C9A45C) accents. Only Asfour may be named publicly. Boost pacing: run this 23 Jan boost through the last week before 30 Jan so Roslinda is not double-boosted. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -490,7 +490,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "status": "Draft for review"
     },
     {
-      "date": "Tue, 26 Jan 2027",
+      "date": "Wed, 27 Jan 2027",
       "title": "The Roslinda Salon, Ready for Family Visits",
       "pillar": "Room-Set Showcase",
       "theme": "Prosperity and Hosting",
@@ -517,7 +517,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Distinct angle from the 23 Jan chandelier-reveal Reel: focus on generous seating layout and close-up Italian craftsmanship for multi-generation family visits. Slide 1: Roslinda 3-seater, 4-seater and inlay coffee table arranged for effortless conversation. Slides 2-3: close-ups of brushed-gold joinery and inlay tabletop. Dark-and-gold (#C9A45C) framing, Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Organic only (no boost). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "creativeBrief": "Distinct angle from the 23 Jan chandelier-reveal Reel: focus on generous seating layout and close-up Italian craftsmanship for multi-generation family visits. Slide 1: Roslinda 3-seater, 4-seater and inlay coffee table arranged for effortless conversation. Slides 2-3: close-ups of brushed-gold joinery and inlay tabletop. Dark-and-gold (#C9A45C) framing, Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Organic only (no boost). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -525,8 +525,8 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "status": "Draft for review"
     },
     {
-      "date": "Sun, 31 Jan 2027",
-      "title": "Six Days to Chinese New Year: The Hosting Room",
+      "date": "Sat, 30 Jan 2027",
+      "title": "Seven Days to Chinese New Year: The Hosting Room",
       "pillar": "Festive / Hosting",
       "theme": "Prosperity and Hosting",
       "format": "Reel (25-30s, full room-set tour)",
@@ -557,7 +557,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Full hosting room tour: grand crystal chandelier overhead, Amouage dining table with Sevres chairs, Elegante sofa in the adjoining lounge. One continuous, graceful camera path. End with a refined Chinese New Year greeting. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Keep lighting makers internal-only; only Asfour may be named publicly. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "creativeBrief": "Full hosting room tour: grand crystal chandelier overhead, Amouage dining table with Sevres chairs, Elegante sofa in the adjoining lounge. One continuous, graceful camera path. End with a refined Chinese New Year greeting. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Keep lighting makers internal-only; only Asfour may be named publicly. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -595,7 +595,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Sales team presenter jumps onto the Milano sofa, then quick happy cuts to the Lord and Luna sofas dressed with New Year cushions. Upbeat music, friendly New Year wish to followers. Phone shoot. Script/caption note: clearly distinguish this Milano 3-seater from the Relax Milano featured on 5 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "creativeBrief": "Sales team presenter jumps onto the Milano sofa, then quick happy cuts to the Lord and Luna sofas dressed with New Year cushions. Upbeat music, friendly New Year wish to followers. Phone shoot. Script/caption note: clearly distinguish this Milano 3-seater from the Relax Milano featured on 5 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 9:00-11:00 AM GMT+7 (IG peak) or 5:00-7:00 PM GMT+7 (FB engagement peak).",
       "shoot": "sreynich",
       "presenter": true,
       "devit": false,
@@ -603,7 +603,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "status": "Draft for review"
     },
     {
-      "date": "Sun, 3 Jan 2027",
+      "date": "Sat, 2 Jan 2027",
       "title": "Which Sofa Wins? Milano vs Lord vs Luna",
       "pillar": "Playful Comparison",
       "theme": "New Year, New Sofa Energy",
@@ -631,7 +631,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Presenter walks between three sofas, giving each a fun one-line personality (classic, cosy, modern). Split-screen finale with \"Which sofa wins?\" and a prompt to comment and message. Phone shoot, same sofas as Fri, 1 Jan. Script/caption note: clearly distinguish this Milano 3-seater from the Relax Milano featured on 5 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "creativeBrief": "Presenter walks between three sofas, giving each a fun one-line personality (classic, cosy, modern). Split-screen finale with \"Which sofa wins?\" and a prompt to comment and message. Phone shoot, same sofas as Fri, 1 Jan. Script/caption note: clearly distinguish this Milano 3-seater from the Relax Milano featured on 5 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 9:00-11:00 AM GMT+7 (IG peak) or 5:00-7:00 PM GMT+7 (FB engagement peak).",
       "shoot": "sreynich",
       "presenter": true,
       "devit": false,
@@ -667,7 +667,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Review format that worked for the Nov 26 Bed Review, now across three sofas. Presenter sits, tests the relax and motor-bed mechanisms, shows fabric and stitching, with playful reactions. End with \"Which one would you take home?\" Phone shoot. Script/caption note: clearly distinguish this Relax Milano triple sofa from the Milano 3-seater featured on 1 and 3 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "creativeBrief": "Review format that worked for the Nov 26 Bed Review, now across three sofas. Presenter sits, tests the relax and motor-bed mechanisms, shows fabric and stitching, with playful reactions. End with \"Which one would you take home?\" Phone shoot. Script/caption note: clearly distinguish this Relax Milano triple sofa from the Milano 3-seater featured on 1 and 2 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 9:00-11:00 AM GMT+7 (IG peak) or 5:00-7:00 PM GMT+7 (FB engagement peak).",
       "shoot": "sreynich",
       "presenter": true,
       "devit": true,
@@ -689,7 +689,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Respectful and dignified. No product, no promotion, no boost.",
-      "creativeBrief": "Quiet commemorative poster in calm, muted tones with a short message of remembrance and peace. LP Home signature kept small and discreet. No product, no promo, no boost. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "creativeBrief": "Quiet commemorative poster in calm, muted tones with a short message of remembrance and peace. LP Home signature kept small and discreet. No product, no promo, no boost. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 1:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": null,
       "presenter": false,
       "devit": false,
@@ -721,7 +721,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Follow-up to the Nov 26 Bed Review winner. Presenter shows the Mustang Relax corner motor bed reclining, then flops into the Maximo TV armchair for a funny movie-night moment. Comfort-first, light humour. Phone shoot. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "creativeBrief": "Follow-up to the Nov 26 Bed Review winner. Presenter shows the Mustang Relax corner motor bed reclining, then flops into the Maximo TV armchair for a funny movie-night moment. Comfort-first, light humour. Phone shoot. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 9:00-11:00 AM GMT+7 (IG peak) or 5:00-7:00 PM GMT+7 (FB engagement peak).",
       "shoot": "sreynich",
       "presenter": true,
       "devit": false,
@@ -760,7 +760,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and bright, with a little sparkle.",
-      "creativeBrief": "Presenter flicks the switch and three crystal chandeliers light up one after another. Close-ups of crystal sparkle, then a wide shot of a family living room. Mengheang's only LP Home video in January. Use the catalog photos or new shots from this session. Catalog model codes stay in the internal shoot reference only. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "creativeBrief": "Presenter flicks the switch and three crystal chandeliers light up one after another. Close-ups of crystal sparkle, then a wide shot of a family living room. Mengheang's only LP Home video in January. Use the catalog photos or new shots from this session. Catalog model codes stay in the internal shoot reference only. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 9:00-11:00 AM GMT+7 (IG peak) or 5:00-7:00 PM GMT+7 (FB engagement peak).",
       "shoot": "mengheang",
       "presenter": true,
       "devit": false,
@@ -795,7 +795,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Three slides, one each for lounging and comfort: Oscar corner sofa for the family pile-on, Delhi motor-bed sofa for stretched-out relaxing, and Maximo TV armchair for the person who claims the best seat. Bright, homely styling. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "creativeBrief": "Three slides, one each for lounging and comfort: Oscar corner sofa for the family pile-on, Delhi motor-bed sofa for stretched-out relaxing, and Maximo TV armchair for the person who claims the best seat. Bright, homely styling. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 1:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -835,7 +835,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Presenter sets two dining rooms for a family meal: Mono dining table with Mono chairs and Efes dining table with Efes chairs. Cheerful, homely styling. Quick phone walkthrough. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "creativeBrief": "Presenter sets two dining rooms for a family meal: Mono dining table with Mono chairs and Efes dining table with Efes chairs. Cheerful, homely styling. Quick phone walkthrough. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 9:00-11:00 AM GMT+7 (IG peak) or 5:00-7:00 PM GMT+7 (FB engagement peak).",
       "shoot": "sreynich",
       "presenter": true,
       "devit": true,
@@ -871,7 +871,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Before-and-after style refresh: presenter swaps cushions and restyles three living room corners with the Lora motor-bed sofa, Trend recliner sofa and Luna sofa, adding light red and gold accents for the new year. Phone shoot. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "creativeBrief": "Before-and-after style refresh: presenter swaps cushions and restyles three living room corners with the Lora motor-bed sofa, Trend recliner sofa and Luna sofa, adding light red and gold accents for the new year. Phone shoot. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 9:00-11:00 AM GMT+7 (IG peak) or 5:00-7:00 PM GMT+7 (FB engagement peak).",
       "shoot": "sreynich",
       "presenter": true,
       "devit": false,
@@ -909,7 +909,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Clear multi-product showcase in the style of the Year-End multi-image promo. Slide 1: modern 3-seater and 2-seater sofas with the crystal chandelier in a styled room, pre-CNY refresh headline. Slides 2-4: each piece styled, last slide: message us to choose yours. Shoot/design flag: confirm showroom staging or clean compositing for Slide 1 so the sofas and chandelier look natural together. Catalog model codes stay in the internal shoot reference only. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "creativeBrief": "Clear multi-product showcase in the style of the Year-End multi-image promo. Slide 1: modern 3-seater and 2-seater sofas with the crystal chandelier in a styled room, pre-CNY refresh headline. Slides 2-4: each piece styled, last slide: message us to choose yours. Shoot/design flag: confirm showroom staging or clean compositing for Slide 1 so the sofas and chandelier look natural together. Catalog model codes stay in the internal shoot reference only. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 1:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -945,7 +945,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Comfort and lounging face-off across the Oscar corner sofa, Delhi motor-bed sofa, and Mustang Relax motor-bed corner. Presenter keeps score with playful gestures; viewers vote in comments. Phone shoot. Boost pacing: run this 23 Jan boost through the last week before 31 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "creativeBrief": "Comfort and lounging face-off across the Oscar corner sofa, Delhi motor-bed sofa, and Mustang Relax motor-bed corner. Presenter keeps score with playful gestures; viewers vote in comments. Phone shoot. Boost pacing: run this 23 Jan boost through the last week before 30 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 9:00-11:00 AM GMT+7 (IG peak) or 5:00-7:00 PM GMT+7 (FB engagement peak).",
       "shoot": "sreynich",
       "presenter": true,
       "devit": false,
@@ -953,7 +953,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "status": "Draft for review"
     },
     {
-      "date": "Tue, 26 Jan 2027",
+      "date": "Thu, 28 Jan 2027",
       "title": "Pre-CNY Bundle Ideas: Dining, Console and Sparkle",
       "pillar": "Festive / Bundle",
       "theme": "Countdown to CNY Hosting",
@@ -989,7 +989,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Four slides: Mono dining table and chairs ready for reunion dinner, Mono console and mirror at the entrance, crystal chandelier overhead, and a closing bundle slide. Framing note: use \"ឈុតជ្រើសរើស\" (curated bundle) copy — no prices and no low-stock wording. Catalog model codes stay in the internal shoot reference only. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "creativeBrief": "Four slides: Mono dining table and chairs ready for reunion dinner, Mono console and mirror at the entrance, crystal chandelier overhead, and a closing bundle slide. Framing note: use \"ឈុតជ្រើសរើស\" (curated bundle) copy — no prices and no low-stock wording. Catalog model codes stay in the internal shoot reference only. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 1:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -997,7 +997,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "status": "Draft for review"
     },
     {
-      "date": "Sun, 31 Jan 2027",
+      "date": "Sat, 30 Jan 2027",
       "title": "Countdown to Chinese New Year: Hosting-Ready Home Tour",
       "pillar": "Festive / Hosting",
       "theme": "Countdown to CNY Hosting",
@@ -1034,7 +1034,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
-      "creativeBrief": "Full home tour ahead of Chinese New Year (Sat, 6 Feb 2027): Lora motor-bed sofa for guests, Mono dining table for reunion dinner, statement chandelier overhead, upholstery bed for the afternoon rest. Sales team welcomes viewers in. Phone walkthrough. Catalog model codes stay in the internal shoot reference only. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "creativeBrief": "Full home tour ahead of Chinese New Year (Sat, 6 Feb 2027): Lora motor-bed sofa for guests, Mono dining table for reunion dinner, statement chandelier overhead, upholstery bed for the afternoon rest. Sales team welcomes viewers in. Phone walkthrough. Catalog model codes stay in the internal shoot reference only. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 9:00-11:00 AM GMT+7 (IG peak) or 5:00-7:00 PM GMT+7 (FB engagement peak).",
       "shoot": "sreynich",
       "presenter": true,
       "devit": true,

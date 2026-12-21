@@ -55,8 +55,8 @@ export function AuthGate({
       <main className="gate">
         <div className="gate-card">
           <p className="eyebrow">LPH-Marketing</p>
-          <h1>Opening the showroom</h1>
-          <p>Checking your sign-in…</p>
+          <h1>Marketing Command Center</h1>
+          <p>Just a moment...</p>
         </div>
       </main>
     );

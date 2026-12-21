@@ -1,5 +1,4 @@
 import { allowBriefRequest } from "../../../lib/brief-access";
-import { briefTokenMatches } from "../../../lib/briefs";
 import { fail, json, readJson } from "../../../lib/http";
 import { isBrand } from "../../../lib/model";
 import { loadPerformance, savePerformance } from "../../../lib/performance";
@@ -26,8 +25,7 @@ export async function POST(request: Request) {
     const body = await readJson(request);
     const showroom = body.showroom;
     if (!isBrand(showroom)) return json({ error: "Choose a showroom." }, 400);
-    const named = typeof body.actorName === "string" ? body.actorName.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) : "";
-    const actor = named || (briefTokenMatches(request) ? "Meta Business Suite" : "");
+    const actor = typeof body.actorName === "string" ? body.actorName.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) : "";
     if (!actor) return json({ error: "Add your name first." }, 400);
     const snapshot = await savePerformance(showroom, body.snapshot, actor);
     return json({ snapshot });

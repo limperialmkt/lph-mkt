@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { recordEvent } from "./collab";
 import { sql, transaction } from "./db";
 import { HttpError } from "./http";
@@ -16,17 +16,6 @@ import {
 
 function asText(value: unknown): string {
   return value == null ? "" : String(value);
-}
-
-export function briefTokenMatches(request: Request): boolean {
-  const header = request.headers.get("authorization") ?? "";
-  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
-  if (!match) return false;
-  const expected = process.env.MORNING_BRIEF_API_TOKEN?.trim() ?? "";
-  if (!expected) return false;
-  const left = createHash("sha256").update(match[1], "utf8").digest();
-  const right = createHash("sha256").update(expected, "utf8").digest();
-  return timingSafeEqual(left, right);
 }
 
 function readShowroom(value: unknown): BriefShowroom {

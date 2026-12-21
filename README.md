@@ -57,7 +57,7 @@ Create the Firebase project under `limperialhome.mkt2@gmail.com`.
    - `localhost`
    - `<user>.github.io`
    - any custom domain
-7. Create team accounts in Authentication, or let a teammate use **Need an account? Create one** on the sign-in screen. After the team is in, you can disable public sign-up in Firebase if you prefer to add users yourself.
+7. Create team accounts in Firebase Console → Authentication. The app sign-in screen is email and password only; teammates cannot create their own accounts.
 
 ## GitHub Pages handoff
 

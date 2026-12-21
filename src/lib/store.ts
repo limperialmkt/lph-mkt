@@ -12,6 +12,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb, firebaseConfigured } from "./firebase";
+import { isMetaSyncAdmin } from "./meta-admin";
 import { AppError } from "./errors";
 import { fallbackCalendar, buildJanuarySeed, listsFromTerms, SEEDED_TEAM, type SeedMonth } from "./seed-data";
 import {
@@ -110,6 +111,14 @@ function asText(value: unknown): string {
 function requireAuth(): void {
   if (!firebaseConfigured()) throw new AppError(503, "Firebase is not configured yet.");
   if (!getFirebaseAuth().currentUser) throw new AppError(401, "Locked");
+}
+
+function currentEmail(): string {
+  return getFirebaseAuth().currentUser?.email ?? "";
+}
+
+function canWritePerformance(): boolean {
+  return isMetaSyncAdmin(currentEmail());
 }
 
 function notify(): void {
@@ -295,7 +304,7 @@ export async function ensureSeed(): Promise<void> {
       if (!months.empty) {
         fallbackMode = false;
         const performance = await getDocs(collection(db(), "performance"));
-        if (performance.empty) {
+        if (performance.empty && canWritePerformance()) {
           const batch = writeBatch(db());
           batch.set(doc(db(), "performance", "lpl"), { snapshot: PERFORMANCE_SEED.lpl, updatedAt: nowIso() });
           batch.set(doc(db(), "performance", "lph"), { snapshot: PERFORMANCE_SEED.lph, updatedAt: nowIso() });
@@ -310,8 +319,10 @@ export async function ensureSeed(): Promise<void> {
         batch.set(doc(db(), "team", member.id), { name: member.name, sortOrder: index + 1 });
       }
       for (const month of seed.months) await writeSeedMonth(batch, month);
-      batch.set(doc(db(), "performance", "lpl"), { snapshot: PERFORMANCE_SEED.lpl, updatedAt: nowIso() });
-      batch.set(doc(db(), "performance", "lph"), { snapshot: PERFORMANCE_SEED.lph, updatedAt: nowIso() });
+      if (canWritePerformance()) {
+        batch.set(doc(db(), "performance", "lpl"), { snapshot: PERFORMANCE_SEED.lpl, updatedAt: nowIso() });
+        batch.set(doc(db(), "performance", "lph"), { snapshot: PERFORMANCE_SEED.lph, updatedAt: nowIso() });
+      }
       await batch.commit();
       fallbackMode = false;
     } catch (error) {
@@ -1223,12 +1234,15 @@ export async function loadPerformance(showroom: BrandId): Promise<PerfSnapshot> 
     if ("snapshot" in read) return read.snapshot;
   }
   const seed = PERFORMANCE_SEED[showroom];
-  await setDoc(doc(db(), "performance", showroom), { snapshot: seed, updatedAt: nowIso() });
+  if (canWritePerformance()) {
+    await setDoc(doc(db(), "performance", showroom), { snapshot: seed, updatedAt: nowIso() });
+  }
   return seed;
 }
 
 export async function savePerformance(showroom: BrandId, value: unknown, actor: string): Promise<PerfSnapshot> {
   assertWritable();
+  if (!canWritePerformance()) throw new AppError(403, "Meta performance snapshots can only be updated by the daily sync.");
   const read = readSnapshot(showroom, value);
   if ("error" in read) throw new AppError(400, read.error);
   await setDoc(doc(db(), "performance", showroom), { snapshot: read.snapshot, updatedAt: nowIso() });

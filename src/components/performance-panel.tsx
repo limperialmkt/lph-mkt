@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "../lib/client-api";
-import { readEditorName } from "../lib/editor";
-import { noteLocalChange } from "../lib/live";
 import { costNumber, safePostUrl, safeThumbnailUrl, shareNumber, type PerfAd, type PerfPost, type PerfSnapshot } from "../lib/performance-data";
 import type { BrandId } from "../lib/model";
 import { publicAsset } from "../lib/paths";
@@ -236,21 +234,6 @@ function AdTable({ ads }: { ads: PerfAd[] }) {
 
 export function PerformancePanel({ brand, initial }: { brand: BrandId; initial: PerfSnapshot }) {
   const [snapshot, setSnapshot] = useState(initial);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({
-    page: initial.page,
-    followers: initial.followers,
-    window: initial.window,
-    channel: initial.channel,
-    synced: initial.synced,
-    adNote: initial.adNote,
-    views: initial.kpis[0]?.value ?? "",
-    viewsDelta: initial.kpis[0]?.delta ?? "",
-    takeaways: initial.takeaways.join("\n"),
-    json: JSON.stringify(initial, null, 2),
-  });
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setSnapshot(initial);
@@ -270,79 +253,6 @@ export function PerformancePanel({ brand, initial }: { brand: BrandId; initial: 
     return () => window.removeEventListener("lph-remote", load);
   }, [brand]);
 
-  function openEditor() {
-    setDraft({
-      page: snapshot.page,
-      followers: snapshot.followers,
-      window: snapshot.window,
-      channel: snapshot.channel,
-      synced: snapshot.synced,
-      adNote: snapshot.adNote,
-      views: snapshot.kpis[0]?.value ?? "",
-      viewsDelta: snapshot.kpis[0]?.delta ?? "",
-      takeaways: snapshot.takeaways.join("\n"),
-      json: JSON.stringify(snapshot, null, 2),
-    });
-    setError("");
-    setEditing(true);
-  }
-
-  async function saveSnapshot(event: React.FormEvent) {
-    event.preventDefault();
-    const actorName = readEditorName();
-    if (!actorName) {
-      window.dispatchEvent(new Event("lph-edit-name"));
-      setError("Add your name first.");
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      let next: PerfSnapshot;
-      try {
-        next = JSON.parse(draft.json) as PerfSnapshot;
-      } catch {
-        next = {
-          ...snapshot,
-          page: draft.page,
-          followers: draft.followers,
-          window: draft.window,
-          channel: draft.channel,
-          synced: draft.synced,
-          adNote: draft.adNote,
-          kpis: snapshot.kpis.map((kpi, index) => (index === 0 ? { ...kpi, value: draft.views, delta: draft.viewsDelta } : kpi)),
-          takeaways: draft.takeaways.split("\n").map((line) => line.trim()).filter(Boolean),
-        };
-      }
-      next = {
-        ...next,
-        showroom: brand,
-        page: draft.page || next.page,
-        followers: draft.followers || next.followers,
-        window: draft.window || next.window,
-        channel: draft.channel || next.channel,
-        synced: draft.synced || next.synced,
-        adNote: draft.adNote,
-        takeaways: draft.takeaways.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 6),
-      };
-      if (next.kpis[0] && draft.views) next.kpis = next.kpis.map((kpi, index) => (index === 0 ? { ...kpi, value: draft.views, delta: draft.viewsDelta } : kpi));
-      const response = await apiFetch("/api/performance", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ showroom: brand, actorName, snapshot: next }),
-      });
-      const data = (await response.json().catch(() => ({}))) as { error?: string; snapshot?: PerfSnapshot };
-      if (!response.ok || !data.snapshot) throw new Error(data.error || "Could not save that snapshot.");
-      setSnapshot(data.snapshot);
-      setEditing(false);
-      noteLocalChange();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save that snapshot.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
   const working = snapshot.posts.filter((post) => post.tone === "top");
   const weak = snapshot.posts.filter((post) => post.tone === "weak");
   const costAds = snapshot.ads.filter((ad) => costNumber(ad.costPerResult) != null || ad.costPerResult === "—");
@@ -357,73 +267,8 @@ export function PerformancePanel({ brand, initial }: { brand: BrandId; initial: 
             {snapshot.page} · {snapshot.followers} followers · {snapshot.window} · {snapshot.channel}
           </p>
         </div>
-        <div className="head-actions">
-          <span className="verified">{snapshot.synced}</span>
-          <button type="button" className="btn" onClick={openEditor}>
-            Update snapshot
-          </button>
-        </div>
+        <span className="verified">{snapshot.synced}</span>
       </div>
-      {editing ? (
-        <form className="panel" onSubmit={(event) => void saveSnapshot(event)}>
-          <h3>Update {snapshot.page} performance</h3>
-          <div className="split">
-            <label>
-              Page
-              <input value={draft.page} onChange={(event) => setDraft({ ...draft, page: event.target.value })} required />
-            </label>
-            <label>
-              Followers
-              <input value={draft.followers} onChange={(event) => setDraft({ ...draft, followers: event.target.value })} />
-            </label>
-          </div>
-          <div className="split">
-            <label>
-              Window
-              <input value={draft.window} onChange={(event) => setDraft({ ...draft, window: event.target.value })} required />
-            </label>
-            <label>
-              Channel
-              <input value={draft.channel} onChange={(event) => setDraft({ ...draft, channel: event.target.value })} />
-            </label>
-          </div>
-          <label>
-            Sync label
-            <input value={draft.synced} onChange={(event) => setDraft({ ...draft, synced: event.target.value })} required />
-          </label>
-          <div className="split">
-            <label>
-              First KPI value
-              <input value={draft.views} onChange={(event) => setDraft({ ...draft, views: event.target.value })} />
-            </label>
-            <label>
-              First KPI change
-              <input value={draft.viewsDelta} onChange={(event) => setDraft({ ...draft, viewsDelta: event.target.value })} />
-            </label>
-          </div>
-          <label>
-            Ad note
-            <input value={draft.adNote} onChange={(event) => setDraft({ ...draft, adNote: event.target.value })} />
-          </label>
-          <label>
-            Takeaways, one per line
-            <textarea rows={4} value={draft.takeaways} onChange={(event) => setDraft({ ...draft, takeaways: event.target.value })} />
-          </label>
-          <label>
-            Full snapshot JSON
-            <textarea rows={10} value={draft.json} onChange={(event) => setDraft({ ...draft, json: event.target.value })} />
-          </label>
-          {error ? <p className="form-error">{error}</p> : null}
-          <div className="head-actions">
-            <button className="btn primary" type="submit" disabled={saving}>
-              {saving ? "Saving…" : "Save snapshot"}
-            </button>
-            <button className="btn" type="button" onClick={() => setEditing(false)}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : null}
       <div className="metric-grid">
         {snapshot.kpis.map((kpi) => (
           <article key={kpi.label} className="metric-card perf-kpi">

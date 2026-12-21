@@ -1,8 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function metaAdmin() {
+      return signedIn() && request.auth.token.email == 'limperialhome.mkt2@gmail.com';
+    }
+
+    match /performance/{showroom} {
+      allow read: if signedIn();
+      allow write: if metaAdmin();
+    }
+
+    match /{collection}/{document} {
+      allow read, write: if signedIn() && collection != 'performance';
     }
   }
 }

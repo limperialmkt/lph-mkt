@@ -45,7 +45,7 @@ Create the Firebase project under `limperialhome.mkt2@gmail.com`.
 2. Add a **Web** app and copy the config values into the environment variables above.
 3. Enable **Authentication → Sign-in method → Email/Password**.
 4. Create **Cloud Firestore** in production mode.
-5. Publish `firestore.rules` so every read and write requires `request.auth != null`. From this repo:
+5. Publish `firestore.rules`. Signed-in teammates can read and write showroom data. Meta performance snapshots stay readable to signed-in users, and only `limperialhome.mkt2@gmail.com` can write them. From this repo:
 
    ```bash
    npx firebase-tools login
@@ -67,7 +67,7 @@ Create the Firebase project under `limperialhome.mkt2@gmail.com`.
 4. Merge to `main`. `.github/workflows/deploy-pages.yml` builds the static site and deploys it.
 5. Open `https://<user>.github.io/<repo>/` and sign in.
 
-The marketing team can then update calendar posts, Morning Briefs, and daily Meta Performance snapshots from the signed-in app. No Grok Bot hosting is required.
+The marketing team can then update calendar posts and Morning Briefs from the signed-in app. Social & Ad Performance stays read-only for teammates. The daily Meta sync signs in as `limperialhome.mkt2@gmail.com` and saves snapshots from the unlinked `/sync/meta/` path. No Grok Bot hosting is required.
 
 ## What stays the same
 

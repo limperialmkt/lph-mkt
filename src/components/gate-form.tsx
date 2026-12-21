@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { readEditorName } from "../lib/editor";
+import { signInWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { writeEditorName } from "../lib/editor";
 import { getFirebaseAuth } from "../lib/firebase";
 import { goTo } from "../lib/paths";
 import { recordSignIn } from "../lib/store";
@@ -18,6 +18,7 @@ function authMessage(error: unknown): string {
 }
 
 export function GateForm({ nextPath }: { nextPath: string }) {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -31,8 +32,15 @@ export function GateForm({ nextPath }: { nextPath: string }) {
     try {
       const auth = getFirebaseAuth();
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const actor = readEditorName() || credential.user.email || email.trim();
-      await recordSignIn(actor).catch(() => undefined);
+      const saved = writeEditorName(name);
+      if (!saved) {
+        setError("Add your name.");
+        return;
+      }
+      if (credential.user.displayName !== saved) {
+        await updateProfile(credential.user, { displayName: saved }).catch(() => undefined);
+      }
+      await recordSignIn(saved).catch(() => undefined);
       goTo(nextPath);
     } catch (caught) {
       setError(authMessage(caught));
@@ -60,6 +68,8 @@ export function GateForm({ nextPath }: { nextPath: string }) {
         <p className="eyebrow">LPH-Marketing</p>
         <h1>Welcome back</h1>
         <p>Sign in with your company email to open the Marketing Command Center.</p>
+        <label htmlFor="name">Name</label>
+        <input id="name" name="name" autoComplete="name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} required />
         <label htmlFor="email">Email</label>
         <input id="email" name="email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
         <label htmlFor="password">Password</label>

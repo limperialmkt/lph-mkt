@@ -136,7 +136,7 @@ function dateFromCell(cell: CellRead | undefined): string | null {
 function statusFrom(raw: string, warnings: string[], rowLabel: string): Status {
   const cleaned = raw.trim();
   if (!cleaned) return "Planned";
-  const found = (["Planned", "Designing", "Ready for review", "Approved", "Posted"] as const).find(
+  const found = (["Draft for review", "Planned", "Designing", "Ready for review", "Approved", "Posted"] as const).find(
     (status) => status.toLowerCase() === cleaned.toLowerCase(),
   );
   if (found && isStatus(found)) return found;

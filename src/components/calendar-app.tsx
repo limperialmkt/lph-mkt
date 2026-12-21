@@ -9,6 +9,7 @@ import { readEditorName } from "../lib/editor";
 import { noteLocalChange } from "../lib/live";
 import {
   EMPTY_FILTERS,
+  STATUSES,
   defaultRoles,
   emptyInput,
   filtersActive,
@@ -673,7 +674,7 @@ export function CalendarApp({
                 </select>
                 <select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })} aria-label="Status">
                   <option value="">All statuses</option>
-                  {["Planned", "Designing", "Ready for review", "Approved", "Posted"].map((status) => (
+                  {STATUSES.map((status) => (
                     <option key={status} value={status}>
                       {status}
                     </option>

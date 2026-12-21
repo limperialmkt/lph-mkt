@@ -1,4 +1,4 @@
-export type JanuaryProduct = { name: string; imageUrl: string };
+export type JanuaryProduct = { name: string; imageUrl: string; catalogName?: string };
 
 export type JanuaryPost = {
   date: string;
@@ -15,6 +15,8 @@ export type JanuaryPost = {
   shoot: "mengheang" | "sreynich" | null;
   presenter: boolean;
   devit: boolean;
+  cover: "pisey" | "native" | "none";
+  status: "Draft for review";
 };
 
 const REEL = ["Facebook", "Instagram", "TikTok", "Telegram"];
@@ -92,559 +94,952 @@ export const JANUARY_ANALYSIS = {
       "Include lighting collections, since lighting delivered the lowest spend per conversation.",
     ],
     boostPlan:
-      "Boost only multi-product Reels and multi-image collections featuring 2-5 real LP Home products (sofa sets, beds, dining sets, K9 crystal chandeliers). Optimise for messaging conversations, targeting around $1.19-$1.64 per conversation; avoid generic style creatives ($3.02).",
+      "Boost only multi-product Reels and multi-image collections featuring 2-5 real LP Home products (sofas, beds, dining sets, crystal chandeliers). Optimise for messaging conversations, targeting around $1.19-$1.64 per conversation; avoid generic style creatives ($3.02).",
   },
 };
 
 export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
-  lpl: [
+  "lpl": [
     {
-      date: "Fri, 1 Jan 2027",
-      title: "New Year, New Light: A Grand Opening Reel",
-      pillar: "Festive",
-      theme: "New Year, New Light",
-      format: "Reel (20-25s, multi-product)",
-      products: [
-        { name: "Chandelier Gold Basket", imageUrl: "https://drive.google.com/file/d/1QIspKVZ8fqbURNeEcwSd5MEdJCnIebt_/view?usp=drive_link" },
-        { name: "Olivier 3 Seater", imageUrl: "https://drive.google.com/file/d/12d5wr0mOpKfyzgyZyW6uOwbhN4cEIuj0/view?usp=drivesdk" },
-        { name: "Olivier Coffee Table (Marble Top)", imageUrl: "https://drive.google.com/file/d/1D_nTSuvNKmkYlhnhxVMdR4zupZM87s5Y/view?usp=drivesdk" },
+      "date": "Fri, 1 Jan 2027",
+      "title": "New Year, New Light: A Grand Opening Reel",
+      "pillar": "Festive",
+      "theme": "New Year, New Light",
+      "format": "Reel (20-25s, multi-product)",
+      "products": [
+        {
+          "name": "Chandelier Gold Basket",
+          "imageUrl": "https://drive.google.com/file/d/1QIspKVZ8fqbURNeEcwSd5MEdJCnIebt_/view"
+        },
+        {
+          "name": "Olivier 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/12d5wr0mOpKfyzgyZyW6uOwbhN4cEIuj0/view"
+        },
+        {
+          "name": "Olivier Coffee Table (Marble Top)",
+          "imageUrl": "https://drive.google.com/file/d/1D_nTSuvNKmkYlhnhxVMdR4zupZM87s5Y/view"
+        }
       ],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: REEL,
-      toneNote: "Elegant New Year greeting. Celebrate the new year with light, no selling.",
-      creativeBrief:
-        "Open in darkness; the Gold Basket chandelier lights up slowly. Glide down to the Olivier gold-leaf sofa and marble-top coffee table styled for a New Year reception. End on a wide, glowing room with a discreet 'Happy New Year 2027' serif line in gold. Calm instrumental music, no voice-over needed. Shoot this back to back with the Olivier salon Reel on Sun, 3 Jan so the room is dressed once.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: false,
-    },
-    {
-      date: "Sun, 3 Jan 2027",
-      title: "The Olivier Salon: A Living Room for a Fresh Start",
-      pillar: "Room-Set Showcase",
-      theme: "New Year, New Light",
-      format: "Reel (20s, 3-piece room-set tour)",
-      products: [
-        { name: "Olivier 3 Seater", imageUrl: "https://drive.google.com/file/d/12d5wr0mOpKfyzgyZyW6uOwbhN4cEIuj0/view?usp=drivesdk" },
-        { name: "Olivier Armchair", imageUrl: "https://drive.google.com/file/d/1cvuWerPF0ZOi8w7rykGVbdBBIHbzDLXB/view?usp=drivesdk" },
-        { name: "Olivier Coffee Table (Marble Top)", imageUrl: "https://drive.google.com/file/d/1D_nTSuvNKmkYlhnhxVMdR4zupZM87s5Y/view?usp=drivesdk" },
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Refined, architectural, elevated. Slow camera, warm lighting, quiet confidence. No loud sale graphics.",
-      creativeBrief:
-        "Room-set tour of the full Olivier set. Start wide on the salon, then slow detail shots of the gold-leaf carving, the armchair profile and the marble top. Minimal gold text naming the set. Close on an invitation to message for a private viewing. Same showroom session as the Fri, 1 Jan opening Reel.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: true,
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Open in darkness; the Gold Basket chandelier lights up slowly. Glide down to the Olivier sofa and marble-top coffee table styled for a New Year reception. End on a wide, glowing room with a discreet \"Happy New Year 2027\" serif line in gold. Calm instrumental music. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": false,
+      "cover": "pisey",
+      "status": "Draft for review"
     },
     {
-      date: "Tue, 5 Jan 2027",
-      title: "Murano Crystal and Gold: Three Lights, One Mood",
-      pillar: "Lighting Collection",
-      theme: "Timeless Classics",
-      format: "Multi-product Reel (20s)",
-      products: [
-        { name: "Chandelier 20 Lights Murano Crystal/Gold", imageUrl: "https://drive.google.com/file/d/1NXQEM-66YGJE_2yMlta4TcsfSbg64H1y/view?usp=drive_link" },
-        { name: "Chandelier 6 Lights Murano Crystal/Gold", imageUrl: "https://drive.google.com/file/d/1uTM1bXQQYAF0sJmtif-D5r0K0sjupIDc/view?usp=drive_link" },
-        { name: "Wall Sconce 2 Lights Murano Crystal/Gold", imageUrl: "https://drive.google.com/file/d/1GqCUO-V6wrnEVzKLgzSeAAV_wEINy5hB/view?usp=drive_link" },
+      "date": "Sun, 3 Jan 2027",
+      "title": "The Olivier Salon: A Living Room for a Fresh Start",
+      "pillar": "Room-Set Showcase",
+      "theme": "New Year, New Light",
+      "format": "Reel (20s, 3-piece room-set tour)",
+      "products": [
+        {
+          "name": "Olivier 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/12d5wr0mOpKfyzgyZyW6uOwbhN4cEIuj0/view"
+        },
+        {
+          "name": "Olivier Armchair",
+          "imageUrl": "https://drive.google.com/file/d/1cvuWerPF0ZOi8w7rykGVbdBBIHbzDLXB/view"
+        },
+        {
+          "name": "Olivier Coffee Table (Marble Top)",
+          "imageUrl": "https://drive.google.com/file/d/1D_nTSuvNKmkYlhnhxVMdR4zupZM87s5Y/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Video views",
-      platforms: REEL,
-      toneNote: "Refined, architectural, elevated. Slow camera, warm lighting, quiet confidence. No loud sale graphics.",
-      creativeBrief:
-        "Lighting study in warm tones. Crystal close-ups catching the light, then the 20-light chandelier, the 6-light chandelier and the matching wall sconce revealed in turn. Soft reflections on the gold frame. Elegant instrumental music. If the crystal is still lit, film the Thu, 14 Jan chandelier Reel in the same setup.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: false,
-    },
-    {
-      date: "Thu, 7 Jan 2027",
-      title: "Victory over Genocide Day: A Day of Remembrance",
-      pillar: "Brand / Commemoration",
-      theme: "Remembrance",
-      format: "Poster (no product)",
-      products: [],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: STILL,
-      toneNote: "Respectful and dignified. No product, no promotion, no boost.",
-      creativeBrief:
-        "Quiet commemorative poster in muted tones with generous empty space. Short message of remembrance and peace. Limperial Luxury signature kept small and discreet.",
-      shoot: null,
-      presenter: false,
-      devit: false,
-    },
-    {
-      date: "Sat, 9 Jan 2027",
-      title: "An Entrance Composed in Gold Leaf",
-      pillar: "Styling Inspiration",
-      theme: "Timeless Classics",
-      format: "Carousel (4 slides, multi-product)",
-      products: [
-        { name: "Venere Console (Top Inlay)", imageUrl: "https://drive.google.com/file/d/1ysC7ByGbTaLoMn0SdGDEFsQZ7lwyq_Of/view?usp=drivesdk" },
-        { name: "Venus Mirror", imageUrl: "https://drive.google.com/file/d/1gE4k0bIEI2MU_-nV-VcpIH0RpzB5POLC/view?usp=drivesdk" },
-        { name: "Flos Console", imageUrl: "https://drive.google.com/file/d/14kumm37iVGDoaPta3PUeoZZJ9hDtHKvM/view?usp=drivesdk" },
-        { name: "Flos Mirror", imageUrl: "https://drive.google.com/file/d/1GdFY6imurIHzlvWgMv_t4w4LpGk91E-t/view?usp=drivesdk" },
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
       ],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: STILL,
-      toneNote: "Refined, architectural, elevated. Slow camera, warm lighting, quiet confidence. No loud sale graphics.",
-      creativeBrief:
-        "Entryway styling story. Slide 1: Venere console beneath the Venus mirror. Slide 2: Flos console with the Flos mirror. Slides 3-4: detail crops of inlay, gold leaf and mirror frames. Cream and gold palette, serif captions per slide. " +
-        LPL_BATCH,
-      shoot: "mengheang",
-      presenter: false,
-      devit: true,
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Room-set tour of the full Olivier set: gold-leaf carving, armchair profile, marble top. Minimal gold text naming the set. Close on an invitation to message for a private viewing. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": true,
+      "cover": "pisey",
+      "status": "Draft for review"
     },
     {
-      date: "Tue, 12 Jan 2027",
-      title: "The Princess Reception Room",
-      pillar: "Room-Set Showcase",
-      theme: "Timeless Classics",
-      format: "Reel (15-20s, 3-piece room-set tour)",
-      products: [
-        { name: "Princess 4 Seater", imageUrl: "https://drive.google.com/file/d/17sFq7sGS0ge9bpaFUp2K5N6pFgwu49Bi/view?usp=drivesdk" },
-        { name: "Princess Armchair", imageUrl: "https://drive.google.com/file/d/1sBXiZUxH4sx-J2G94VnGujrnFXJ8TXXX/view?usp=drive_link" },
-        { name: "Princess Coffee Table (Top Inlay)", imageUrl: "https://drive.google.com/file/d/1LvU4C-Y7M_u0AXs3N8xNsI6xBWlI5QR7/view?usp=drivesdk" },
+      "date": "Tue, 5 Jan 2027",
+      "title": "Murano Crystal and Gold: Three Lights, One Mood",
+      "pillar": "Lighting Collection",
+      "theme": "Timeless Classics",
+      "format": "Multi-product Reel (20s)",
+      "products": [
+        {
+          "name": "Chandelier 20 Lights Murano Crystal/Gold",
+          "imageUrl": "https://drive.google.com/file/d/1NXQEM-66YGJE_2yMlta4TcsfSbg64H1y/view"
+        },
+        {
+          "name": "Chandelier 6 Lights Murano Crystal/Gold",
+          "imageUrl": "https://drive.google.com/file/d/1b97oaARHh-JBsxz4CcNIBVo9u-g72eHj/view"
+        },
+        {
+          "name": "Wall Sconce 2 Lights Murano Crystal/Gold",
+          "imageUrl": "https://drive.google.com/file/d/1GqCUO-V6wrnEVzKLgzSeAAV_wEINy5hB/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Refined, architectural, elevated. Slow camera, warm lighting, quiet confidence. No loud sale graphics.",
-      creativeBrief:
-        "Slow cinematic pan across the brushed-gold Princess 4-seater, cutting to the armchair and the inlay coffee table. Warm light, gentle fabric and gold-leaf close-ups. Minimal gold text overlay. Placed on Tue, 12 Jan so the remembrance week stays at three posts.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: true,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Lighting study in warm tones: crystal close-ups, then the 20-light chandelier, the 6-light chandelier and the matching wall sconce revealed in turn. Elegant instrumental music. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Keep the lighting maker internal-only; only Asfour may be named publicly. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": false,
+      "cover": "pisey",
+      "status": "Draft for review"
     },
     {
-      date: "Thu, 14 Jan 2027",
-      title: "A Curated Chandelier Collection",
-      pillar: "Lighting Collection",
-      theme: "Timeless Classics",
-      format: "Multi-product Reel (20-25s)",
-      products: [
-        { name: "24K Brass and Crystal Chandelier", imageUrl: "https://drive.google.com/file/d/11PdJp8CHtd8aY0PHR8BHhxkJyqu6xGFF/view" },
-        { name: "Tiered Brass and Crystal Chandelier", imageUrl: "https://drive.google.com/file/d/1KrRXH6OmC8QMbR_mzS66by3APsFTxRBQ/view" },
-        { name: "Classic Brass and Crystal Chandelier", imageUrl: "https://drive.google.com/file/d/1BnbHU5g2i4TTisF9Eu_qqwIxVTkxPghn/view" },
-        { name: "Chandelier Gold Pend 911 (SD)", imageUrl: "https://drive.google.com/file/d/1EwUJ2UT0-EkxNiwGoI4QTRGMZ3Ow0tdJ/view" },
+      "date": "Thu, 7 Jan 2027",
+      "title": "Victory over Genocide Day: A Day of Remembrance",
+      "pillar": "Brand / Commemoration",
+      "theme": "Remembrance",
+      "format": "Poster (no product)",
+      "products": [],
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Elevated collection showcase. If an offer is featured, present it as a private collection event, never as a loud sale.",
-      creativeBrief:
-        "Four chandeliers, one flowing camera move. Each piece lit alone against a dark backdrop, then a split reveal of all four. Crystal and brass details in close-up. End card invites viewers to message for details on the collection. Batch with the Tue, 5 Jan Murano Reel if the fixtures are still lit.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: true,
+      "toneNote": "Respectful and dignified. No product, no promotion, no boost.",
+      "creativeBrief": "Quiet commemorative poster in muted tones with generous empty space. Short message of remembrance and peace. Logo-free and footer-free (no logo, signature, or phone footer; Sopheak adds logo if needed). No product, no promo, no boost. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "shoot": null,
+      "presenter": false,
+      "devit": false,
+      "cover": "none",
+      "status": "Draft for review"
     },
     {
-      date: "Sat, 16 Jan 2027",
-      title: "The Curve of the Lady T Salon",
-      pillar: "Styling Inspiration",
-      theme: "The Art of Detail",
-      format: "Carousel (4 slides, room-set)",
-      products: [
-        { name: "Lady T Half Moon Sofa", imageUrl: "https://drive.google.com/file/d/1Xy_QPjKkMsyWLlchHBMAMXOkb3iAqwY_/view?usp=drivesdk" },
-        { name: "Lady T Armchair", imageUrl: "https://drive.google.com/file/d/1STfEYOryHHYGYsIsnyoLEZUDQmxc5IwN/view?usp=drivesdk" },
-        { name: "Victoria Bench", imageUrl: "https://drive.google.com/file/d/1CxWrKP4zQbMlllYI0qdamFgs4XSo8mye/view?usp=drivesdk" },
+      "date": "Sat, 9 Jan 2027",
+      "title": "An Entrance Composed in Gold Leaf",
+      "pillar": "Styling Inspiration",
+      "theme": "Timeless Classics",
+      "format": "Carousel (4 slides, multi-product)",
+      "products": [
+        {
+          "name": "Rose Console (Top Inlay)",
+          "imageUrl": "https://drive.google.com/file/d/1ioIdKV4h-SdWBiWEOqhXtkkZbsy-NpzL/view"
+        },
+        {
+          "name": "Venus Mirror",
+          "imageUrl": "https://drive.google.com/file/d/1gE4k0bIEI2MU_-nV-VcpIH0RpzB5POLC/view"
+        },
+        {
+          "name": "Flos Console",
+          "imageUrl": "https://drive.google.com/file/d/14kumm37iVGDoaPta3PUeoZZJ9hDtHKvM/view"
+        },
+        {
+          "name": "Flos Mirror",
+          "imageUrl": "https://drive.google.com/file/d/1GdFY6imurIHzlvWgMv_t4w4LpGk91E-t/view"
+        }
       ],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: STILL,
-      toneNote: "Refined, architectural, elevated. Slow camera, warm lighting, quiet confidence. No loud sale graphics.",
-      creativeBrief:
-        "Curved silhouettes. Slide 1: full Lady T half moon sofa with armchairs and the Victoria bench. Slides 2-4: curves, fabric texture and bench detail. Soft daylight, cream background. Stills from the Limperial Luxury photo batch on Sat, 9 Jan, designed by Pisey so this set does not need its own Reel.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: false,
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Entryway styling story. Slide 1: Rose console beneath the Venus mirror. Slide 2: Flos console with the Flos mirror. Slides 3-4: detail crops of inlay, gold leaf and mirror frames. Use Limperial Luxury dark-and-gold (#C9A45C) framing even where showroom photos are in daylight. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": true,
+      "cover": "none",
+      "status": "Draft for review"
     },
     {
-      date: "Tue, 19 Jan 2027",
-      title: "Pre-CNY Dining, Set for Hosting",
-      pillar: "Festive / Hosting",
-      theme: "Pre-CNY Home Refresh",
-      format: "Reel (20s, dining room-set tour)",
-      products: [
-        { name: "Amouage Dining Table, Top Inlay with Mother of Pearl", imageUrl: "https://drive.google.com/file/d/1YN9qilhgJHNUHD-QhtgyGDiViXOQB_ly/view?usp=drivesdk" },
-        { name: "Sevres Chair", imageUrl: "https://drive.google.com/file/d/16-EuXQJpypRpRDDkGHI_xn1yQPGQR2Hg/view?usp=drivesdk" },
-        { name: "Wine Cart Barolo", imageUrl: "https://drive.google.com/file/d/1hxAFxtKeYJmmwj2lNFJ41A8NHf1Lx-t9/view?usp=drivesdk" },
+      "date": "Tue, 12 Jan 2027",
+      "title": "The Princess Reception Room",
+      "pillar": "Room-Set Showcase",
+      "theme": "The Art of Detail",
+      "format": "Reel (15-20s, 3-piece room-set tour)",
+      "products": [
+        {
+          "name": "Princess 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/1F7gbEJiffoqShP7vTfRKrl4-Tu7roSGy/view"
+        },
+        {
+          "name": "Princess Armchair",
+          "imageUrl": "https://drive.google.com/file/d/1sBXiZUxH4sx-J2G94VnGujrnFXJ8TXXX/view"
+        },
+        {
+          "name": "Princess Coffee Table (Solid Top)",
+          "imageUrl": "https://drive.google.com/file/d/1Q4KNNqcJ-gGUuQiUzoY2NQseiNDIAtZg/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Refined pre-CNY hosting. Prosperity expressed through craftsmanship, not discount language.",
-      creativeBrief:
-        "Dining room-set tour: the mother-of-pearl inlay of the Amouage dining table, Sevres chairs pulled in for guests, the Barolo wine cart arriving beside the table. Warm candlelit tone. End on the full table set for a family reunion. Keep the room dressed for the Sat, 23 Jan red-and-gold Reel.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: true,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Slow cinematic pan across the Princess 3-seater, cutting to the armchair and the solid-top coffee table. Warm light, gentle fabric and gold-leaf close-ups. Minimal gold text overlay. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": true,
+      "cover": "pisey",
+      "status": "Draft for review"
     },
     {
-      date: "Thu, 21 Jan 2027",
-      title: "Crystal Objects for a Prosperous Table",
-      pillar: "Festive / Gifting",
-      theme: "Pre-CNY Home Refresh",
-      format: "Multi-image collection (carousel, 4 slides)",
-      products: [
-        { name: "Swan with Ball, Gold", imageUrl: "https://drive.google.com/file/d/1i_gnBjaio3_NA1-ERw1X946SvkcMS0Ed/view" },
-        { name: "Pineapple Gold Crystal", imageUrl: "https://drive.google.com/file/d/1ZmVmIIrzhhHjwjGPf93y6rFRhfZDgrLq/view" },
-        { name: "Set of Three Oval Crystal Fruit Dishes", imageUrl: "https://drive.google.com/file/d/1880lsx3qIQc7ISaUMk9wqZmRFrHdZTHt/view" },
+      "date": "Thu, 14 Jan 2027",
+      "title": "A Curated Crystal Lighting Collection",
+      "pillar": "Lighting Collection",
+      "theme": "The Art of Detail",
+      "format": "Multi-product Reel (20-25s)",
+      "products": [
+        {
+          "name": "Gold Pendant Crystal Chandelier",
+          "catalogName": "Chandelier Gold Pend 911 (SD)",
+          "imageUrl": "https://drive.google.com/file/d/1EwUJ2UT0-EkxNiwGoI4QTRGMZ3Ow0tdJ/view"
+        },
+        {
+          "name": "Grand Crystal Chandelier",
+          "imageUrl": "https://drive.google.com/file/d/1jjiDx4R4PKVOHcq3dg1H7RRzGByv9w27/view"
+        },
+        {
+          "name": "Crystal Ceiling Fixture",
+          "catalogName": "Water 8 Ceiling Fixture",
+          "imageUrl": "https://drive.google.com/file/d/1Cwtov0tcBOlR7FV_x0Uj1iEGZ32O0PqA/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: STILL,
-      toneNote: "Elegant gifting and table styling for pre-CNY.",
-      creativeBrief:
-        "Slide 1: all three crystal pieces styled on a dining table with subtle red and gold accents. Slides 2-4: each piece alone with a short elegant line. Soft sparkle, dark or cream backdrop. Stills from the Limperial Luxury photo batch, so Pisey can design this without a separate Reel.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: false,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Three crystal lights, one flowing camera move: the gold pendant crystal chandelier, the grand crystal chandelier, and the crystal ceiling fixture, each lit alone against a dark backdrop, then a reveal of all three. Crystal details in close-up. Keep catalog model names in internal shoot notes only; only Asfour may be named publicly. End card invites viewers to message for details (Cinzel EN + Kantumruy Pro KH, logo off by default, phone-only footer: 016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": true,
+      "cover": "pisey",
+      "status": "Draft for review"
     },
     {
-      date: "Sat, 23 Jan 2027",
-      title: "Red, Gold and a Room Ready for Guests",
-      pillar: "Festive / Styling",
-      theme: "Pre-CNY Home Refresh",
-      format: "Reel (20s, room-set)",
-      products: [
-        { name: "Tabriz Red Carpet", imageUrl: "https://drive.google.com/file/d/1_Y4WI9vYOnzMGxaKw3kavr4WkeVe8NOG/view?usp=drivesdk" },
-        { name: "Imperius Red Cream Carpet", imageUrl: "https://drive.google.com/file/d/1MNwh8zXsFFeS-XfQCHAVZ-0CbYQYeO7i/view?usp=drivesdk" },
-        { name: "Roslinda 3 Seater", imageUrl: "https://drive.google.com/file/d/1DzdvcyabSOJWXuVkeaRvWPBzyNNu0Tfl/view?usp=drivesdk" },
-        { name: "Roslinda Coffee Table (Top Inlay)", imageUrl: "https://drive.google.com/file/d/17JTeu1iKgBtYCSGpLcDB_AwvB0DacKp0/view?usp=drivesdk" },
+      "date": "Sat, 16 Jan 2027",
+      "title": "The Curve of the Lady T Salon",
+      "pillar": "Styling Inspiration",
+      "theme": "The Art of Detail",
+      "format": "Carousel (4 slides, room-set)",
+      "products": [
+        {
+          "name": "Lady T Half Moon Sofa",
+          "imageUrl": "https://drive.google.com/file/d/1Xy_QPjKkMsyWLlchHBMAMXOkb3iAqwY_/view"
+        },
+        {
+          "name": "Lady T Armchair",
+          "imageUrl": "https://drive.google.com/file/d/1STfEYOryHHYGYsIsnyoLEZUDQmxc5IwN/view"
+        },
+        {
+          "name": "Victoria Bench",
+          "imageUrl": "https://drive.google.com/file/d/1CxWrKP4zQbMlllYI0qdamFgs4XSo8mye/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Video views",
-      platforms: REEL,
-      toneNote: "Tasteful pre-CNY red accents within a luxury palette.",
-      creativeBrief:
-        "Top-down and low-angle shots of the Tabriz red and Imperius red cream carpets, then reveal the Roslinda sofa and inlay coffee table placed on them. Slow, rich textures. Red used as an accent, never overwhelming. Same hosting session as the Tue, 19 Jan dining Reel.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: false,
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Curved silhouettes. Slide 1: full Lady T half moon sofa with armchairs and the Victoria bench. Slides 2-4: curves, fabric texture and bench detail. Even where showroom photos are in soft daylight, wrap in Limperial Luxury dark-and-gold (#C9A45C) framing. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": false,
+      "cover": "none",
+      "status": "Draft for review"
     },
     {
-      date: "Tue, 26 Jan 2027",
-      title: "The Roslinda Salon, Ready for Family Visits",
-      pillar: "Room-Set Showcase",
-      theme: "Prosperity and Hosting",
-      format: "Carousel (3 slides, room-set)",
-      products: [
-        { name: "Roslinda 3 Seater", imageUrl: "https://drive.google.com/file/d/1DzdvcyabSOJWXuVkeaRvWPBzyNNu0Tfl/view?usp=drivesdk" },
-        { name: "Roslinda 4 Seater", imageUrl: "https://drive.google.com/file/d/13hcC0HxLcvAg680lEHai6b7GdaC9sTKH/view?usp=drivesdk" },
-        { name: "Roslinda Coffee Table (Top Inlay)", imageUrl: "https://drive.google.com/file/d/17JTeu1iKgBtYCSGpLcDB_AwvB0DacKp0/view?usp=drivesdk" },
+      "date": "Tue, 19 Jan 2027",
+      "title": "Pre-CNY Dining, Set for Hosting",
+      "pillar": "Festive / Hosting",
+      "theme": "Pre-CNY Home Refresh",
+      "format": "Reel (20s, dining room-set tour)",
+      "products": [
+        {
+          "name": "Amouage Dining Table, Top Inlay with Mother of Pearl",
+          "imageUrl": "https://drive.google.com/file/d/1YN9qilhgJHNUHD-QhtgyGDiViXOQB_ly/view"
+        },
+        {
+          "name": "Sevres Chair",
+          "imageUrl": "https://drive.google.com/file/d/16-EuXQJpypRpRDDkGHI_xn1yQPGQR2Hg/view"
+        },
+        {
+          "name": "Flos Console",
+          "imageUrl": "https://drive.google.com/file/d/14kumm37iVGDoaPta3PUeoZZJ9hDtHKvM/view"
+        }
       ],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: STILL,
-      toneNote: "Refined, architectural, elevated. Slow camera, warm lighting, quiet confidence. No loud sale graphics.",
-      creativeBrief:
-        "Slide 1: Roslinda 3-seater, 4-seater and inlay coffee table arranged for hosting. Slides 2-3: brushed-gold details and the table top. Stills from the Limperial Luxury photo batch. Pisey designs the carousel so this salon does not add another Reel to Mengheang's month.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: true,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Dining room-set tour: the mother-of-pearl inlay of the Amouage dining table, Sevres chairs pulled in for guests, and the Flos console styled along the dining wall. Warm candlelit tone. End on the full table set for a family reunion. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": true,
+      "cover": "pisey",
+      "status": "Draft for review"
     },
     {
-      date: "Sun, 31 Jan 2027",
-      title: "Six Days to Chinese New Year: The Hosting Room",
-      pillar: "Festive / Hosting",
-      theme: "Prosperity and Hosting",
-      format: "Reel (25-30s, full room-set tour)",
-      products: [
-        { name: "Grand Crystal Chandelier", imageUrl: "https://drive.google.com/file/d/1jjiDx4R4PKVOHcq3dg1H7RRzGByv9w27/view?usp=drive_link" },
-        { name: "Amouage Dining Table, Top Inlay with Mother of Pearl", imageUrl: "https://drive.google.com/file/d/1YN9qilhgJHNUHD-QhtgyGDiViXOQB_ly/view?usp=drivesdk" },
-        { name: "Sevres Chair", imageUrl: "https://drive.google.com/file/d/16-EuXQJpypRpRDDkGHI_xn1yQPGQR2Hg/view?usp=drivesdk" },
-        { name: "Tabriz Red Carpet", imageUrl: "https://drive.google.com/file/d/1_Y4WI9vYOnzMGxaKw3kavr4WkeVe8NOG/view?usp=drivesdk" },
-        { name: "Elegante 3 Seater", imageUrl: "https://drive.google.com/file/d/1Qk_vMVr-_QjJ8zp6TQJQOSA_WtUvblfb/view?usp=drivesdk" },
+      "date": "Thu, 21 Jan 2027",
+      "title": "Crystal Lamps for Elegant Evenings",
+      "pillar": "Lighting Collection",
+      "theme": "Pre-CNY Home Refresh",
+      "format": "Multi-image collection (carousel, 4 slides)",
+      "products": [
+        {
+          "name": "Table Lamp Gold Ox. Ball & Oct.",
+          "imageUrl": "https://drive.google.com/file/d/1VkouGFFjk24N9qMVRSbm0l3Z0VGi3WCF/view"
+        },
+        {
+          "name": "Table Lamp Gold Ox. Ball & Oct. (smaller)",
+          "imageUrl": "https://drive.google.com/file/d/1VkouGFFjk24N9qMVRSbm0l3Z0VGi3WCF/view"
+        },
+        {
+          "name": "Crystal Stand Lamp",
+          "imageUrl": "https://drive.google.com/file/d/1ev0pQXdUXmh46ntBldIMQvn8eObSHq3Y/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Grand, composed pre-CNY finale. Prosperity and hospitality.",
-      creativeBrief:
-        "Full hosting room tour: grand crystal chandelier overhead, Amouage dining table with Sevres chairs, Tabriz red carpet, Elegante sofa in the adjoining lounge. One continuous, graceful camera path. End with a refined Chinese New Year greeting. Mengheang's last Limperial Luxury Reel of the month.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: true,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Slide 1: all three crystal table and stand lamps lit together on a dark backdrop with subtle gold accents only (no cream or red accents). Slides 2-4: each lamp alone against a dark backdrop with a short elegant line. Shoot flag: two Asfour table lamps share one catalog photo, so Mengheang and Pisey need fresh separate showroom stills plus a 3-lamp lit group shot. Only Asfour may be named publicly. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": false,
+      "cover": "none",
+      "status": "Draft for review"
     },
+    {
+      "date": "Sat, 23 Jan 2027",
+      "title": "The Roslinda Salon, in Warm Gold Light",
+      "pillar": "Room-Set Showcase",
+      "theme": "Pre-CNY Home Refresh",
+      "format": "Reel (20s, room-set)",
+      "products": [
+        {
+          "name": "Roslinda 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/1DzdvcyabSOJWXuVkeaRvWPBzyNNu0Tfl/view"
+        },
+        {
+          "name": "Roslinda Coffee Table (Top Inlay)",
+          "imageUrl": "https://drive.google.com/file/d/17JTeu1iKgBtYCSGpLcDB_AwvB0DacKp0/view"
+        },
+        {
+          "name": "Roslinda Armchair",
+          "imageUrl": "https://drive.google.com/file/d/1CrVDdDYNkiTjf9Bd_SkQDD9ADqdVs71y/view"
+        },
+        {
+          "name": "Grand Crystal Chandelier",
+          "imageUrl": "https://drive.google.com/file/d/1jjiDx4R4PKVOHcq3dg1H7RRzGByv9w27/view"
+        }
+      ],
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Slow reveal of the Roslinda 3-seater, armchair and inlay coffee table, then tilt up to the grand crystal chandelier glowing above. Rich textures, dark backdrop with refined gold (#C9A45C) accents. Only Asfour may be named publicly. Boost pacing: run this 23 Jan boost through the last week before 31 Jan so Roslinda is not double-boosted. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": false,
+      "cover": "pisey",
+      "status": "Draft for review"
+    },
+    {
+      "date": "Tue, 26 Jan 2027",
+      "title": "The Roslinda Salon, Ready for Family Visits",
+      "pillar": "Room-Set Showcase",
+      "theme": "Prosperity and Hosting",
+      "format": "Carousel (3 slides, room-set)",
+      "products": [
+        {
+          "name": "Roslinda 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/1DzdvcyabSOJWXuVkeaRvWPBzyNNu0Tfl/view"
+        },
+        {
+          "name": "Roslinda 4 Seater",
+          "imageUrl": "https://drive.google.com/file/d/13hcC0HxLcvAg680lEHai6b7GdaC9sTKH/view"
+        },
+        {
+          "name": "Roslinda Coffee Table (Top Inlay)",
+          "imageUrl": "https://drive.google.com/file/d/17JTeu1iKgBtYCSGpLcDB_AwvB0DacKp0/view"
+        }
+      ],
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Distinct angle from the 23 Jan chandelier-reveal Reel: focus on generous seating layout and close-up Italian craftsmanship for multi-generation family visits. Slide 1: Roslinda 3-seater, 4-seater and inlay coffee table arranged for effortless conversation. Slides 2-3: close-ups of brushed-gold joinery and inlay tabletop. Dark-and-gold (#C9A45C) framing, Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Organic only (no boost). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": true,
+      "cover": "none",
+      "status": "Draft for review"
+    },
+    {
+      "date": "Sun, 31 Jan 2027",
+      "title": "Six Days to Chinese New Year: The Hosting Room",
+      "pillar": "Festive / Hosting",
+      "theme": "Prosperity and Hosting",
+      "format": "Reel (25-30s, full room-set tour)",
+      "products": [
+        {
+          "name": "Grand Crystal Chandelier",
+          "imageUrl": "https://drive.google.com/file/d/1jjiDx4R4PKVOHcq3dg1H7RRzGByv9w27/view"
+        },
+        {
+          "name": "Amouage Dining Table, Top Inlay with Mother of Pearl",
+          "imageUrl": "https://drive.google.com/file/d/1YN9qilhgJHNUHD-QhtgyGDiViXOQB_ly/view"
+        },
+        {
+          "name": "Sevres Chair",
+          "imageUrl": "https://drive.google.com/file/d/16-EuXQJpypRpRDDkGHI_xn1yQPGQR2Hg/view"
+        },
+        {
+          "name": "Elegante 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/1GTCs7du-FfjVsnntjlRw8j5GlTeNDbP4/view"
+        }
+      ],
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Full hosting room tour: grand crystal chandelier overhead, Amouage dining table with Sevres chairs, Elegante sofa in the adjoining lounge. One continuous, graceful camera path. End with a refined Chinese New Year greeting. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Keep lighting makers internal-only; only Asfour may be named publicly. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": true,
+      "cover": "pisey",
+      "status": "Draft for review"
+    }
   ],
-  lph: [
+  "lph": [
     {
-      date: "Fri, 1 Jan 2027",
-      title: "Happy New Year 2027: New Year, New Sofa Energy",
-      pillar: "Festive",
-      theme: "New Year, New Sofa Energy",
-      format: "Reel (15-20s, multi-product)",
-      products: [
-        { name: "Zen Sofa Set", imageUrl: "https://drive.google.com/file/d/1tt-JoyxtAXraXgfSxZT5_xhfnGi_NOSd/view?usp=drivesdk" },
-        { name: "Neo Sofa Set", imageUrl: "https://drive.google.com/file/d/1T9_93oXokoK1LbdiztyV5djtBTJrjL-1/view?usp=drivesdk" },
-        { name: "Gala Sofa Set", imageUrl: "https://drive.google.com/file/d/1mQmSLxo37c0w413s8oxbJ44d5JaHKrkr/view?usp=drivesdk" },
+      "date": "Fri, 1 Jan 2027",
+      "title": "Happy New Year 2027: New Year, New Sofa Energy",
+      "pillar": "Festive",
+      "theme": "New Year, New Sofa Energy",
+      "format": "Reel (15-20s, multi-product)",
+      "products": [
+        {
+          "name": "Milano 3 Seater Sofa",
+          "imageUrl": "https://drive.google.com/file/d/1qVvcIbCrsYtfcAxNDX0XY8LF0LtQbl8h/view"
+        },
+        {
+          "name": "Lord 3 Seater Sofa",
+          "imageUrl": "https://drive.google.com/file/d/18-HC0XBykSPRq6BMBJU9wN0_sXAJZZ62/view"
+        },
+        {
+          "name": "Luna 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/1tuo5uKLJuohv040LJyA5B1EHBRh0dNOz/view"
+        }
       ],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: REEL,
-      toneNote: "Warm New Year greeting with a cheerful, playful beat.",
-      creativeBrief:
-        "Sales team presenter jumps onto the Zen sofa, then quick happy cuts to the Neo and Gala sets dressed with New Year cushions. Upbeat music, big smiles, friendly New Year wish to followers. Sreynich shoots this on her phone.",
-      shoot: "sreynich",
-      presenter: true,
-      devit: false,
-    },
-    {
-      date: "Sun, 3 Jan 2027",
-      title: "Which Corner Wins? Zen vs Neo vs Gala",
-      pillar: "Playful Comparison",
-      theme: "New Year, New Sofa Energy",
-      format: "Reel (20-25s, presenter comparison)",
-      products: [
-        { name: "Zen Sofa Set", imageUrl: "https://drive.google.com/file/d/1tt-JoyxtAXraXgfSxZT5_xhfnGi_NOSd/view?usp=drivesdk" },
-        { name: "Neo Sofa Set", imageUrl: "https://drive.google.com/file/d/1T9_93oXokoK1LbdiztyV5djtBTJrjL-1/view?usp=drivesdk" },
-        { name: "Gala Sofa Set", imageUrl: "https://drive.google.com/file/d/1mQmSLxo37c0w413s8oxbJ44d5JaHKrkr/view?usp=drivesdk" },
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Warm, friendly and a bit playful. Everyday Cambodian home moments, light humour, Sales team presenter energy.",
-      creativeBrief:
-        "Presenter walks between three sofa sets, giving each a fun one-line personality (cosy, modern, family-friendly). Split-screen finale with 'Which corner wins?' and a prompt to comment and message. Phone shoot, same sofas as Fri, 1 Jan so the sets stay in place.",
-      shoot: "sreynich",
-      presenter: true,
-      devit: false,
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Sales team presenter jumps onto the Milano sofa, then quick happy cuts to the Lord and Luna sofas dressed with New Year cushions. Upbeat music, friendly New Year wish to followers. Phone shoot. Script/caption note: clearly distinguish this Milano 3-seater from the Relax Milano featured on 5 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "shoot": "sreynich",
+      "presenter": true,
+      "devit": false,
+      "cover": "native",
+      "status": "Draft for review"
     },
     {
-      date: "Tue, 5 Jan 2027",
-      title: "Sit Test: Mozart Evo, Milano and Mustang",
-      pillar: "Hero Review",
-      theme: "Which Corner Wins?",
-      format: "Reel (25-30s, multi-product review)",
-      products: [
-        { name: "Mozart Evo Sofa Set", imageUrl: "https://drive.google.com/file/d/1vVNH2OMFiLHZcs6Ivgh2JYt1Qsfn2cvX/view?usp=drivesdk" },
-        { name: "Milano Sofa Set", imageUrl: "https://drive.google.com/file/d/1xx09nTj33URaINxp6pYgA5rgqg8uNf1U/view?usp=drivesdk" },
-        { name: "Mustang Sofa Set", imageUrl: "https://drive.google.com/file/d/1XFu61fGBR1rrHmXk6ZYyNWnCjX5nJ2d9/view?usp=drivesdk" },
+      "date": "Sun, 3 Jan 2027",
+      "title": "Which Sofa Wins? Milano vs Lord vs Luna",
+      "pillar": "Playful Comparison",
+      "theme": "New Year, New Sofa Energy",
+      "format": "Reel (20-25s, presenter comparison)",
+      "products": [
+        {
+          "name": "Milano 3 Seater Sofa",
+          "imageUrl": "https://drive.google.com/file/d/1qVvcIbCrsYtfcAxNDX0XY8LF0LtQbl8h/view"
+        },
+        {
+          "name": "Lord 3 Seater Sofa",
+          "imageUrl": "https://drive.google.com/file/d/18-HC0XBykSPRq6BMBJU9wN0_sXAJZZ62/view"
+        },
+        {
+          "name": "Luna 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/1tuo5uKLJuohv040LJyA5B1EHBRh0dNOz/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Warm, friendly and a bit playful. Everyday Cambodian home moments, light humour, Sales team presenter energy.",
-      creativeBrief:
-        "Review format that worked for the Nov 26 Bed Review, now across three sofa sets. Presenter sits, presses cushions, shows fabric and stitching on each set, with playful reactions. End with 'Which one would you take home?' Phone shoot.",
-      shoot: "sreynich",
-      presenter: true,
-      devit: true,
-    },
-    {
-      date: "Thu, 7 Jan 2027",
-      title: "Victory over Genocide Day: A Day of Remembrance",
-      pillar: "Brand / Commemoration",
-      theme: "Remembrance",
-      format: "Poster (no product)",
-      products: [],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: STILL,
-      toneNote: "Respectful and dignified. No product, no promotion, no boost, no playful tone.",
-      creativeBrief:
-        "Quiet commemorative poster in calm, muted tones with a short message of remembrance and peace. LP Home signature kept small and discreet.",
-      shoot: null,
-      presenter: false,
-      devit: false,
-    },
-    {
-      date: "Fri, 8 Jan 2027",
-      title: "Bed Review, Upgraded: Mustang Relax Corner Motor Bed and Maximo TV Armchair",
-      pillar: "Hero Review",
-      theme: "Real Reviews, Real Comfort",
-      format: "Reel (25-30s, review)",
-      products: [
-        { name: "Mustang Relax Corner Motor Bed", imageUrl: "https://drive.google.com/file/d/1OprsoAlzoU0cZBHNl7t1VxaTixGtuF90/view?usp=drivesdk" },
-        { name: "Maximo TV Armchair", imageUrl: "https://drive.google.com/file/d/1b6ZxqD2ooIdnFNLh1hjM6Peps539XQaW/view?usp=drivesdk" },
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Warm, friendly and a bit playful. Everyday Cambodian home moments, light humour, Sales team presenter energy.",
-      creativeBrief:
-        "Follow-up to the Nov 26 Bed Review winner. Presenter shows the Mustang Relax corner motor bed reclining, then flops into the Maximo TV armchair for a funny movie-night moment. Comfort-first, light humour. Phone shoot.",
-      shoot: "sreynich",
-      presenter: true,
-      devit: false,
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Presenter walks between three sofas, giving each a fun one-line personality (classic, cosy, modern). Split-screen finale with \"Which sofa wins?\" and a prompt to comment and message. Phone shoot, same sofas as Fri, 1 Jan. Script/caption note: clearly distinguish this Milano 3-seater from the Relax Milano featured on 5 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "shoot": "sreynich",
+      "presenter": true,
+      "devit": false,
+      "cover": "native",
+      "status": "Draft for review"
     },
     {
-      date: "Tue, 12 Jan 2027",
-      title: "Sparkle Check: K9 Crystal Chandeliers",
-      pillar: "Lighting Collection",
-      theme: "Real Reviews, Real Comfort",
-      format: "Multi-product Reel (20s)",
-      products: [
-        { name: "K9 Crystal Chandelier", imageUrl: "" },
-        { name: "K9 Crystal Chandelier", imageUrl: "" },
-        { name: "K9 Crystal Chandelier", imageUrl: "" },
+      "date": "Tue, 5 Jan 2027",
+      "title": "Sit Test: Milano, Mustang and Oscar",
+      "pillar": "Hero Review",
+      "theme": "Which Sofa Wins?",
+      "format": "Reel (25-30s, multi-product review)",
+      "products": [
+        {
+          "name": "Milano Triple Sofa with Relax Mechanism",
+          "imageUrl": "https://drive.google.com/file/d/1ZAFRXKvyOZl__c4FuiRFM0ldvOZ33DvW/view"
+        },
+        {
+          "name": "Mustang Triple Sofa with Motor Bed Mechanism",
+          "imageUrl": "https://drive.google.com/file/d/1ZTdQPjDZzoBKWkWNRIL0VU82g0Y0BkQV/view"
+        },
+        {
+          "name": "Oscar Sofa with Double TV Recliner",
+          "imageUrl": "https://drive.google.com/file/d/1fmQzckdeWxfSfWavwCzymBCbBH66hXtt/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Warm and bright, with a little sparkle and playful light-switch moment.",
-      creativeBrief:
-        "Presenter flicks the switch and three K9 crystal chandeliers light up one after another. Close-ups of crystal sparkle, then a wide shot of a family living room. This is Mengheang's only LP Home video in January; Sreynich covers the other LP Home Reels on her phone. Photos from the shoot can be added here.",
-      shoot: "mengheang",
-      presenter: true,
-      devit: true,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Review format that worked for the Nov 26 Bed Review, now across three sofas. Presenter sits, tests the relax and motor-bed mechanisms, shows fabric and stitching, with playful reactions. End with \"Which one would you take home?\" Phone shoot. Script/caption note: clearly distinguish this Relax Milano triple sofa from the Milano 3-seater featured on 1 and 3 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "shoot": "sreynich",
+      "presenter": true,
+      "devit": true,
+      "cover": "native",
+      "status": "Draft for review"
     },
     {
-      date: "Thu, 14 Jan 2027",
-      title: "Three Corners for a Lazy Afternoon",
-      pillar: "Lifestyle",
-      theme: "Real Reviews, Real Comfort",
-      format: "Multi-image carousel (3 slides)",
-      products: [
-        { name: "Oscar Corner Sofa Set", imageUrl: "https://drive.google.com/file/d/1X9xnHVu3lGQKVRhr_NDPHBXGC04HcwEJ/view?usp=drivesdk" },
-        { name: "Delhi Corner Full Set", imageUrl: "https://drive.google.com/file/d/1qWF6c7rwktlmswwAA9DE1NbbJPTaLCG9/view?usp=drivesdk" },
-        { name: "Maximo TV Armchair", imageUrl: "https://drive.google.com/file/d/1b6ZxqD2ooIdnFNLh1hjM6Peps539XQaW/view?usp=drivesdk" },
+      "date": "Thu, 7 Jan 2027",
+      "title": "Victory over Genocide Day: A Day of Remembrance",
+      "pillar": "Brand / Commemoration",
+      "theme": "Remembrance",
+      "format": "Poster (no product)",
+      "products": [],
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
       ],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: STILL,
-      toneNote: "Warm, friendly and a bit playful. Everyday Cambodian home moments, light humour, Sales team presenter energy.",
-      creativeBrief:
-        "Three slides, one corner each: Oscar for the family pile-on, Delhi for big lounging, Maximo for the person who claims the best seat. Bright, homely styling. " +
-        LPH_BATCH,
-      shoot: "mengheang",
-      presenter: false,
-      devit: false,
+      "toneNote": "Respectful and dignified. No product, no promotion, no boost.",
+      "creativeBrief": "Quiet commemorative poster in calm, muted tones with a short message of remembrance and peace. LP Home signature kept small and discreet. No product, no promo, no boost. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "shoot": null,
+      "presenter": false,
+      "devit": false,
+      "cover": "none",
+      "status": "Draft for review"
     },
     {
-      date: "Sat, 16 Jan 2027",
-      title: "Family Dinner Table Tour: Mono and Otto",
-      pillar: "Room-Set Showcase",
-      theme: "Real Reviews, Real Comfort",
-      format: "Multi-product Reel (20s)",
-      products: [
-        { name: "Mono Dining Set", imageUrl: "https://drive.google.com/file/d/1Ga7nhfo4z_vkupf8aV18d4JiJMIJgxSt/view?usp=drivesdk" },
-        { name: "Otto Dining Room Set", imageUrl: "https://drive.google.com/file/d/1xClvy0CJhTEyB_t5Am8AACf36WMqt2vC/view?usp=drivesdk" },
-        { name: "Mono Console and Mirror", imageUrl: "https://drive.google.com/file/d/1C11bSXfkuhOBXyo_C22Lo2YKBu1ZZdS6/view?usp=drivesdk" },
+      "date": "Fri, 8 Jan 2027",
+      "title": "Bed Review, Upgraded: Mustang Relax Corner Motor Bed and Maximo TV Armchair",
+      "pillar": "Hero Review",
+      "theme": "Real Reviews, Real Comfort",
+      "format": "Reel (25-30s, review)",
+      "products": [
+        {
+          "name": "Mustang Relax Corner Motor Bed",
+          "imageUrl": "https://drive.google.com/file/d/17AKG21JiHkhb_355f_ZNVl_l2_ohtalV/view"
+        },
+        {
+          "name": "Maximo Electricity TV Armchair",
+          "imageUrl": "https://drive.google.com/file/d/14Ajs-SEbqkQhP_70fh4ElnbVMDhW0g0w/view"
+        }
       ],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: REEL,
-      toneNote: "Warm, friendly and a bit playful. Everyday Cambodian home moments, light humour, Sales team presenter energy.",
-      creativeBrief:
-        "Presenter sets two dining rooms for a family meal: Mono dining set and Otto dining room set, with the Mono console and mirror in the entry. Cheerful, homely styling. Quick phone walkthrough.",
-      shoot: "sreynich",
-      presenter: true,
-      devit: true,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Follow-up to the Nov 26 Bed Review winner. Presenter shows the Mustang Relax corner motor bed reclining, then flops into the Maximo TV armchair for a funny movie-night moment. Comfort-first, light humour. Phone shoot. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "shoot": "sreynich",
+      "presenter": true,
+      "devit": false,
+      "cover": "native",
+      "status": "Draft for review"
     },
     {
-      date: "Tue, 19 Jan 2027",
-      title: "Pre-CNY Living Room Refresh: Three Sofa Sets, One Happy Home",
-      pillar: "Festive / Refresh",
-      theme: "Pre-CNY Home Refresh",
-      format: "Multi-product Reel (25s)",
-      products: [
-        { name: "Mono Plus Sofa Set", imageUrl: "https://drive.google.com/file/d/10kAapd-tafAQ4Y5QSQwtQad-lbHcLAGQ/view?usp=drivesdk" },
-        { name: "Gala Sofa Set", imageUrl: "https://drive.google.com/file/d/1mQmSLxo37c0w413s8oxbJ44d5JaHKrkr/view?usp=drivesdk" },
-        { name: "Neo Sofa Set", imageUrl: "https://drive.google.com/file/d/1T9_93oXokoK1LbdiztyV5djtBTJrjL-1/view?usp=drivesdk" },
+      "date": "Tue, 12 Jan 2027",
+      "title": "Sparkle Check: Three Crystal Chandeliers",
+      "pillar": "Lighting Collection",
+      "theme": "Real Reviews, Real Comfort",
+      "format": "Multi-product Reel (20s)",
+      "products": [
+        {
+          "name": "Crystal Chandelier",
+          "catalogName": "FL22302 Chandelier",
+          "imageUrl": "https://drive.google.com/file/d/1d2ydFp_UzVynY3cqVp0HOXXEj4D85Utp/view"
+        },
+        {
+          "name": "Crystal Chandelier",
+          "catalogName": "ZH99228 Chandelier",
+          "imageUrl": "https://drive.google.com/file/d/1kmanCx5-6MAjMiFEz2kPVs7U_R0qb5Ar/view"
+        },
+        {
+          "name": "Crystal Chandelier",
+          "catalogName": "FL77688 Chandelier",
+          "imageUrl": "https://drive.google.com/file/d/1590Ce8vJAeDDpgWblRGXEH38a18VYK8e/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Warm pre-CNY refresh, playful and family-friendly.",
-      creativeBrief:
-        "Before-and-after style refresh: presenter swaps cushions and restyles three living room corners with Mono Plus, Gala and Neo sofa sets, adding light red and gold accents for the new year. Phone shoot.",
-      shoot: "sreynich",
-      presenter: true,
-      devit: false,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Warm and bright, with a little sparkle.",
+      "creativeBrief": "Presenter flicks the switch and three crystal chandeliers light up one after another. Close-ups of crystal sparkle, then a wide shot of a family living room. Mengheang's only LP Home video in January. Use the catalog photos or new shots from this session. Catalog model codes stay in the internal shoot reference only. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey).",
+      "shoot": "mengheang",
+      "presenter": true,
+      "devit": false,
+      "cover": "pisey",
+      "status": "Draft for review"
     },
     {
-      date: "Thu, 21 Jan 2027",
-      title: "Modern Makeover: Three Contemporary Sofa Sets",
-      pillar: "Festive / Refresh",
-      theme: "Pre-CNY Home Refresh",
-      format: "Multi-image collection (carousel, 4 slides)",
-      products: [
-        { name: "Modern Sofa Set", imageUrl: "https://drive.google.com/file/d/1TfoU610ZJpI6Y3Nyyt729lirUeQLl4Gz/view?usp=drivesdk" },
-        { name: "Modern Sofa Set", imageUrl: "https://drive.google.com/file/d/1rdX66Qdzjd4J1yRb73KNEdox_26W-b3c/view?usp=drivesdk" },
-        { name: "Premium Fabric Sofa Set", imageUrl: "https://drive.google.com/file/d/1zQwQHddDoPBryxk6b5A9OD2kbBItDR6b/view?usp=drivesdk" },
+      "date": "Thu, 14 Jan 2027",
+      "title": "Three Ways to Lounge: Lazy Afternoon Picks",
+      "pillar": "Lifestyle",
+      "theme": "Real Reviews, Real Comfort",
+      "format": "Multi-image carousel (3 slides)",
+      "products": [
+        {
+          "name": "Oscar Standard Corner",
+          "imageUrl": "https://drive.google.com/file/d/1HGoHSedgjuKMq4Bhr_hCa-j8i7tM00BZ/view"
+        },
+        {
+          "name": "Delhi Sofa with Motor Bed",
+          "imageUrl": "https://drive.google.com/file/d/1MzEUh-am6iSTRPAtZ5CuRXxDOCQvUsEY/view"
+        },
+        {
+          "name": "Maximo Electricity TV Armchair",
+          "imageUrl": "https://drive.google.com/file/d/14Ajs-SEbqkQhP_70fh4ElnbVMDhW0g0w/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: STILL,
-      toneNote: "Warm, friendly and a bit playful. Everyday Cambodian home moments, light humour, Sales team presenter energy.",
-      creativeBrief:
-        "Clear multi-set showcase in the style of the Year-End multi-image promo. Slide 1: all three modern sets together with a pre-CNY refresh headline. Slides 2-4: one set per slide in a styled room. Last slide: message us to choose yours. Stills from the LP Home photo batch.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: false,
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Three slides, one each for lounging and comfort: Oscar corner sofa for the family pile-on, Delhi motor-bed sofa for stretched-out relaxing, and Maximo TV armchair for the person who claims the best seat. Bright, homely styling. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": false,
+      "cover": "none",
+      "status": "Draft for review"
     },
     {
-      date: "Sat, 23 Jan 2027",
-      title: "Which Corner Wins? Round 2: Oscar vs Delhi vs Mustang Relax",
-      pillar: "Playful Comparison",
-      theme: "Pre-CNY Home Refresh",
-      format: "Reel (20-25s, presenter comparison)",
-      products: [
-        { name: "Oscar Corner Sofa Set", imageUrl: "https://drive.google.com/file/d/1X9xnHVu3lGQKVRhr_NDPHBXGC04HcwEJ/view?usp=drivesdk" },
-        { name: "Delhi Corner Full Set", imageUrl: "https://drive.google.com/file/d/1qWF6c7rwktlmswwAA9DE1NbbJPTaLCG9/view?usp=drivesdk" },
-        { name: "Mustang Relax Corner Motor Bed", imageUrl: "https://drive.google.com/file/d/1OprsoAlzoU0cZBHNl7t1VxaTixGtuF90/view?usp=drivesdk" },
+      "date": "Sat, 16 Jan 2027",
+      "title": "Family Dinner Table Tour: Mono and Efes",
+      "pillar": "Room-Set Showcase",
+      "theme": "Real Reviews, Real Comfort",
+      "format": "Multi-product Reel (20s)",
+      "products": [
+        {
+          "name": "Mono Dining Table",
+          "imageUrl": "https://drive.google.com/file/d/1GfjxGxL_KNitLy5FoCnzoq16l1AW9KZw/view"
+        },
+        {
+          "name": "Mono Chair",
+          "imageUrl": "https://drive.google.com/file/d/1XTeYUmeFA41tdqeQFmH7hICMNMThmfTu/view"
+        },
+        {
+          "name": "Efes Dining Table",
+          "imageUrl": "https://drive.google.com/file/d/1zkd-BEPjdUtupF9gI34wyUqL7djoh0Qd/view"
+        },
+        {
+          "name": "Efes Chair",
+          "imageUrl": "https://drive.google.com/file/d/1uyGd6zAM_6EHqXXPCNOmAffleSQXGYP2/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Video views",
-      platforms: REEL,
-      toneNote: "Warm, friendly and a bit playful. Everyday Cambodian home moments, light humour, Sales team presenter energy.",
-      creativeBrief:
-        "Second round of the corner face-off, this time corner sets and the relax corner motor bed. Presenter keeps score with playful gestures; viewers vote in comments. Phone shoot. The corners can stay from the Thu, 14 Jan stills.",
-      shoot: "sreynich",
-      presenter: true,
-      devit: false,
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Presenter sets two dining rooms for a family meal: Mono dining table with Mono chairs and Efes dining table with Efes chairs. Cheerful, homely styling. Quick phone walkthrough. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "shoot": "sreynich",
+      "presenter": true,
+      "devit": true,
+      "cover": "native",
+      "status": "Draft for review"
     },
     {
-      date: "Tue, 26 Jan 2027",
-      title: "Pre-CNY Bundle Ideas: Sofa, Dining and Sparkle",
-      pillar: "Festive / Bundle",
-      theme: "Countdown to CNY Hosting",
-      format: "Multi-image collection (carousel, 4 slides)",
-      products: [
-        { name: "Mozart Evo Sofa Set", imageUrl: "https://drive.google.com/file/d/1vVNH2OMFiLHZcs6Ivgh2JYt1Qsfn2cvX/view?usp=drivesdk" },
-        { name: "Mono Dining Set", imageUrl: "https://drive.google.com/file/d/1Ga7nhfo4z_vkupf8aV18d4JiJMIJgxSt/view?usp=drivesdk" },
-        { name: "K9 Crystal Chandelier", imageUrl: "" },
-        { name: "Mono Console and Mirror", imageUrl: "https://drive.google.com/file/d/1C11bSXfkuhOBXyo_C22Lo2YKBu1ZZdS6/view?usp=drivesdk" },
+      "date": "Tue, 19 Jan 2027",
+      "title": "Pre-CNY Living Room Refresh: Three Sofas, One Happy Home",
+      "pillar": "Festive / Refresh",
+      "theme": "Pre-CNY Home Refresh",
+      "format": "Multi-product Reel (25s)",
+      "products": [
+        {
+          "name": "Lora Sofa with Motor Bed",
+          "imageUrl": "https://drive.google.com/file/d/1cLPnbYO9FQbxfpoxK3VKl8brONFMMVQ1/view"
+        },
+        {
+          "name": "Trend Sofa with Double TV Recliner",
+          "imageUrl": "https://drive.google.com/file/d/1Dwy3FDoOpJSMbsYfrWl-R6xX1Nmk_vBl/view"
+        },
+        {
+          "name": "Luna 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/1tuo5uKLJuohv040LJyA5B1EHBRh0dNOz/view"
+        }
       ],
-      boost: false,
-      boostObjective: "None (organic)",
-      platforms: STILL,
-      toneNote: "Warm, generous pre-CNY hosting mood.",
-      creativeBrief:
-        "Four slides: Mozart Evo sofa set, Mono dining set ready for reunion dinner, K9 crystal chandelier, Mono console and mirror at the entrance. Pisey designs the carousel from the LP Home photo batch so this bundle does not need its own Reel. Add the chandelier photo from Tue, 12 Jan.",
-      shoot: "mengheang",
-      presenter: false,
-      devit: true,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Before-and-after style refresh: presenter swaps cushions and restyles three living room corners with the Lora motor-bed sofa, Trend recliner sofa and Luna sofa, adding light red and gold accents for the new year. Phone shoot. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "shoot": "sreynich",
+      "presenter": true,
+      "devit": false,
+      "cover": "native",
+      "status": "Draft for review"
     },
     {
-      date: "Sun, 31 Jan 2027",
-      title: "Countdown to Chinese New Year: Hosting-Ready Home Tour",
-      pillar: "Festive / Hosting",
-      theme: "Countdown to CNY Hosting",
-      format: "Multi-product Reel (25-30s, home tour)",
-      products: [
-        { name: "Gala Sofa Set", imageUrl: "https://drive.google.com/file/d/1mQmSLxo37c0w413s8oxbJ44d5JaHKrkr/view?usp=drivesdk" },
-        { name: "Otto Dining Room Set", imageUrl: "https://drive.google.com/file/d/1xClvy0CJhTEyB_t5Am8AACf36WMqt2vC/view?usp=drivesdk" },
-        { name: "K9 Crystal Chandelier", imageUrl: "" },
-        { name: "Mustang Relax Corner Motor Bed", imageUrl: "https://drive.google.com/file/d/1OprsoAlzoU0cZBHNl7t1VxaTixGtuF90/view?usp=drivesdk" },
+      "date": "Thu, 21 Jan 2027",
+      "title": "Modern Makeover: Sofas and Chandelier",
+      "pillar": "Festive / Refresh",
+      "theme": "Pre-CNY Home Refresh",
+      "format": "Multi-image collection (carousel, 4 slides)",
+      "products": [
+        {
+          "name": "3 Seater Premium Sofa",
+          "catalogName": "NCP620 3 Seater Premium Sofa",
+          "imageUrl": "https://drive.google.com/file/d/1QgQ3h6c_moKtkANEbXprA0TwqGdiNTiM/view"
+        },
+        {
+          "name": "2 Seater Premium Sofa",
+          "catalogName": "NCP620 2 Seater Premium Sofa",
+          "imageUrl": "https://drive.google.com/file/d/1X16EWrNfkTS7a9mGCOm7qVLrs6pIvBvw/view"
+        },
+        {
+          "name": "Crystal Chandelier",
+          "catalogName": "TD-2131 Chandelier",
+          "imageUrl": "https://drive.google.com/file/d/11PdJp8CHtd8aY0PHR8BHhxkJyqu6xGFF/view"
+        }
       ],
-      boost: true,
-      boostObjective: "Messaging conversations",
-      platforms: REEL,
-      toneNote: "Warm, joyful pre-CNY finale.",
-      creativeBrief:
-        "Full home tour ahead of Chinese New Year (Sat, 6 Feb 2027): Gala sofa set for guests, Otto dining set for reunion dinner, K9 crystal chandelier overhead, Mustang Relax corner motor bed for the afternoon rest. Sales team welcomes viewers in. Sreynich shoots the walkthrough on her phone.",
-      shoot: "sreynich",
-      presenter: true,
-      devit: true,
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Clear multi-product showcase in the style of the Year-End multi-image promo. Slide 1: modern 3-seater and 2-seater sofas with the crystal chandelier in a styled room, pre-CNY refresh headline. Slides 2-4: each piece styled, last slide: message us to choose yours. Shoot/design flag: confirm showroom staging or clean compositing for Slide 1 so the sofas and chandelier look natural together. Catalog model codes stay in the internal shoot reference only. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": false,
+      "cover": "none",
+      "status": "Draft for review"
     },
-  ],
+    {
+      "date": "Sat, 23 Jan 2027",
+      "title": "Ultimate Comfort Face-Off: Oscar vs Delhi vs Mustang Relax",
+      "pillar": "Playful Comparison",
+      "theme": "Pre-CNY Home Refresh",
+      "format": "Reel (20-25s, presenter comparison)",
+      "products": [
+        {
+          "name": "Oscar Standard Corner",
+          "imageUrl": "https://drive.google.com/file/d/1HGoHSedgjuKMq4Bhr_hCa-j8i7tM00BZ/view"
+        },
+        {
+          "name": "Delhi Sofa with Motor Bed",
+          "imageUrl": "https://drive.google.com/file/d/1MzEUh-am6iSTRPAtZ5CuRXxDOCQvUsEY/view"
+        },
+        {
+          "name": "Mustang Relax Corner Motor Bed",
+          "imageUrl": "https://drive.google.com/file/d/17AKG21JiHkhb_355f_ZNVl_l2_ohtalV/view"
+        }
+      ],
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Comfort and lounging face-off across the Oscar corner sofa, Delhi motor-bed sofa, and Mustang Relax motor-bed corner. Presenter keeps score with playful gestures; viewers vote in comments. Phone shoot. Boost pacing: run this 23 Jan boost through the last week before 31 Jan. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "shoot": "sreynich",
+      "presenter": true,
+      "devit": false,
+      "cover": "native",
+      "status": "Draft for review"
+    },
+    {
+      "date": "Tue, 26 Jan 2027",
+      "title": "Pre-CNY Bundle Ideas: Dining, Console and Sparkle",
+      "pillar": "Festive / Bundle",
+      "theme": "Countdown to CNY Hosting",
+      "format": "Multi-image collection (carousel, 4 slides)",
+      "products": [
+        {
+          "name": "Mono Dining Table",
+          "imageUrl": "https://drive.google.com/file/d/1GfjxGxL_KNitLy5FoCnzoq16l1AW9KZw/view"
+        },
+        {
+          "name": "Mono Chair",
+          "imageUrl": "https://drive.google.com/file/d/1XTeYUmeFA41tdqeQFmH7hICMNMThmfTu/view"
+        },
+        {
+          "name": "Mono Console",
+          "imageUrl": "https://drive.google.com/file/d/1zgKTSBVH--__wxlvw7hCnD8AdtPBuRyx/view"
+        },
+        {
+          "name": "Mono Console Mirror",
+          "imageUrl": "https://drive.google.com/file/d/1IAPYjo3Yo9g_yI6JGKf2lJaaWMyNS76d/view"
+        },
+        {
+          "name": "Crystal Chandelier",
+          "catalogName": "TD-0856/8+4 Chandelier",
+          "imageUrl": "https://drive.google.com/file/d/1BnbHU5g2i4TTisF9Eu_qqwIxVTkxPghn/view"
+        }
+      ],
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Four slides: Mono dining table and chairs ready for reunion dinner, Mono console and mirror at the entrance, crystal chandelier overhead, and a closing bundle slide. Framing note: use \"ឈុតជ្រើសរើស\" (curated bundle) copy — no prices and no low-stock wording. Catalog model codes stay in the internal shoot reference only. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram).",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": true,
+      "cover": "none",
+      "status": "Draft for review"
+    },
+    {
+      "date": "Sun, 31 Jan 2027",
+      "title": "Countdown to Chinese New Year: Hosting-Ready Home Tour",
+      "pillar": "Festive / Hosting",
+      "theme": "Countdown to CNY Hosting",
+      "format": "Multi-product Reel (25-30s, home tour)",
+      "products": [
+        {
+          "name": "Lora Sofa with Motor Bed",
+          "imageUrl": "https://drive.google.com/file/d/1cLPnbYO9FQbxfpoxK3VKl8brONFMMVQ1/view"
+        },
+        {
+          "name": "Mono Dining Table",
+          "imageUrl": "https://drive.google.com/file/d/1GfjxGxL_KNitLy5FoCnzoq16l1AW9KZw/view"
+        },
+        {
+          "name": "Mono Chair",
+          "imageUrl": "https://drive.google.com/file/d/1XTeYUmeFA41tdqeQFmH7hICMNMThmfTu/view"
+        },
+        {
+          "name": "Crystal Chandelier",
+          "catalogName": "TD-0840/6+3+3+1 Chandelier",
+          "imageUrl": "https://drive.google.com/file/d/1KrRXH6OmC8QMbR_mzS66by3APsFTxRBQ/view"
+        },
+        {
+          "name": "Upholstery Bed with Side Tables and Stool",
+          "imageUrl": "https://drive.google.com/file/d/1hOCx49ynIiR8VzYMJ1hKqX0vBvAzShXd/view"
+        }
+      ],
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera.",
+      "creativeBrief": "Full home tour ahead of Chinese New Year (Sat, 6 Feb 2027): Lora motor-bed sofa for guests, Mono dining table for reunion dinner, statement chandelier overhead, upholstery bed for the afternoon rest. Sales team welcomes viewers in. Phone walkthrough. Catalog model codes stay in the internal shoot reference only. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich).",
+      "shoot": "sreynich",
+      "presenter": true,
+      "devit": true,
+      "cover": "native",
+      "status": "Draft for review"
+    }
+  ]
 };

@@ -950,7 +950,7 @@ export async function loadPulse(brand: BrandId): Promise<PulsePost[]> {
 
 export function summarizePulse(posts: PulsePost[]) {
   const bounds = periodBounds();
-  const byStatus = { Planned: 0, Designing: 0, "Ready for review": 0, Approved: 0, Posted: 0 };
+  const byStatus = { "Draft for review": 0, Planned: 0, Designing: 0, "Ready for review": 0, Approved: 0, Posted: 0 };
   const byPlatform: Record<Platform, number> = { Facebook: 0, Instagram: 0, TikTok: 0, Telegram: 0 };
   for (const post of posts) {
     byStatus[post.status] += 1;

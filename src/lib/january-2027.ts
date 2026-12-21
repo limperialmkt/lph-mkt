@@ -3,7 +3,7 @@ import { JANUARY_ANALYSIS, JANUARY_POSTS, type JanuaryPost } from "./january-202
 import { sql, transaction } from "./db";
 import { isVideoFormat, type BrandId, type MonthStrategy } from "./model";
 
-export const CALENDAR_SEED_VERSION = "5";
+export const CALENDAR_SEED_VERSION = "6";
 
 type RawPost = JanuaryPost;
 
@@ -66,7 +66,7 @@ const WEEKS: Record<BrandId, { label: string; summary: string }[]> = {
     },
     {
       label: "18–24 Jan · Pre-CNY Home Refresh",
-      summary: "A dining Reel, crystal stills, and the red-and-gold Reel, with the hosting room dressed once.",
+      summary: "A dining Reel, crystal lamp stills, and the Roslinda Reel in warm gold light.",
     },
     {
       label: "25–31 Jan · Prosperity and Hosting",
@@ -76,7 +76,7 @@ const WEEKS: Record<BrandId, { label: string; summary: string }[]> = {
   lph: [
     {
       label: "1–3 Jan · New Year, New Sofa Energy",
-      summary: "A cheerful New Year reel, then a playful corner comparison of Zen, Neo, and Gala.",
+      summary: "A cheerful New Year reel, then a playful sofa comparison of Milano, Lord, and Luna.",
     },
     {
       label: "4–10 Jan · Reviews and comparisons",
@@ -106,7 +106,7 @@ const NOTES: Record<BrandId, string[]> = {
   lph: [
     "Captions will be written in Khmer by Sreynich. Titles, briefs, and notes stay in English until then.",
     "Thu, 7 Jan 2027 is a remembrance poster only: no product, no promotion, and no boost.",
-    "The K9 crystal Reel is waiting on photos from the shoot. Mengheang and Pisey can add them.",
+    "The 12 Jan crystal chandelier Reel uses the verified catalog photos, or new shots from that session.",
     "Devit confirms availability before each shoot.",
   ],
 };
@@ -129,7 +129,7 @@ function assignments(post: RawPost): (string | null)[] {
   const roles = [
     PEOPLE.sreynich,
     shoot,
-    PEOPLE.pisey,
+    post.cover === "native" ? PEOPLE.sreynich : PEOPLE.pisey,
     post.devit ? PEOPLE.devit : null,
     video && post.presenter ? PEOPLE.sales : null,
     post.boost ? PEOPLE.vakhim : null,
@@ -186,13 +186,13 @@ async function replaceMonth(query: Query, brand: BrandId, posts: RawPost[], stra
     ]);
   }
 
-  const products = new Map<string, { name: string; imageUrl: string; usedOn: string[] }>();
+  const products = new Map<string, { name: string; imageUrl: string; catalogName: string; usedOn: string[] }>();
   for (const post of posts) {
     for (const product of post.products) {
-      const key = `${product.name}\n${product.imageUrl}`;
+      const key = `${product.catalogName || product.name}\n${product.imageUrl}`;
       const found = products.get(key);
       if (found) found.usedOn.push(post.date);
-      else products.set(key, { name: product.name, imageUrl: product.imageUrl, usedOn: [post.date] });
+      else products.set(key, { name: product.name, imageUrl: product.imageUrl, catalogName: product.catalogName || "", usedOn: [post.date] });
     }
   }
   let productIndex = 0;
@@ -202,8 +202,8 @@ async function replaceMonth(query: Query, brand: BrandId, posts: RawPost[], stra
       `insert into products (
          id, brand_id, month_id, role, used_on, code, name, class_name, maker, size_label,
          sales_price, promotion, promo_price, stock_qty, aging_days, location, image_url, notes
-       ) values ($1,$2,$3,'',$4,'',$5,'','','','','','','','','',$6,'')`,
-      [`${monthId}-prod-${String(productIndex).padStart(2, "0")}`, brand, monthId, product.usedOn.join(", "), product.name, product.imageUrl],
+       ) values ($1,$2,$3,'',$4,$5,$6,'','','','','','','','','',$7,'')`,
+      [`${monthId}-prod-${String(productIndex).padStart(2, "0")}`, brand, monthId, product.usedOn.join(", "), product.catalogName, product.name, product.imageUrl],
     );
   }
 
@@ -235,7 +235,7 @@ async function replaceMonth(query: Query, brand: BrandId, posts: RawPost[], stra
         images.join("\n"),
         post.creativeBrief,
         post.toneNote,
-        "Planned",
+        post.status,
         post.boost,
         post.boost ? post.boostObjective : "None (organic)",
         content,

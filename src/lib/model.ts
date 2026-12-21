@@ -15,7 +15,7 @@ export const BRANDS = {
 
 export type BrandId = keyof typeof BRANDS;
 
-export const STATUSES = ["Planned", "Designing", "Ready for review", "Approved", "Posted"] as const;
+export const STATUSES = ["Draft for review", "Planned", "Designing", "Ready for review", "Approved", "Posted"] as const;
 export type Status = (typeof STATUSES)[number];
 
 export const PLATFORMS = ["Facebook", "Instagram", "TikTok", "Telegram"] as const;

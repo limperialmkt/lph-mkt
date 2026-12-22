@@ -1,0 +1,200 @@
+import { collection, doc, getDoc, getDocs, query, setDoc, where } from "firebase/firestore";
+import { getFirebaseAuth, getFirebaseDb, firebaseConfigured } from "./firebase";
+import { AppError } from "./errors";
+import { buildJanuarySeed } from "./seed-data";
+import { BRANDS, isBrand, type BrandId } from "./model";
+import {
+  emptyReport,
+  isReportAdmin,
+  normalizeEmail,
+  reportDocId,
+  type CalendarPick,
+  type DailyReport,
+  type EveningStatus,
+  type ReportMember,
+  type ReportShowroom,
+  type ReportTask,
+} from "./reports";
+import { ensureSeed, usingFallback } from "./store";
+
+function db() {
+  return getFirebaseDb();
+}
+
+function requireUser() {
+  if (!firebaseConfigured()) throw new AppError(503, "Firebase is not configured yet.");
+  const user = getFirebaseAuth().currentUser;
+  if (!user?.email) throw new AppError(401, "Locked");
+  return { email: normalizeEmail(user.email), name: user.displayName || "" };
+}
+
+function asText(value: unknown): string {
+  return value == null ? "" : String(value);
+}
+
+function asShowroom(value: unknown): ReportShowroom {
+  return value === "lpl" || value === "lph" ? value : "other";
+}
+
+function asStatus(value: unknown): EveningStatus | "" {
+  return value === "Done" || value === "In progress" || value === "Pending review" || value === "Blocked" ? value : "";
+}
+
+function mapTask(raw: unknown): ReportTask | null {
+  if (!raw || typeof raw !== "object") return null;
+  const task = raw as Record<string, unknown>;
+  const title = asText(task.title).trim();
+  if (!title) return null;
+  return {
+    id: asText(task.id) || `task-${crypto.randomUUID()}`,
+    kind: task.kind === "calendar" ? "calendar" : "other",
+    calendarPostId: asText(task.calendarPostId),
+    showroom: asShowroom(task.showroom),
+    postDate: asText(task.postDate).slice(0, 10),
+    format: asText(task.format),
+    title,
+    note: asText(task.note),
+    status: asStatus(task.status),
+    resultNote: asText(task.resultNote),
+  };
+}
+
+function mapReport(raw: Record<string, unknown>, fallbackEmail: string, fallbackDate: string): DailyReport {
+  const morning = Array.isArray(raw.morningTasks) ? raw.morningTasks.map(mapTask).filter((task): task is ReportTask => Boolean(task)) : [];
+  const evening = Array.isArray(raw.eveningTasks) ? raw.eveningTasks.map(mapTask).filter((task): task is ReportTask => Boolean(task)) : [];
+  return {
+    ownerEmail: normalizeEmail(asText(raw.ownerEmail) || fallbackEmail),
+    ownerName: asText(raw.ownerName),
+    date: asText(raw.date).slice(0, 10) || fallbackDate,
+    morningTasks: morning,
+    morningSubmittedAt: asText(raw.morningSubmittedAt),
+    eveningTasks: evening,
+    eveningSubmittedAt: asText(raw.eveningSubmittedAt),
+    updatedAt: asText(raw.updatedAt),
+  };
+}
+
+export async function saveMemberProfile(name: string): Promise<void> {
+  if (!firebaseConfigured() || usingFallback()) return;
+  const user = getFirebaseAuth().currentUser;
+  if (!user?.email) return;
+  const email = normalizeEmail(user.email);
+  const clean = name.replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!clean) return;
+  await setDoc(doc(db(), "members", email), { email, name: clean, updatedAt: new Date().toISOString() }, { merge: true });
+}
+
+export async function listReportMembers(): Promise<ReportMember[]> {
+  const user = requireUser();
+  if (!isReportAdmin(user.email) || usingFallback()) {
+    return [{ email: user.email, name: user.name }];
+  }
+  const rows = await getDocs(collection(db(), "members"));
+  const members = rows.docs
+    .map((item) => ({
+      email: normalizeEmail(asText(item.data().email) || item.id),
+      name: asText(item.data().name),
+    }))
+    .filter((member) => member.email && member.name);
+  if (!members.some((member) => member.email === user.email)) {
+    members.push({ email: user.email, name: user.name || "Sopheak" });
+  }
+  members.sort((left, right) => left.name.localeCompare(right.name));
+  return members;
+}
+
+export async function loadOwnReports(): Promise<DailyReport[]> {
+  const user = requireUser();
+  await ensureSeed();
+  if (usingFallback()) return [];
+  const rows = await getDocs(query(collection(db(), "reports"), where("ownerEmail", "==", user.email)));
+  return rows.docs
+    .map((item) => mapReport(item.data() as Record<string, unknown>, user.email, item.id.slice(0, 10)))
+    .sort((left, right) => right.date.localeCompare(left.date));
+}
+
+export async function loadReportsForDate(date: string): Promise<DailyReport[]> {
+  const user = requireUser();
+  await ensureSeed();
+  if (usingFallback()) return [];
+  if (!isReportAdmin(user.email)) {
+    const own = await loadOwnReports();
+    return own.filter((report) => report.date === date);
+  }
+  const rows = await getDocs(query(collection(db(), "reports"), where("date", "==", date)));
+  return rows.docs.map((item) => mapReport(item.data() as Record<string, unknown>, "", date));
+}
+
+export async function loadReportsForOwner(email: string): Promise<DailyReport[]> {
+  const user = requireUser();
+  const owner = normalizeEmail(email);
+  if (!isReportAdmin(user.email) && owner !== user.email) throw new AppError(403, "You can only open your own reports.");
+  if (usingFallback()) return [];
+  const rows = await getDocs(query(collection(db(), "reports"), where("ownerEmail", "==", owner)));
+  return rows.docs
+    .map((item) => mapReport(item.data() as Record<string, unknown>, owner, item.id.slice(0, 10)))
+    .sort((left, right) => right.date.localeCompare(left.date));
+}
+
+export async function loadReport(date: string, email: string, name: string): Promise<DailyReport> {
+  const user = requireUser();
+  const owner = normalizeEmail(email);
+  if (!isReportAdmin(user.email) && owner !== user.email) throw new AppError(403, "You can only open your own reports.");
+  if (usingFallback()) return emptyReport(owner, name, date);
+  const row = await getDoc(doc(db(), "reports", reportDocId(date, owner)));
+  if (!row.exists()) return emptyReport(owner, name, date);
+  return mapReport(row.data() as Record<string, unknown>, owner, date);
+}
+
+export async function saveReport(report: DailyReport): Promise<DailyReport> {
+  const user = requireUser();
+  if (normalizeEmail(report.ownerEmail) !== user.email) throw new AppError(403, "You can only save your own report.");
+  if (usingFallback()) throw new AppError(503, "Live data is unavailable.");
+  const next: DailyReport = {
+    ...report,
+    ownerEmail: user.email,
+    ownerName: report.ownerName || user.name,
+    updatedAt: new Date().toISOString(),
+  };
+  await setDoc(doc(db(), "reports", reportDocId(next.date, next.ownerEmail)), next);
+  return next;
+}
+
+function pickTitle(title: string, productName: string, theme: string): string {
+  return title.trim() || productName.split("\n").map((line) => line.trim()).find(Boolean) || theme.trim() || "Post";
+}
+
+export async function loadCalendarPicks(): Promise<CalendarPick[]> {
+  await ensureSeed();
+  if (usingFallback()) {
+    return buildJanuarySeed().months.flatMap((month) =>
+      month.posts.map((post) => ({
+        id: post.id,
+        showroom: post.brandId,
+        postDate: post.postDate,
+        format: post.format,
+        title: pickTitle(post.title, post.productName, post.theme),
+      })),
+    );
+  }
+  const rows = await getDocs(collection(db(), "posts"));
+  return rows.docs
+    .map((item) => {
+      const data = item.data();
+      const brand = asText(data.brandId);
+      if (!isBrand(brand)) return null;
+      return {
+        id: item.id,
+        showroom: brand,
+        postDate: asText(data.postDate).slice(0, 10),
+        format: asText(data.format),
+        title: pickTitle(asText(data.title), asText(data.productName), asText(data.theme)),
+      } satisfies CalendarPick;
+    })
+    .filter((item): item is CalendarPick => Boolean(item))
+    .sort((left, right) => left.postDate.localeCompare(right.postDate) || left.title.localeCompare(right.title));
+}
+
+export function showroomName(brand: BrandId): string {
+  return BRANDS[brand].name;
+}

@@ -7,10 +7,11 @@ import { readEditorName, writeEditorName } from "../lib/editor";
 import { signOut, updateProfile } from "firebase/auth";
 import { getFirebaseAuth } from "../lib/firebase";
 import { appPath, goHome } from "../lib/paths";
+import { saveMemberProfile } from "../lib/report-store";
 import { touchPresence } from "../lib/store";
 import { LiveBar, presenceClientId } from "./live-bar";
 
-type Section = "overview" | "brief" | "calendar";
+type Section = "overview" | "brief" | "calendar" | "reports";
 
 type SearchHit = {
   posts: { id: string; monthId: string; postDate: string; title: string; theme: string }[];
@@ -84,6 +85,7 @@ export function CommandShell({
   function sectionHref(id: BrandId, target: Section): string {
     if (target === "brief") return appPath(`/${id}/brief/`);
     if (target === "calendar") return appPath(`/${id}/calendar/`);
+    if (target === "reports") return appPath(`/${id}/reports/`);
     return appPath(`/${id}/`);
   }
 
@@ -137,6 +139,9 @@ export function CommandShell({
           </a>
           <a href={appPath(`/${brand}/calendar/`)} aria-current={section === "calendar" ? "page" : undefined} onClick={() => setNavOpen(false)}>
             Content Calendar
+          </a>
+          <a href={appPath(`/${brand}/reports/`)} aria-current={section === "reports" ? "page" : undefined} onClick={() => setNavOpen(false)}>
+            Reports
           </a>
         </nav>
         <button type="button" className="side-lock" onClick={() => void signOutNow()}>
@@ -209,6 +214,7 @@ export function CommandShell({
               if (user && user.displayName !== saved) {
                 void updateProfile(user, { displayName: saved }).catch(() => undefined);
               }
+              void saveMemberProfile(saved).catch(() => undefined);
               setNameOpen(false);
             }}
           >

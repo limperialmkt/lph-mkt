@@ -5,6 +5,7 @@ import { signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { writeEditorName } from "../lib/editor";
 import { getFirebaseAuth } from "../lib/firebase";
 import { goTo } from "../lib/paths";
+import { saveMemberProfile } from "../lib/report-store";
 import { recordSignIn } from "../lib/store";
 
 function authMessage(error: unknown): string {
@@ -40,6 +41,7 @@ export function GateForm({ nextPath }: { nextPath: string }) {
       if (credential.user.displayName !== saved) {
         await updateProfile(credential.user, { displayName: saved }).catch(() => undefined);
       }
+      await saveMemberProfile(saved).catch(() => undefined);
       await recordSignIn(saved).catch(() => undefined);
       goTo(nextPath);
     } catch (caught) {

@@ -5,8 +5,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function authEmail() {
+      return request.auth.token.email.lower();
+    }
+
     function metaAdmin() {
-      return signedIn() && request.auth.token.email == 'limperialhome.mkt2@gmail.com';
+      return signedIn() && authEmail() == 'limperialhome.mkt2@gmail.com';
     }
 
     match /performance/{showroom} {
@@ -14,8 +18,26 @@ service cloud.firestore {
       allow write: if metaAdmin();
     }
 
+    match /reports/{reportId} {
+      allow read: if signedIn() && (metaAdmin() || resource.data.ownerEmail == authEmail());
+      allow create: if signedIn()
+        && request.resource.data.ownerEmail == authEmail()
+        && reportId == request.resource.data.date + '__' + authEmail();
+      allow update: if signedIn()
+        && resource.data.ownerEmail == authEmail()
+        && request.resource.data.ownerEmail == authEmail();
+      allow delete: if false;
+    }
+
+    match /members/{email} {
+      allow read: if signedIn() && (metaAdmin() || email == authEmail());
+      allow write: if signedIn()
+        && email == authEmail()
+        && request.resource.data.email == email;
+    }
+
     match /{collection}/{document} {
-      allow read, write: if signedIn() && collection != 'performance';
+      allow read, write: if signedIn() && collection != 'performance' && collection != 'reports' && collection != 'members';
     }
   }
 }

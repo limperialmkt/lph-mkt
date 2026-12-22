@@ -6,7 +6,7 @@ import { apiFetch } from "../lib/client-api";
 import { BRANDS, type BrandId } from "../lib/model";
 import { watchLiveChanges } from "../lib/store";
 
-type Section = "overview" | "brief" | "calendar";
+type Section = "overview" | "brief" | "calendar" | "reports";
 type Person = { name: string; showroom: string; section: string };
 type TeamEvent = { id: string; kind: "access" | "edit"; actorName: string; showroom: string; summary: string; createdAt: string };
 
@@ -14,6 +14,7 @@ const SECTION_LABEL: Record<Section, string> = {
   overview: "Overview",
   brief: "Morning Brief",
   calendar: "Content Calendar",
+  reports: "Reports",
 };
 
 export function presenceClientId(): string {
@@ -27,7 +28,7 @@ export function presenceClientId(): string {
 
 function placeFor(person: Person): string {
   const showroom = person.showroom === "lpl" || person.showroom === "lph" ? BRANDS[person.showroom].name : "Showroom";
-  const section = person.section === "overview" || person.section === "brief" || person.section === "calendar" ? SECTION_LABEL[person.section] : "Overview";
+  const section = person.section === "overview" || person.section === "brief" || person.section === "calendar" || person.section === "reports" ? SECTION_LABEL[person.section] : "Overview";
   return `${showroom} · ${section}`;
 }
 

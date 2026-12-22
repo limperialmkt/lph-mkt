@@ -1371,7 +1371,7 @@ export async function touchPresence(input: {
   } else {
     const name = input.name.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
     const showroom = input.showroom === "lpl" || input.showroom === "lph" ? input.showroom : "";
-    const section = input.section === "overview" || input.section === "brief" || input.section === "calendar" ? input.section : "";
+    const section = input.section === "overview" || input.section === "brief" || input.section === "calendar" || input.section === "reports" ? input.section : "";
     if (name && showroom && section) {
       await setDoc(doc(db(), "presence", clientId), { name, showroom, section, lastSeen: Date.now() });
     }

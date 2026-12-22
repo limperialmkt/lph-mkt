@@ -110,7 +110,7 @@ export function CommandShell({
   const showroom = BRANDS[brand];
 
   return (
-    <div className={navOpen ? "app-frame nav-open" : "app-frame"} data-showroom={brand}>
+    <div className={navOpen ? "app-frame nav-open" : "app-frame"} data-showroom={brand} data-section={section}>
       <aside className="sidebar">
         <div className="switcher">
           <button type="button" className="switcher-btn" aria-expanded={switchOpen} onClick={() => setSwitchOpen((open) => !open)}>

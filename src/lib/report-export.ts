@@ -3,12 +3,14 @@ import { canonicalName, eveningSummary, showroomLabel, type DailyReport, type Re
 
 const WIDTH = 560;
 const SCALE = 2;
-const CREAM = "#f7f1e6";
-const INK = "#241f1b";
-const MUTED = "#6f675f";
-const LINE = "rgba(36, 31, 27, 0.14)";
-const GOLD = "#b89128";
-const TERRACOTTA = "#c56a45";
+const CARD = "#ffffff";
+const INK = "#16202a";
+const MUTED = "#5b6777";
+const LINE = "#e2e6ec";
+const ACCENT = "#2a5c63";
+const GOLD = "#6b4e0d";
+const TERRACOTTA = "#8a3d22";
+const SLATE = "#5b6777";
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
@@ -30,7 +32,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 function pillColor(showroom: ReportTask["showroom"]): string {
   if (showroom === "lpl") return GOLD;
   if (showroom === "lph") return TERRACOTTA;
-  return "#6f675f";
+  return SLATE;
 }
 
 export async function renderReportPng(report: DailyReport, tab: "morning" | "evening", dayCounts: Record<string, number>): Promise<Blob> {
@@ -61,13 +63,13 @@ export async function renderReportPng(report: DailyReport, tab: "morning" | "eve
   canvas.width = WIDTH * SCALE;
   canvas.height = Math.ceil(height * SCALE);
   ctx.scale(SCALE, SCALE);
-  ctx.fillStyle = CREAM;
+  ctx.fillStyle = CARD;
   ctx.fillRect(0, 0, WIDTH, height);
   ctx.strokeStyle = LINE;
   ctx.lineWidth = 1;
   ctx.strokeRect(0.5, 0.5, WIDTH - 1, height - 1);
 
-  ctx.fillStyle = MUTED;
+  ctx.fillStyle = ACCENT;
   ctx.font = `600 11px ${sans}`;
   ctx.fillText(tab === "morning" ? "LPH-MARKETING · MORNING PLAN" : "LPH-MARKETING · EVENING REPORT", pad, 36);
   ctx.fillStyle = INK;

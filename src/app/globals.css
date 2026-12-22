@@ -1133,6 +1133,102 @@ a.perf-name:hover { text-decoration: underline; }
   .report-checkins .panel-head .quiet { width: 100%; }
 }
 
-.app-frame[data-showroom="lpl"] .pill-lpl { color: #f5e6b8; }
-.app-frame[data-showroom="lpl"] .report-task input,
-.app-frame[data-showroom="lpl"] .report-picker input { background: #0e1424; color: #f5f1e8; border-color: rgba(212, 175, 55, 0.32); }
+.app-frame[data-section="reports"] .stage,
+.app-frame[data-section="reports"] .reports-page,
+.app-frame[data-section="reports"] .name-modal {
+  --canvas: #f6f7f9;
+  --canvas-2: #ffffff;
+  --canvas-3: #f1f4f8;
+  --ink: #16202a;
+  --muted: #5b6777;
+  --line: #e2e6ec;
+  --card: #ffffff;
+  --card-line: #e2e6ec;
+  --field: #f1f4f8;
+  --event: #ffffff;
+  --topbar: rgba(246, 247, 249, 0.94);
+  --chip: #f1f4f8;
+  --shadow: 0 10px 28px rgba(22, 32, 42, 0.06);
+  --accent: #2a5c63;
+  --accent-ink: #ffffff;
+  --accent-soft: #e8f2f3;
+  color: #16202a;
+  color-scheme: light;
+}
+.app-frame[data-section="reports"] .stage { background: #f6f7f9; }
+.app-frame[data-section="reports"] .topbar {
+  background: rgba(246, 247, 249, 0.94);
+  border-bottom-color: #e2e6ec;
+  color: #16202a;
+}
+.app-frame[data-section="reports"] .search-wrap input,
+.app-frame[data-section="reports"] .name-pill,
+.app-frame[data-section="reports"] .nav-toggle {
+  background: #f1f4f8;
+  color: #16202a;
+  border-color: #e2e6ec;
+}
+.app-frame[data-section="reports"] .reports-page .eyebrow { color: #2a5c63; }
+.app-frame[data-section="reports"] .panel,
+.app-frame[data-section="reports"] .report-task,
+.app-frame[data-section="reports"] .report-checkin,
+.app-frame[data-section="reports"] .report-collapsed,
+.app-frame[data-section="reports"] .report-pick,
+.app-frame[data-section="reports"] .name-card {
+  background: #ffffff;
+  color: #16202a;
+  border: 1px solid #e2e6ec;
+  box-shadow: 0 10px 28px rgba(22, 32, 42, 0.06);
+}
+.app-frame[data-section="reports"] .name-card p,
+.app-frame[data-section="reports"] .name-card label,
+.app-frame[data-section="reports"] .lede,
+.app-frame[data-section="reports"] .quiet,
+.app-frame[data-section="reports"] .panel p { color: #5b6777; }
+.app-frame[data-section="reports"] .btn {
+  border-color: #e2e6ec;
+  color: #16202a;
+  background: #ffffff;
+}
+.app-frame[data-section="reports"] .btn.primary,
+.app-frame[data-section="reports"] .btn.primary:hover {
+  background: #2a5c63;
+  color: #ffffff;
+  border-color: transparent;
+}
+.app-frame[data-section="reports"] .btn.primary:hover { background: #214a50; }
+.app-frame[data-section="reports"] .btn.quiet { background: transparent; color: #5b6777; }
+.app-frame[data-section="reports"] .chip {
+  background: #f1f4f8;
+  color: #16202a;
+  border-color: #e2e6ec;
+}
+.app-frame[data-section="reports"] .chip.on {
+  background: #e8f2f3;
+  border-color: #2a5c63;
+  color: #2a5c63;
+}
+.app-frame[data-section="reports"] .report-checkin.on {
+  background: #e8f2f3;
+  box-shadow: inset 0 0 0 1px #2a5c63;
+}
+.app-frame[data-section="reports"] .report-task input,
+.app-frame[data-section="reports"] .report-picker input,
+.app-frame[data-section="reports"] .report-quick select,
+.app-frame[data-section="reports"] .name-card input,
+.app-frame[data-section="reports"] .name-card select {
+  background: #f1f4f8;
+  color: #16202a;
+  border-color: #e2e6ec;
+}
+.app-frame[data-section="reports"] .pill-lpl { background: rgba(184, 145, 40, 0.18); color: #6b4e0d; }
+.app-frame[data-section="reports"] .pill-lph { background: rgba(197, 106, 69, 0.16); color: #8a3d22; }
+.app-frame[data-section="reports"] .report-picker label { margin: 0.7rem 0; }
+.app-frame[data-section="reports"] .report-pick-list { margin: 0.7rem 0; }
+.app-frame[data-section="reports"] .pill-other { background: #f1f4f8; color: #5b6777; }
+.app-frame[data-section="reports"] .report-status.on {
+  background: #e8f2f3;
+  box-shadow: inset 0 0 0 1px #2a5c63;
+  color: #2a5c63;
+}
+.app-frame[data-section="reports"] .banner { color: #16202a; }

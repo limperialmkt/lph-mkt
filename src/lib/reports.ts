@@ -3,12 +3,12 @@ import { BRANDS, isIsoDate, type BrandId } from "./model";
 export const REPORT_ADMIN_EMAIL = "limperialhome.mkt2@gmail.com";
 export const ADS_REPORT_EMAIL = "limperialhome.mkt4@gmail.com";
 
-export const CANONICAL_TEAM: { email: string; name: string }[] = [
-  { email: "limperialhome.mkt2@gmail.com", name: "So Pheak" },
-  { email: "limperialhome.mkt5@gmail.com", name: "Heng Mengheang" },
-  { email: "sale8.limperialhome@gmail.com", name: "Va Sreynich" },
-  { email: "limperialhome.mkt3@gmail.com", name: "Ann Pisey" },
-  { email: "limperialhome.mkt4@gmail.com", name: "Vong Vakhim" },
+export const CANONICAL_TEAM: { email: string; name: string; greeting: string }[] = [
+  { email: "limperialhome.mkt2@gmail.com", name: "So Pheak", greeting: "Sopheak" },
+  { email: "limperialhome.mkt5@gmail.com", name: "Heng Mengheang", greeting: "Mengheang" },
+  { email: "sale8.limperialhome@gmail.com", name: "Va Sreynich", greeting: "Sreynich" },
+  { email: "limperialhome.mkt3@gmail.com", name: "Ann Pisey", greeting: "Pisey" },
+  { email: "limperialhome.mkt4@gmail.com", name: "Vong Vakhim", greeting: "Vakhim" },
 ];
 
 export const ADS_QUICK_TASKS = [
@@ -117,8 +117,10 @@ export function canonicalName(email: string | null | undefined, fallback = ""): 
 }
 
 export function greetingName(email: string | null | undefined, fallback = ""): string {
-  const full = canonicalName(email, fallback);
-  return full.split(/\s+/).filter(Boolean)[0] || full;
+  const known = CANONICAL_TEAM.find((member) => member.email === normalizeEmail(email));
+  if (known) return known.greeting;
+  const parts = fallback.trim().split(/\s+/).filter(Boolean);
+  return parts.at(-1) || fallback.trim();
 }
 
 export function titledTasks(tasks: ReportTask[]): ReportTask[] {

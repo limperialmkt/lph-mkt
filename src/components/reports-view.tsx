@@ -68,6 +68,7 @@ export function ReportsView({ brand }: { brand: BrandId }) {
   const [draft, setDraft] = useState<DailyReport>(emptyReport(user.email, user.name, today));
   const [picks, setPicks] = useState<CalendarPick[]>([]);
   const [pickMode, setPickMode] = useState<PickMode>(null);
+  const [pickIntent, setPickIntent] = useState<"publish" | "boost" | null>(null);
   const [pickFilter, setPickFilter] = useState<"all" | BrandId>("all");
   const [pickQuery, setPickQuery] = useState("");
   const [otherOpen, setOtherOpen] = useState<Tab | null>(null);
@@ -193,17 +194,36 @@ export function ReportsView({ brand }: { brand: BrandId }) {
     }
   }
 
+  function closePicker() {
+    setPickMode(null);
+    setPickIntent(null);
+  }
+
+  function openPicker(mode: Tab, intent: "publish" | "boost" | null = null) {
+    setPickIntent(intent);
+    setPickFilter(intent && (otherShowroom === "lpl" || otherShowroom === "lph") ? otherShowroom : "all");
+    setPickQuery("");
+    setPickMode(mode);
+  }
+
   function addPick(pick: CalendarPick) {
     if (!pickMode) return;
     const tasks = pickMode === "morning" ? draft.morningTasks : draft.eveningTasks;
-    if (tasks.some((task) => task.calendarPostId === pick.id)) {
-      setPickMode(null);
+    const title = pickIntent === "publish" ? `Publish: ${pick.title}` : pickIntent === "boost" ? `Boost: ${pick.title}` : pick.title;
+    if (tasks.some((task) => task.calendarPostId === pick.id && task.title === title)) {
+      closePicker();
       return;
     }
     const task = taskFromPick(pick);
+    task.title = title;
     if (pickMode === "evening") task.status = "In progress";
     updateTasks(pickMode, [...tasks, task]);
-    setPickMode(null);
+    closePicker();
+  }
+
+  function addWithoutCalendar() {
+    addQuickTask(pickIntent === "boost" ? "Launch / boost campaign" : "Publish scheduled posts");
+    closePicker();
   }
 
   function addQuickTask(title: string) {
@@ -437,7 +457,16 @@ export function ReportsView({ brand }: { brand: BrandId }) {
             </label>
             <div className="report-quick-chips">
               {ADS_QUICK_TASKS.map((title) => (
-                <button key={title} type="button" className="chip" onClick={() => addQuickTask(title)}>
+                <button
+                  key={title}
+                  type="button"
+                  className="chip"
+                  onClick={() => {
+                    if (title === "Publish scheduled posts") openPicker(tab, "publish");
+                    else if (title === "Launch / boost campaign") openPicker(tab, "boost");
+                    else addQuickTask(title);
+                  }}
+                >
                   {title}
                 </button>
               ))}
@@ -452,13 +481,13 @@ export function ReportsView({ brand }: { brand: BrandId }) {
                 <button type="button" className="btn primary" onClick={() => setOtherOpen(tab)}>
                   + Add task
                 </button>
-                <button type="button" className="btn quiet" onClick={() => setPickMode(tab)}>
+                <button type="button" className="btn quiet" onClick={() => openPicker(tab)}>
                   + Pick from Calendar
                 </button>
               </>
             ) : (
               <>
-                <button type="button" className="btn" onClick={() => setPickMode(tab)}>
+                <button type="button" className="btn" onClick={() => openPicker(tab)}>
                   + Pick from Calendar
                 </button>
                 <button type="button" className="btn" onClick={() => setOtherOpen(tab)}>
@@ -513,9 +542,9 @@ export function ReportsView({ brand }: { brand: BrandId }) {
       </section>
 
       {pickMode ? (
-        <div className="name-modal" onMouseDown={() => setPickMode(null)}>
+        <div className="name-modal" onMouseDown={() => closePicker()}>
           <div className="name-card report-picker" onMouseDown={(event) => event.stopPropagation()}>
-            <h2>Pick from Calendar</h2>
+            <h2>{pickIntent === "publish" ? "Pick post to publish" : pickIntent === "boost" ? "Pick post to boost" : "Pick from Calendar"}</h2>
             <div className="report-tabs">
               {(["all", "lpl", "lph"] as const).map((filter) => (
                 <button key={filter} type="button" className={pickFilter === filter ? "btn primary" : "btn"} onClick={() => setPickFilter(filter)}>
@@ -537,7 +566,12 @@ export function ReportsView({ brand }: { brand: BrandId }) {
                 </button>
               ))}
             </div>
-            <button type="button" className="btn" onClick={() => setPickMode(null)}>
+            {pickIntent ? (
+              <button type="button" className="btn quiet" onClick={() => addWithoutCalendar()}>
+                Add without calendar post
+              </button>
+            ) : null}
+            <button type="button" className="btn" onClick={() => closePicker()}>
               Close
             </button>
           </div>

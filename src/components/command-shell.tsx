@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { BRANDS, briefShowroomLabel, type BrandId, type BriefShowroom } from "../lib/model";
 import { apiFetch } from "../lib/client-api";
 import { readEditorName, writeEditorName } from "../lib/editor";
-import { signOut } from "firebase/auth";
+import { signOut, updateProfile } from "firebase/auth";
 import { getFirebaseAuth } from "../lib/firebase";
 import { appPath, goHome } from "../lib/paths";
-import { LiveBar } from "./live-bar";
+import { touchPresence } from "../lib/store";
+import { LiveBar, presenceClientId } from "./live-bar";
 
 type Section = "overview" | "brief" | "calendar";
 
@@ -28,13 +29,16 @@ export function CommandShell({
   const [navOpen, setNavOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [nameOpen, setNameOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setName(readEditorName());
+    setEmail(getFirebaseAuth().currentUser?.email ?? "");
     const onName = () => setName(readEditorName());
     const onEdit = () => setNameOpen(true);
     window.addEventListener("lph-name", onName);
@@ -83,9 +87,22 @@ export function CommandShell({
     return appPath(`/${id}/`);
   }
 
-  async function lock() {
-    await signOut(getFirebaseAuth()).catch(() => undefined);
-    goHome();
+  async function signOutNow() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await touchPresence({
+        clientId: presenceClientId(),
+        name,
+        showroom: brand,
+        section,
+        offline: true,
+      }).catch(() => undefined);
+      await signOut(getFirebaseAuth());
+      goHome();
+    } catch {
+      setSigningOut(false);
+    }
   }
 
   const showroom = BRANDS[brand];
@@ -122,8 +139,8 @@ export function CommandShell({
             Content Calendar
           </a>
         </nav>
-        <button type="button" className="side-lock" onClick={() => void lock()}>
-          Lock
+        <button type="button" className="side-lock" onClick={() => void signOutNow()}>
+          Sign out
         </button>
       </aside>
       {navOpen ? <button type="button" className="nav-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} /> : null}
@@ -178,26 +195,40 @@ export function CommandShell({
         <div className="stage-body">{children}</div>
       </div>
       {nameOpen ? (
-        <div className="name-modal">
+        <div className="name-modal" onMouseDown={() => setNameOpen(false)}>
           <form
-            className="name-card"
+            className="name-card account-card"
+            onMouseDown={(event) => event.stopPropagation()}
             onSubmit={(event) => {
               event.preventDefault();
               const field = new FormData(event.currentTarget).get("editor");
               const saved = writeEditorName(typeof field === "string" ? field : "");
-              if (saved) {
-                setName(saved);
-                setNameOpen(false);
+              if (!saved) return;
+              setName(saved);
+              const user = getFirebaseAuth().currentUser;
+              if (user && user.displayName !== saved) {
+                void updateProfile(user, { displayName: saved }).catch(() => undefined);
               }
+              setNameOpen(false);
             }}
           >
             <h2>Your name</h2>
             <p>Shown on comments and edits, and remembered in this browser.</p>
+            {email ? (
+              <p className="account-email">
+                Signed in as <strong>{email}</strong>
+              </p>
+            ) : null}
             <label htmlFor="editor">Name</label>
             <input id="editor" name="editor" defaultValue={name} maxLength={60} required autoFocus />
             <button className="btn primary" type="submit">
               Continue
             </button>
+            <div className="account-signout">
+              <button className="btn" type="button" onClick={() => void signOutNow()} disabled={signingOut}>
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
+            </div>
           </form>
         </div>
       ) : null}

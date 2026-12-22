@@ -16,7 +16,7 @@ const SECTION_LABEL: Record<Section, string> = {
   calendar: "Content Calendar",
 };
 
-function clientId(): string {
+export function presenceClientId(): string {
   const key = "lph-presence-id";
   const existing = sessionStorage.getItem(key);
   if (existing) return existing;
@@ -91,7 +91,7 @@ export function LiveBar({ brand, section, name }: { brand: BrandId; section: Sec
     let timer = 0;
     let ticket = 0;
     const send = async (offline = false) => {
-      const id = clientId();
+      const id = presenceClientId();
       if (!name && !offline) return;
       const mine = ++ticket;
       try {
@@ -111,7 +111,6 @@ export function LiveBar({ brand, section, name }: { brand: BrandId; section: Sec
       if (document.visibilityState === "visible") void send(false);
     };
     const leave = () => {
-      const id = clientId();
       void send(true);
     };
     beat();

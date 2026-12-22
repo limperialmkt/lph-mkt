@@ -5,17 +5,24 @@ import { getFirebaseAuth } from "../lib/firebase";
 import { readEditorName } from "../lib/editor";
 import { badgeDate, isIsoDate, longDate, phnomPenhDate, type BrandId } from "../lib/model";
 import {
+  ADS_QUICK_TASKS,
   calendarDayCount,
+  canonicalName,
   cloneTasksForEvening,
   emptyReport,
+  eveningIsSubmitted,
   EVENING_STATUSES,
   greetingFor,
+  greetingName,
+  isAdsReporter,
   isReportAdmin,
+  morningIsSubmitted,
   newTaskId,
   normalizeEmail,
   shiftIsoDate,
   showroomLabel,
   taskFromPick,
+  titledTasks,
   type CalendarPick,
   type DailyReport,
   type ReportMember,
@@ -71,9 +78,15 @@ export function ReportsView({ brand }: { brand: BrandId }) {
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const greeting = greetingFor(user.name);
-  const selectedMember = members.find((member) => member.email === selectedEmail) ?? { email: selectedEmail, name: draft.ownerName || user.name };
+  const greeting = greetingFor(greetingName(user.email, user.name));
+  const selectedMember = members.find((member) => member.email === selectedEmail) ?? {
+    email: selectedEmail,
+    name: canonicalName(selectedEmail, draft.ownerName || user.name),
+  };
   const ownCard = selectedEmail === user.email;
+  const adsWorkflow = isAdsReporter(selectedEmail);
+  const canSubmitMorning = titledTasks(draft.morningTasks).length > 0;
+  const canSubmitEvening = titledTasks(draft.eveningTasks).length > 0;
   const dayCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const task of [...draft.morningTasks, ...draft.eveningTasks]) {
@@ -95,7 +108,7 @@ export function ReportsView({ brand }: { brand: BrandId }) {
     setHistory(ownHistory);
     const owner = roster.find((member) => member.email === nextEmail) ?? { email: nextEmail, name: me.name };
     const loaded = reports.find((report) => report.ownerEmail === nextEmail) ?? (await loadReport(nextDate, nextEmail, owner.name));
-    const next = { ...loaded, ownerName: loaded.ownerName || owner.name };
+    const next = { ...loaded, ownerName: canonicalName(nextEmail, loaded.ownerName || owner.name) };
     if (next.eveningTasks.length === 0 && next.morningTasks.length > 0 && !next.eveningSubmittedAt) {
       next.eveningTasks = cloneTasksForEvening(next.morningTasks);
     }
@@ -133,6 +146,14 @@ export function ReportsView({ brand }: { brand: BrandId }) {
 
   async function persist(submit: "morning" | "evening" | null) {
     if (!ownCard) return;
+    if (submit === "morning" && titledTasks(draft.morningTasks).length === 0) {
+      setError("Add at least one task before submitting.");
+      return;
+    }
+    if (submit === "evening" && titledTasks(draft.eveningTasks).length === 0) {
+      setError("Add at least one task before submitting.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -140,7 +161,7 @@ export function ReportsView({ brand }: { brand: BrandId }) {
       const next: DailyReport = {
         ...draft,
         ownerEmail: user.email,
-        ownerName: user.name || draft.ownerName,
+        ownerName: canonicalName(user.email, user.name || draft.ownerName),
         date,
         morningSubmittedAt: submit === "morning" ? stamp : draft.morningSubmittedAt,
         eveningSubmittedAt: submit === "evening" ? stamp : draft.eveningSubmittedAt,
@@ -185,6 +206,22 @@ export function ReportsView({ brand }: { brand: BrandId }) {
     setPickMode(null);
   }
 
+  function addQuickTask(title: string) {
+    const task: ReportTask = {
+      id: newTaskId(),
+      kind: "other",
+      calendarPostId: "",
+      showroom: otherShowroom,
+      postDate: date,
+      format: "",
+      title,
+      note: "",
+      status: tab === "evening" ? "In progress" : "",
+      resultNote: "",
+    };
+    updateTasks(tab, [...(tab === "morning" ? draft.morningTasks : draft.eveningTasks), task]);
+  }
+
   function addOther(which: Tab) {
     const title = otherTitle.trim();
     if (!title) return;
@@ -213,8 +250,8 @@ export function ReportsView({ brand }: { brand: BrandId }) {
     return [pick.title, pick.format, pick.postDate, showroomLabel(pick.showroom)].join(" ").toLowerCase().includes(q);
   });
 
-  const morningCount = members.filter((member) => dayReports.find((report) => report.ownerEmail === member.email)?.morningSubmittedAt).length;
-  const eveningCount = members.filter((member) => dayReports.find((report) => report.ownerEmail === member.email)?.eveningSubmittedAt).length;
+  const morningCount = members.filter((member) => morningIsSubmitted(dayReports.find((report) => report.ownerEmail === member.email))).length;
+  const eveningCount = members.filter((member) => eveningIsSubmitted(dayReports.find((report) => report.ownerEmail === member.email))).length;
   const tasks = tab === "morning" ? draft.morningTasks : draft.eveningTasks;
   const past = history.filter((report) => report.date !== date);
 
@@ -260,9 +297,9 @@ export function ReportsView({ brand }: { brand: BrandId }) {
                   className={member.email === selectedEmail ? "report-checkin on" : "report-checkin"}
                   onClick={() => setSelectedEmail(member.email)}
                 >
-                  <strong>{member.name}</strong>
-                  <span>Morning {report?.morningSubmittedAt ? "✓" : "Pending"}</span>
-                  <span>Evening {report?.eveningSubmittedAt ? "✓" : "Pending"}</span>
+                  <strong>{canonicalName(member.email, member.name)}</strong>
+                  <span>Morning {morningIsSubmitted(report) ? "✓" : "Pending"}</span>
+                  <span>Evening {eveningIsSubmitted(report) ? "✓" : "Pending"}</span>
                 </button>
               );
             })}
@@ -273,10 +310,10 @@ export function ReportsView({ brand }: { brand: BrandId }) {
       <section className="panel report-card">
         <div className="panel-head">
           <div>
-            <h2>{selectedMember.name}</h2>
+            <h2>{canonicalName(selectedMember.email, selectedMember.name)}</h2>
             <div className="report-pills">
-              <span className={draft.morningSubmittedAt ? "chip on" : "chip"}>Morning {draft.morningSubmittedAt ? "submitted" : "draft"}</span>
-              <span className={draft.eveningSubmittedAt ? "chip on" : "chip"}>Evening {draft.eveningSubmittedAt ? "submitted" : "draft"}</span>
+              <span className={morningIsSubmitted(draft) ? "chip on" : "chip"}>Morning {morningIsSubmitted(draft) ? "submitted" : "draft"}</span>
+              <span className={eveningIsSubmitted(draft) ? "chip on" : "chip"}>Evening {eveningIsSubmitted(draft) ? "submitted" : "draft"}</span>
             </div>
           </div>
           <div className="head-actions">
@@ -388,18 +425,56 @@ export function ReportsView({ brand }: { brand: BrandId }) {
           ))}
         </div>
 
+        {ownCard && adsWorkflow ? (
+          <div className="report-quick">
+            <label>
+              Showroom
+              <select value={otherShowroom} onChange={(event) => setOtherShowroom(event.target.value as ReportShowroom)}>
+                <option value="lph">LP Home</option>
+                <option value="lpl">Limperial Luxury</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <div className="report-quick-chips">
+              {ADS_QUICK_TASKS.map((title) => (
+                <button key={title} type="button" className="chip" onClick={() => addQuickTask(title)}>
+                  {title}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {ownCard ? (
           <div className="report-actions">
-            <button type="button" className="btn" onClick={() => setPickMode(tab)}>
-              + Pick from Calendar
-            </button>
-            <button type="button" className="btn" onClick={() => setOtherOpen(tab)}>
-              {tab === "morning" ? "+ Add other task" : "+ Add other unplanned task"}
-            </button>
+            {adsWorkflow ? (
+              <>
+                <button type="button" className="btn primary" onClick={() => setOtherOpen(tab)}>
+                  + Add task
+                </button>
+                <button type="button" className="btn quiet" onClick={() => setPickMode(tab)}>
+                  + Pick from Calendar
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="btn" onClick={() => setPickMode(tab)}>
+                  + Pick from Calendar
+                </button>
+                <button type="button" className="btn" onClick={() => setOtherOpen(tab)}>
+                  {tab === "morning" ? "+ Add other task" : "+ Add other unplanned task"}
+                </button>
+              </>
+            )}
             <button type="button" className="btn" disabled={busy} onClick={() => void persist(null)}>
               Save draft
             </button>
-            <button type="button" className="btn primary" disabled={busy} onClick={() => void persist(tab)}>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={busy || (tab === "morning" ? !canSubmitMorning : !canSubmitEvening)}
+              onClick={() => void persist(tab)}
+            >
               {tab === "morning" ? "Submit Morning Plan" : "Submit Evening Results"}
             </button>
           </div>
@@ -413,9 +488,9 @@ export function ReportsView({ brand }: { brand: BrandId }) {
               const report = dayReports.find((item) => item.ownerEmail === member.email);
               return (
                 <button key={member.email} type="button" className="report-collapsed" onClick={() => setSelectedEmail(member.email)}>
-                  <strong>{member.name}</strong>
+                  <strong>{canonicalName(member.email, member.name)}</strong>
                   <span>
-                    Morning {report?.morningSubmittedAt ? "✓" : "Pending"} · Evening {report?.eveningSubmittedAt ? "✓" : "Pending"}
+                    Morning {morningIsSubmitted(report) ? "✓" : "Pending"} · Evening {eveningIsSubmitted(report) ? "✓" : "Pending"}
                   </span>
                 </button>
               );
@@ -430,7 +505,7 @@ export function ReportsView({ brand }: { brand: BrandId }) {
             <button key={report.date} type="button" className="report-collapsed" onClick={() => setDate(report.date)}>
               <strong>{longDate(report.date)}</strong>
               <span>
-                Morning {report.morningSubmittedAt ? "submitted" : "draft"} · Evening {report.eveningSubmittedAt ? "submitted" : "draft"}
+                Morning {morningIsSubmitted(report) ? "submitted" : "draft"} · Evening {eveningIsSubmitted(report) ? "submitted" : "draft"}
               </span>
             </button>
           ))}
@@ -479,7 +554,7 @@ export function ReportsView({ brand }: { brand: BrandId }) {
               addOther(otherOpen);
             }}
           >
-            <h2>{otherOpen === "morning" ? "Add other task" : "Add unplanned task"}</h2>
+            <h2>{adsWorkflow ? "Add task" : otherOpen === "morning" ? "Add other task" : "Add unplanned task"}</h2>
             <label>
               Title
               <input value={otherTitle} onChange={(event) => setOtherTitle(event.target.value)} required />

@@ -4,6 +4,8 @@ import { AppError } from "./errors";
 import { buildJanuarySeed } from "./seed-data";
 import { BRANDS, isBrand, type BrandId } from "./model";
 import {
+  CANONICAL_TEAM,
+  canonicalName,
   emptyReport,
   isReportAdmin,
   normalizeEmail,
@@ -64,7 +66,7 @@ function mapReport(raw: Record<string, unknown>, fallbackEmail: string, fallback
   const evening = Array.isArray(raw.eveningTasks) ? raw.eveningTasks.map(mapTask).filter((task): task is ReportTask => Boolean(task)) : [];
   return {
     ownerEmail: normalizeEmail(asText(raw.ownerEmail) || fallbackEmail),
-    ownerName: asText(raw.ownerName),
+    ownerName: canonicalName(asText(raw.ownerEmail) || fallbackEmail, asText(raw.ownerName)),
     date: asText(raw.date).slice(0, 10) || fallbackDate,
     morningTasks: morning,
     morningSubmittedAt: asText(raw.morningSubmittedAt),
@@ -90,17 +92,13 @@ export async function listReportMembers(): Promise<ReportMember[]> {
     return [{ email: user.email, name: user.name }];
   }
   const rows = await getDocs(collection(db(), "members"));
-  const members = rows.docs
+  const extras = rows.docs
     .map((item) => ({
       email: normalizeEmail(asText(item.data().email) || item.id),
-      name: asText(item.data().name),
+      name: canonicalName(asText(item.data().email) || item.id, asText(item.data().name)),
     }))
-    .filter((member) => member.email && member.name);
-  if (!members.some((member) => member.email === user.email)) {
-    members.push({ email: user.email, name: user.name || "Sopheak" });
-  }
-  members.sort((left, right) => left.name.localeCompare(right.name));
-  return members;
+    .filter((member) => member.email && member.name && !CANONICAL_TEAM.some((known) => known.email === member.email));
+  return [...CANONICAL_TEAM, ...extras];
 }
 
 export async function loadOwnReports(): Promise<DailyReport[]> {
@@ -153,7 +151,7 @@ export async function saveReport(report: DailyReport): Promise<DailyReport> {
   const next: DailyReport = {
     ...report,
     ownerEmail: user.email,
-    ownerName: report.ownerName || user.name,
+    ownerName: canonicalName(user.email, report.ownerName || user.name),
     updatedAt: new Date().toISOString(),
   };
   await setDoc(doc(db(), "reports", reportDocId(next.date, next.ownerEmail)), next);

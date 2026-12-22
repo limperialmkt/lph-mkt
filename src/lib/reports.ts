@@ -1,6 +1,23 @@
 import { BRANDS, isIsoDate, type BrandId } from "./model";
 
 export const REPORT_ADMIN_EMAIL = "limperialhome.mkt2@gmail.com";
+export const ADS_REPORT_EMAIL = "limperialhome.mkt4@gmail.com";
+
+export const CANONICAL_TEAM: { email: string; name: string }[] = [
+  { email: "limperialhome.mkt2@gmail.com", name: "So Pheak" },
+  { email: "limperialhome.mkt5@gmail.com", name: "Heng Mengheang" },
+  { email: "sale8.limperialhome@gmail.com", name: "Va Sreynich" },
+  { email: "limperialhome.mkt3@gmail.com", name: "Ann Pisey" },
+  { email: "limperialhome.mkt4@gmail.com", name: "Vong Vakhim" },
+];
+
+export const ADS_QUICK_TASKS = [
+  "Monitor & optimize active ads",
+  "Launch / boost campaign",
+  "Publish scheduled posts",
+  "Review Meta ads performance",
+  "Check leads & inbox messages",
+];
 
 export const EVENING_STATUSES = ["Done", "In progress", "Pending review", "Blocked"] as const;
 export type EveningStatus = (typeof EVENING_STATUSES)[number];
@@ -90,6 +107,32 @@ export function isReportAdmin(email: string | null | undefined): boolean {
   return normalizeEmail(email) === REPORT_ADMIN_EMAIL;
 }
 
+export function isAdsReporter(email: string | null | undefined): boolean {
+  return normalizeEmail(email) === ADS_REPORT_EMAIL;
+}
+
+export function canonicalName(email: string | null | undefined, fallback = ""): string {
+  const key = normalizeEmail(email);
+  return CANONICAL_TEAM.find((member) => member.email === key)?.name || fallback.trim();
+}
+
+export function greetingName(email: string | null | undefined, fallback = ""): string {
+  const full = canonicalName(email, fallback);
+  return full.split(/\s+/).filter(Boolean)[0] || full;
+}
+
+export function titledTasks(tasks: ReportTask[]): ReportTask[] {
+  return tasks.filter((task) => task.title.trim());
+}
+
+export function morningIsSubmitted(report: DailyReport | undefined): boolean {
+  return Boolean(report?.morningSubmittedAt) && titledTasks(report?.morningTasks ?? []).length > 0;
+}
+
+export function eveningIsSubmitted(report: DailyReport | undefined): boolean {
+  return Boolean(report?.eveningSubmittedAt) && titledTasks(report?.eveningTasks ?? []).length > 0;
+}
+
 export function reportDocId(date: string, email: string): string {
   return `${date}__${normalizeEmail(email)}`;
 }
@@ -126,7 +169,7 @@ export function shiftIsoDate(iso: string, days: number): string {
 export function emptyReport(ownerEmail: string, ownerName: string, date: string): DailyReport {
   return {
     ownerEmail: normalizeEmail(ownerEmail),
-    ownerName,
+    ownerName: canonicalName(ownerEmail, ownerName),
     date,
     morningTasks: [],
     morningSubmittedAt: "",

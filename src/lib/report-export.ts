@@ -1,5 +1,5 @@
 import { longDate } from "./model";
-import { eveningSummary, showroomLabel, type DailyReport, type ReportTask } from "./reports";
+import { canonicalName, eveningSummary, showroomLabel, type DailyReport, type ReportTask } from "./reports";
 
 const WIDTH = 560;
 const SCALE = 2;
@@ -72,7 +72,7 @@ export async function renderReportPng(report: DailyReport, tab: "morning" | "eve
   ctx.fillText(tab === "morning" ? "LPH-MARKETING · MORNING PLAN" : "LPH-MARKETING · EVENING REPORT", pad, 36);
   ctx.fillStyle = INK;
   ctx.font = `600 28px ${display}`;
-  ctx.fillText(report.ownerName || "Team member", pad, 74);
+  ctx.fillText(canonicalName(report.ownerEmail, report.ownerName) || "Team member", pad, 74);
   ctx.fillStyle = MUTED;
   ctx.font = `400 14px ${sans}`;
   ctx.fillText(longDate(report.date), pad, 100);
@@ -146,7 +146,7 @@ export async function renderReportPng(report: DailyReport, tab: "morning" | "eve
 }
 
 export function reportFileName(report: DailyReport, tab: "morning" | "evening"): string {
-  const who = (report.ownerName || "report").replace(/\s+/g, "-").toLowerCase();
+  const who = (canonicalName(report.ownerEmail, report.ownerName) || "report").replace(/\s+/g, "-").toLowerCase();
   return `${report.date}-${who}-${tab === "morning" ? "morning-plan" : "evening-report"}.png`;
 }
 

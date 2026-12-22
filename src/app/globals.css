@@ -1112,6 +1112,18 @@ a.perf-name:hover { text-decoration: underline; }
 .report-pick { grid-template-columns: auto auto 1fr; align-items: center; }
 .report-pick strong { grid-column: 1 / -1; }
 .report-toast { position: static; margin: 0.6rem 0; }
+.report-quick { display: grid; gap: 0.55rem; margin: 0.8rem 0 0.2rem; }
+.report-quick label { display: grid; gap: 0.3rem; font-size: 0.82rem; max-width: 16rem; }
+.report-quick select {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+}
+.report-quick-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.report-quick-chips .chip { cursor: pointer; }
 
 @media (max-width: 900px) {
   .report-actions .btn, .report-card .head-actions .btn { width: 100%; }

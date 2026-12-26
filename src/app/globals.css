@@ -1057,6 +1057,8 @@ a.perf-name:hover { text-decoration: underline; }
 
 .reports-page .eyebrow { margin-bottom: 0.35rem; }
 .report-date-switch { display: flex; gap: 0.4rem; align-items: center; }
+.report-date-label { min-width: 7.4rem; font-weight: 650; }
+.report-date-switch .btn:disabled { opacity: 0.38; }
 .report-checkin-row, .report-past, .report-pick-list { display: grid; gap: 0.55rem; }
 .report-checkin, .report-collapsed, .report-pick {
   display: grid;
@@ -1101,6 +1103,8 @@ a.perf-name:hover { text-decoration: underline; }
 .pill-lph { background: rgba(197, 106, 69, 0.16); color: #c56a45; }
 .pill-other { background: rgba(111, 103, 95, 0.12); color: var(--muted); }
 .report-status {
+  display: inline-flex;
+  width: fit-content;
   border: 1px solid var(--line);
   background: transparent;
   color: inherit;
@@ -1125,12 +1129,158 @@ a.perf-name:hover { text-decoration: underline; }
 .report-quick-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .report-quick-chips .chip { cursor: pointer; }
 
+.report-sheet {
+  position: relative;
+  width: min(560px, 100%);
+  margin: 0.4rem 0 1rem;
+  padding: 1.35rem 1.35rem 1.15rem 1.5rem;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(42, 92, 99, 0.05), transparent 28%),
+    #ffffff;
+  border: 1px solid #e2e6ec;
+  box-shadow: 0 16px 36px rgba(22, 32, 42, 0.06);
+  overflow: hidden;
+}
+.report-sheet-stripe {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: #2a5c63;
+}
+.report-sheet-head {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: end;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e6ec;
+}
+.report-sheet-date { display: grid; gap: 0.05rem; }
+.report-sheet-day {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 3.1rem;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  color: #2a5c63;
+}
+.report-sheet-month {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #2a5c63;
+}
+.report-sheet-weekday { color: #5b6777; font-size: 0.82rem; }
+.report-sheet-kicker {
+  margin: 0;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #2a5c63;
+}
+.report-sheet-who h2 {
+  margin: 0.15rem 0 0.1rem;
+  font-size: 1.7rem;
+  line-height: 1.1;
+}
+.report-sheet-mark { margin: 0; color: #5b6777; font-size: 0.8rem; }
+.report-sheet-count,
+.report-sheet-progress {
+  margin: 0.95rem 0 0.4rem;
+  color: #5b6777;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.report-sheet-progress {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.7rem;
+  align-items: center;
+  color: #16202a;
+}
+.report-sheet-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #e8f2f3;
+  overflow: hidden;
+}
+.report-sheet-bar i {
+  display: block;
+  height: 100%;
+  background: #2a5c63;
+}
+.report-sheet-list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1.05rem;
+}
+.report-sheet-item {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 0.55rem;
+  align-items: start;
+}
+.report-sheet-num {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  color: #2a5c63;
+}
+.report-sheet-body { display: grid; gap: 0.4rem; min-width: 0; }
+.report-sheet-body strong {
+  font-size: 1.02rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.report-sheet-note {
+  margin: 0;
+  color: #5b6777;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.report-sheet-note-edit { display: grid; gap: 0.15rem; font-size: 0.72rem; color: #5b6777; }
+.report-sheet-note-edit input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #e2e6ec;
+  background: transparent;
+  color: #5b6777;
+  font-style: italic;
+  border-radius: 0;
+  padding: 0.2rem 0 0.35rem;
+}
+.report-sheet-stamp {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1.15rem;
+  color: #5b6777;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+.report-sheet-rule {
+  display: block;
+  width: 42px;
+  height: 1px;
+  background: #2a5c63;
+}
+.report-status.status-done.on { background: #e8f2f3; color: #2a5c63; box-shadow: inset 0 0 0 1px #2a5c63; }
+.report-status.status-in-progress.on { background: #eef3f8; color: #34556b; box-shadow: inset 0 0 0 1px #34556b; }
+.report-status.status-pending-review.on { background: #f7f0dc; color: #6b4e0d; box-shadow: inset 0 0 0 1px #c4a24a; }
+.report-status.status-blocked.on { background: #f8ebe6; color: #8a3d22; box-shadow: inset 0 0 0 1px #c56a45; }
+
 @media (max-width: 900px) {
   .report-actions .btn, .report-card .head-actions .btn { width: 100%; }
   .report-status-row .report-status { flex: 1 1 calc(50% - 0.4rem); }
   .report-pick { grid-template-columns: 1fr; }
   .report-checkins .panel-head { align-items: flex-start; }
   .report-checkins .panel-head .quiet { width: 100%; }
+  .report-sheet { padding: 1.15rem 1rem 1rem 1.2rem; }
+  .report-sheet-head { grid-template-columns: 78px minmax(0, 1fr); gap: 0.75rem; }
+  .report-sheet-day { font-size: 2.6rem; }
+  .report-sheet-who h2 { font-size: 1.4rem; }
+  .report-sheet-progress { grid-template-columns: 1fr; }
 }
 
 .app-frame[data-section="reports"] .stage,
@@ -1221,6 +1371,11 @@ a.perf-name:hover { text-decoration: underline; }
   color: #16202a;
   border-color: #e2e6ec;
 }
+.app-frame[data-section="reports"] .report-sheet-note-edit input {
+  background: transparent;
+  color: #5b6777;
+  border-color: #e2e6ec;
+}
 .app-frame[data-section="reports"] .pill-lpl { background: rgba(184, 145, 40, 0.18); color: #6b4e0d; }
 .app-frame[data-section="reports"] .pill-lph { background: rgba(197, 106, 69, 0.16); color: #8a3d22; }
 .app-frame[data-section="reports"] .report-picker label { margin: 0.7rem 0; }
@@ -1231,4 +1386,8 @@ a.perf-name:hover { text-decoration: underline; }
   box-shadow: inset 0 0 0 1px #2a5c63;
   color: #2a5c63;
 }
+.app-frame[data-section="reports"] .report-status.status-done.on { background: #e8f2f3; color: #2a5c63; box-shadow: inset 0 0 0 1px #2a5c63; }
+.app-frame[data-section="reports"] .report-status.status-in-progress.on { background: #eef3f8; color: #34556b; box-shadow: inset 0 0 0 1px #34556b; }
+.app-frame[data-section="reports"] .report-status.status-pending-review.on { background: #f7f0dc; color: #6b4e0d; box-shadow: inset 0 0 0 1px #c4a24a; }
+.app-frame[data-section="reports"] .report-status.status-blocked.on { background: #f8ebe6; color: #8a3d22; box-shadow: inset 0 0 0 1px #c56a45; }
 .app-frame[data-section="reports"] .banner { color: #16202a; }

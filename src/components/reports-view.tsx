@@ -9,16 +9,21 @@ import {
   calendarDayCount,
   canonicalName,
   cloneTasksForEvening,
+  dateNavLabel,
+  doneCount,
   emptyReport,
   eveningIsSubmitted,
   EVENING_STATUSES,
   greetingFor,
   greetingName,
+  hasKhmer,
   isAdsReporter,
   isReportAdmin,
   morningIsSubmitted,
   newTaskId,
   normalizeEmail,
+  phnomPenhStamp,
+  reportDateParts,
   shiftIsoDate,
   showroomLabel,
   taskFromPick,
@@ -287,10 +292,21 @@ export function ReportsView({ brand }: { brand: BrandId }) {
           <button type="button" className="btn" onClick={() => setDate(shiftIsoDate(date, -1))} aria-label="Previous day">
             ‹
           </button>
-          <button type="button" className="btn" onClick={() => setDate(today)}>
-            Today
+          <button
+            type="button"
+            className="btn report-date-label"
+            onClick={() => setDate(today)}
+            aria-label={date === today ? "Today" : `Jump back to today from ${dateNavLabel(date, today)}`}
+          >
+            {dateNavLabel(date, today)}
           </button>
-          <button type="button" className="btn" onClick={() => setDate(shiftIsoDate(date, 1))} aria-label="Next day">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setDate(shiftIsoDate(date, 1))}
+            aria-label="Next day"
+            disabled={date >= today}
+          >
             ›
           </button>
         </div>
@@ -364,86 +380,121 @@ export function ReportsView({ brand }: { brand: BrandId }) {
           </button>
         ) : null}
 
-        <div className="report-tasks">
-          {tasks.length === 0 ? <p className="quiet">{tab === "morning" ? "No morning tasks yet." : "No evening results yet."}</p> : null}
-          {tasks.map((task, index) => (
-            <article key={task.id} className="report-task">
-              <div className="report-task-top">
-                <span className={`showroom-pill pill-${task.showroom}`}>{showroomLabel(task.showroom)}</span>
-                {task.format ? <span className="chip">{task.format}</span> : null}
-                {task.calendarPostId && dayCounts[task.calendarPostId] ? <span className="chip">Day {dayCounts[task.calendarPostId]}</span> : null}
-                {task.postDate && isIsoDate(task.postDate) ? <span className="quiet">{badgeDate(task.postDate)}</span> : null}
+        <article className="report-sheet" data-tab={tab}>
+          <span className="report-sheet-stripe" aria-hidden="true" />
+          <header className="report-sheet-head">
+            <div className="report-sheet-date">
+              <span className="report-sheet-day">{reportDateParts(date).day}</span>
+              <span className="report-sheet-month">{reportDateParts(date).month}</span>
+              <span className="report-sheet-weekday">{reportDateParts(date).weekday}</span>
+            </div>
+            <div className="report-sheet-who">
+              <p className="report-sheet-kicker">{tab === "morning" ? "Morning Plan" : "Evening Results"}</p>
+              <h2>{canonicalName(selectedMember.email, selectedMember.name)}</h2>
+              <p className="report-sheet-mark">LPH-Marketing</p>
+            </div>
+          </header>
+          {tab === "evening" ? (
+            <div className="report-sheet-progress">
+              <span>
+                {doneCount(tasks)} of {tasks.length} done
+              </span>
+              <div className="report-sheet-bar" aria-hidden="true">
+                <i style={{ width: `${tasks.length ? (doneCount(tasks) / tasks.length) * 100 : 0}%` }} />
               </div>
-              <strong>{task.title}</strong>
-              {tab === "morning" ? (
-                <label>
-                  Plan note
-                  <input
-                    value={task.note}
-                    disabled={!ownCard}
-                    onChange={(event) =>
-                      updateTasks(
-                        "morning",
-                        draft.morningTasks.map((item) => (item.id === task.id ? { ...item, note: event.target.value } : item)),
-                      )
-                    }
-                  />
-                </label>
-              ) : (
-                <>
-                  <div className="report-status-row">
-                    {EVENING_STATUSES.map((status) => (
-                      <button
-                        key={status}
-                        type="button"
-                        className={task.status === status ? `${statusClass(status)} on` : statusClass(status)}
-                        disabled={!ownCard}
-                        onClick={() =>
-                          updateTasks(
-                            "evening",
-                            draft.eveningTasks.map((item) => (item.id === task.id ? { ...item, status } : item)),
-                          )
-                        }
-                      >
-                        {status}
-                      </button>
-                    ))}
+            </div>
+          ) : (
+            <p className="report-sheet-count">{tasks.length} planned</p>
+          )}
+          <ol className="report-sheet-list">
+            {tasks.length === 0 ? <p className="quiet">{tab === "morning" ? "No morning tasks yet." : "No evening results yet."}</p> : null}
+            {tasks.map((task, index) => {
+              const note = tab === "morning" ? task.note : task.resultNote;
+              return (
+                <li key={task.id} className="report-sheet-item">
+                  <span className="report-sheet-num">{String(index + 1).padStart(2, "0")}</span>
+                  <div className="report-sheet-body">
+                    <div className="report-task-top">
+                      <span className={`showroom-pill pill-${task.showroom}`}>{showroomLabel(task.showroom)}</span>
+                      {task.format ? <span className="chip">{task.format}</span> : null}
+                      {task.calendarPostId && dayCounts[task.calendarPostId] ? <span className="chip">Day {dayCounts[task.calendarPostId]}</span> : null}
+                      {task.postDate && isIsoDate(task.postDate) ? <span className="quiet">{badgeDate(task.postDate)}</span> : null}
+                    </div>
+                    <strong className={hasKhmer(task.title) ? "km" : undefined}>{task.title}</strong>
+                    {tab === "evening" && !ownCard && task.status ? <span className={`${statusClass(task.status)} on`}>{task.status}</span> : null}
+                    {tab === "evening" && ownCard ? (
+                      <div className="report-status-row">
+                        {EVENING_STATUSES.map((status) => (
+                          <button
+                            key={status}
+                            type="button"
+                            className={task.status === status ? `${statusClass(status)} on` : statusClass(status)}
+                            disabled={!ownCard}
+                            onClick={() =>
+                              updateTasks(
+                                "evening",
+                                draft.eveningTasks.map((item) => (item.id === task.id ? { ...item, status } : item)),
+                              )
+                            }
+                          >
+                            {status}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    {note ? <p className={hasKhmer(note) ? "report-sheet-note km" : "report-sheet-note"}>{note}</p> : null}
+                    {ownCard ? (
+                      <label className="report-sheet-note-edit">
+                        {tab === "morning" ? "Plan note" : "Result note"}
+                        <input
+                          className={hasKhmer(note) ? "km" : undefined}
+                          value={note}
+                          onChange={(event) =>
+                            updateTasks(
+                              tab,
+                              tasks.map((item) =>
+                                item.id === task.id
+                                  ? tab === "morning"
+                                    ? { ...item, note: event.target.value }
+                                    : { ...item, resultNote: event.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                        />
+                      </label>
+                    ) : null}
+                    {ownCard ? (
+                      <div className="head-actions">
+                        <button type="button" className="btn quiet" onClick={() => moveTask(tab, index, -1)}>
+                          Up
+                        </button>
+                        <button type="button" className="btn quiet" onClick={() => moveTask(tab, index, 1)}>
+                          Down
+                        </button>
+                        <button
+                          type="button"
+                          className="btn quiet"
+                          onClick={() => updateTasks(tab, tasks.filter((item) => item.id !== task.id))}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
-                  <label>
-                    Result note
-                    <input
-                      value={task.resultNote}
-                      disabled={!ownCard}
-                      onChange={(event) =>
-                        updateTasks(
-                          "evening",
-                          draft.eveningTasks.map((item) => (item.id === task.id ? { ...item, resultNote: event.target.value } : item)),
-                        )
-                      }
-                    />
-                  </label>
-                </>
-              )}
-              {ownCard ? (
-                <div className="head-actions">
-                  <button type="button" className="btn quiet" onClick={() => moveTask(tab, index, -1)}>
-                    Up
-                  </button>
-                  <button type="button" className="btn quiet" onClick={() => moveTask(tab, index, 1)}>
-                    Down
-                  </button>
-                  <button
-                    type="button"
-                    className="btn quiet"
-                    onClick={() => updateTasks(tab, tasks.filter((item) => item.id !== task.id))}
-                  >
-                    Remove
-                  </button>
-                </div>
-              ) : null}
-            </article>
-          ))}
-        </div>
+                </li>
+              );
+            })}
+          </ol>
+          <footer className="report-sheet-stamp">
+            <span className="report-sheet-rule" aria-hidden="true" />
+            <span>
+              {(tab === "morning" ? draft.morningSubmittedAt : draft.eveningSubmittedAt)
+                ? `Submitted ${phnomPenhStamp(tab === "morning" ? draft.morningSubmittedAt : draft.eveningSubmittedAt)} ICT`
+                : "Draft · not submitted"}
+            </span>
+          </footer>
+        </article>
 
         {ownCard && adsWorkflow ? (
           <div className="report-quick">

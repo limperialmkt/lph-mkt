@@ -161,6 +161,33 @@ export function greetingFor(name: string, now = new Date()): { heading: string; 
   return { heading, subtitle: lines[Math.abs(dayNumber) % lines.length] ?? lines[0] };
 }
 
+export function dateNavLabel(date: string, today: string): string {
+  if (date === today) return "Today";
+  if (date === shiftIsoDate(today, -1)) return "Yesterday";
+  if (date === shiftIsoDate(today, 1)) return "Tomorrow";
+  const [year, month, day] = date.split("-").map(Number);
+  const value = new Date(Date.UTC(year, month - 1, day));
+  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(value);
+  const monthLabel = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(value);
+  const sameYear = date.slice(0, 4) === today.slice(0, 4);
+  return sameYear ? `${weekday}, ${day} ${monthLabel}` : `${weekday}, ${day} ${monthLabel} ${year}`;
+}
+
+export function reportDateParts(iso: string): { day: string; month: string; weekday: string; year: string } {
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return {
+    day: String(day).padStart(2, "0"),
+    month: new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(date).toUpperCase(),
+    weekday: new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(date),
+    year: String(year),
+  };
+}
+
+export function hasKhmer(text: string): boolean {
+  return /[\u1780-\u17FF]/.test(text);
+}
+
 export function shiftIsoDate(iso: string, days: number): string {
   if (!isIsoDate(iso)) return iso;
   const date = new Date(`${iso}T00:00:00Z`);
@@ -194,6 +221,25 @@ export function calendarDayCount(reports: DailyReport[], calendarPostId: string,
     if (tasks.some((task) => task.calendarPostId === calendarPostId)) days.add(report.date);
   }
   return days.size;
+}
+
+export function doneCount(tasks: ReportTask[]): number {
+  return tasks.filter((task) => task.status === "Done").length;
+}
+
+export function phnomPenhStamp(iso: string): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Phnom_Penh",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
 }
 
 export function eveningSummary(tasks: ReportTask[]): string {

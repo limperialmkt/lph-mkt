@@ -18,7 +18,8 @@ const LINE = "#e2e6ec";
 const ACCENT = "#2a5c63";
 const SLATE = "#5b6777";
 const LPL_BG = "#111111";
-const LPH_BG = "#c56a45";
+const LPH_BG = "#FF9E1B";
+const LPH_INK = "#222222";
 const SLATE_BG = "#f1f4f8";
 const WHITE = "#ffffff";
 
@@ -69,7 +70,8 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 }
 
 function showroomInk(showroom: ReportTask["showroom"]): string {
-  if (showroom === "lpl" || showroom === "lph") return WHITE;
+  if (showroom === "lpl") return WHITE;
+  if (showroom === "lph") return LPH_INK;
   return SLATE;
 }
 

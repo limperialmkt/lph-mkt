@@ -274,7 +274,7 @@ export async function renderReportPng(report: DailyReport, tab: "morning" | "eve
   ctx.stroke();
   ctx.fillStyle = MUTED;
   ctx.font = `500 11px ${sans}`;
-  const stamp = submittedAt ? `Submitted ${phnomPenhStamp(submittedAt)} ICT` : "Draft · not submitted";
+  const stamp = submittedAt ? `Submitted ${phnomPenhStamp(submittedAt)}` : "Draft · not submitted";
   ctx.fillText(stamp, pad, height - 18);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));

@@ -490,7 +490,7 @@ export function ReportsView({ brand }: { brand: BrandId }) {
             <span className="report-sheet-rule" aria-hidden="true" />
             <span>
               {(tab === "morning" ? draft.morningSubmittedAt : draft.eveningSubmittedAt)
-                ? `Submitted ${phnomPenhStamp(tab === "morning" ? draft.morningSubmittedAt : draft.eveningSubmittedAt)} ICT`
+                ? `Submitted ${phnomPenhStamp(tab === "morning" ? draft.morningSubmittedAt : draft.eveningSubmittedAt)}`
                 : "Draft · not submitted"}
             </span>
           </footer>

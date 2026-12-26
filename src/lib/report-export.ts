@@ -16,12 +16,11 @@ const INK = "#16202a";
 const MUTED = "#5b6777";
 const LINE = "#e2e6ec";
 const ACCENT = "#2a5c63";
-const GOLD = "#6b4e0d";
-const TERRACOTTA = "#8a3d22";
 const SLATE = "#5b6777";
-const GOLD_BG = "rgba(184, 145, 40, 0.18)";
-const TERRACOTTA_BG = "rgba(197, 106, 69, 0.16)";
+const LPL_BG = "#111111";
+const LPH_BG = "#c56a45";
 const SLATE_BG = "#f1f4f8";
+const WHITE = "#ffffff";
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const source = text.trim();
@@ -70,14 +69,13 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 }
 
 function showroomInk(showroom: ReportTask["showroom"]): string {
-  if (showroom === "lpl") return GOLD;
-  if (showroom === "lph") return TERRACOTTA;
+  if (showroom === "lpl" || showroom === "lph") return WHITE;
   return SLATE;
 }
 
 function showroomFill(showroom: ReportTask["showroom"]): string {
-  if (showroom === "lpl") return GOLD_BG;
-  if (showroom === "lph") return TERRACOTTA_BG;
+  if (showroom === "lpl") return LPL_BG;
+  if (showroom === "lph") return LPH_BG;
   return SLATE_BG;
 }
 

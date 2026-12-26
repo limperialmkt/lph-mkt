@@ -185,17 +185,18 @@ export function CommandShell({
           <button type="button" className="name-pill" onClick={() => setNameOpen(true)}>
             {name || "Your name"}
           </button>
-          <a
-            className="btn primary new-post"
-            href={appPath(`/${brand}/calendar/?compose=1`)}
-            onClick={(event) => {
-              if (section !== "calendar") return;
-              event.preventDefault();
-              window.dispatchEvent(new Event("lph-new-post"));
-            }}
-          >
-            + New post
-          </a>
+          {section === "calendar" ? (
+            <a
+              className="btn primary new-post"
+              href={appPath(`/${brand}/calendar/?compose=1`)}
+              onClick={(event) => {
+                event.preventDefault();
+                window.dispatchEvent(new Event("lph-new-post"));
+              }}
+            >
+              + New post
+            </a>
+          ) : null}
         </header>
         <div className="stage-body">{children}</div>
       </div>

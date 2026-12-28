@@ -12,12 +12,30 @@ export const CANONICAL_TEAM: { email: string; name: string; greeting: string }[]
 ];
 
 export const ADS_QUICK_TASKS = [
-  "Monitor & optimize active ads",
+  "Publish posts",
   "Launch / boost campaign",
-  "Publish scheduled posts",
+  "Upload daily story (LPH & LPL)",
+  "Monitor & optimize active ads",
   "Review Meta ads performance",
-  "Check leads & inbox messages",
-];
+] as const;
+
+export const AD_OBJECTIVES = ["Message", "Engagement", "Awareness", "Traffic", "Leads"] as const;
+export const AD_PLATFORMS = ["Facebook", "Instagram", "TikTok", "Telegram"] as const;
+export const AD_FORMATS = ["Video", "Poster", "Carousel", "Album", "Reel"] as const;
+export const AD_STATUSES = ["running", "paused", "ended"] as const;
+export type AdStatus = (typeof AD_STATUSES)[number];
+
+export type ActiveAd = {
+  id: string;
+  title: string;
+  showroom: BrandId;
+  objective: string;
+  platform: string;
+  format: string;
+  startDate: string;
+  status: AdStatus;
+  calendarPostId?: string;
+};
 
 export const EVENING_STATUSES = ["Done", "In progress", "Pending review", "Blocked"] as const;
 export type EveningStatus = (typeof EVENING_STATUSES)[number];
@@ -46,6 +64,7 @@ export type DailyReport = {
   eveningTasks: ReportTask[];
   eveningSubmittedAt: string;
   updatedAt: string;
+  activeAds?: ActiveAd[];
 };
 
 export type ReportMember = {
@@ -59,6 +78,8 @@ export type CalendarPick = {
   postDate: string;
   format: string;
   title: string;
+  boost: boolean;
+  boostObjective: string;
 };
 
 const MORNING_LINES = [
@@ -196,15 +217,82 @@ export function shiftIsoDate(iso: string, days: number): string {
 }
 
 export function emptyReport(ownerEmail: string, ownerName: string, date: string): DailyReport {
+  const email = normalizeEmail(ownerEmail);
   return {
-    ownerEmail: normalizeEmail(ownerEmail),
-    ownerName: canonicalName(ownerEmail, ownerName),
+    ownerEmail: email,
+    ownerName: canonicalName(email, ownerName),
     date,
     morningTasks: [],
     morningSubmittedAt: "",
     eveningTasks: [],
     eveningSubmittedAt: "",
     updatedAt: "",
+    ...(isAdsReporter(email) ? { activeAds: [] } : {}),
+  };
+}
+
+export function newAdId(): string {
+  return `ad-${crypto.randomUUID()}`;
+}
+
+export function adFormatFromPost(format: string): string {
+  const value = format.toLowerCase();
+  if (value.includes("reel")) return "Reel";
+  if (value.includes("carousel")) return "Carousel";
+  if (value.includes("album")) return "Album";
+  if (value.includes("poster") || value.includes("story")) return "Poster";
+  if (value.includes("video")) return "Video";
+  return "Video";
+}
+
+export function adObjectiveFromPost(objective: string): string {
+  const value = objective.trim();
+  return (AD_OBJECTIVES as readonly string[]).includes(value) ? value : "Message";
+}
+
+export function runningDayCount(startDate: string, reportDate: string): number {
+  if (!isIsoDate(startDate) || !isIsoDate(reportDate) || reportDate < startDate) return 0;
+  const start = Date.parse(`${startDate}T00:00:00Z`);
+  const end = Date.parse(`${reportDate}T00:00:00Z`);
+  return Math.floor((end - start) / 86400000) + 1;
+}
+
+export function startedDayLabel(iso: string): string {
+  if (!isIsoDate(iso)) return "";
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+export function carriedOverLabel(fromDate: string, reportDate: string): string {
+  if (!fromDate) return "";
+  if (fromDate === shiftIsoDate(reportDate, -1)) return "Carried over from yesterday";
+  return `Carried over from ${startedDayLabel(fromDate)}`;
+}
+
+export function carryRunningAds(previous: DailyReport | undefined): ActiveAd[] {
+  return (previous?.activeAds ?? [])
+    .filter((ad) => ad.status === "running" && ad.title.trim())
+    .map((ad) => ({ ...ad }));
+}
+
+export function upsertActiveAd(ads: ActiveAd[], next: ActiveAd): ActiveAd[] {
+  const duplicate = ads.some((ad) =>
+    next.calendarPostId ? ad.calendarPostId === next.calendarPostId : ad.title === next.title && ad.showroom === next.showroom && ad.status === "running",
+  );
+  return duplicate ? ads : [...ads, next];
+}
+
+export function activeAdFromPick(pick: CalendarPick, reportDate: string): ActiveAd {
+  return {
+    id: newAdId(),
+    title: pick.title,
+    showroom: pick.showroom,
+    objective: adObjectiveFromPost(pick.boostObjective),
+    platform: "Facebook",
+    format: adFormatFromPost(pick.format),
+    startDate: reportDate,
+    status: "running",
+    calendarPostId: pick.id,
   };
 }
 

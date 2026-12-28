@@ -2,9 +2,13 @@ import {
   canonicalName,
   doneCount,
   hasKhmer,
+  isAdsReporter,
   phnomPenhStamp,
   reportDateParts,
+  runningDayCount,
   showroomLabel,
+  startedDayLabel,
+  type ActiveAd,
   type DailyReport,
   type ReportTask,
 } from "./reports";
@@ -14,8 +18,11 @@ const SCALE = 2;
 const CARD = "#ffffff";
 const INK = "#16202a";
 const MUTED = "#5b6777";
-const LINE = "#e2e6ec";
-const ACCENT = "#2a5c63";
+const LINE = "#eadfe6";
+const ACCENT = "#5B2C4D";
+const ACCENT_DEEP = "#48203C";
+const ACCENT_SOFT = "#F4EAF1";
+const LINE_WARM = "#eadfe6";
 const SLATE = "#5b6777";
 const LPL_BG = "#111111";
 const LPH_BG = "#FF9E1B";
@@ -82,7 +89,7 @@ function showroomFill(showroom: ReportTask["showroom"]): string {
 }
 
 function statusColors(status: string): { fill: string; ink: string } {
-  if (status === "Done") return { fill: "#e8f2f3", ink: "#2a5c63" };
+  if (status === "Done") return { fill: ACCENT_SOFT, ink: ACCENT_DEEP };
   if (status === "In progress") return { fill: "#eef3f8", ink: "#34556b" };
   if (status === "Pending review") return { fill: "#f7f0dc", ink: "#6b4e0d" };
   if (status === "Blocked") return { fill: "#f8ebe6", ink: "#8a3d22" };
@@ -112,6 +119,59 @@ function drawPill(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
   return width;
 }
 
+function drawActiveAd(
+  ctx: CanvasRenderingContext2D,
+  ad: ActiveAd,
+  reportDate: string,
+  pad: number,
+  y: number,
+  inner: number,
+  sans: string,
+  khmer: string,
+) {
+  const bodyX = pad;
+  ctx.fillStyle = INK;
+  ctx.font = titleFont(sans, khmer, ad.title);
+  let lineY = y;
+  for (const line of wrapText(ctx, ad.title, inner - 92)) {
+    ctx.fillText(line, bodyX, lineY);
+    lineY += 20;
+  }
+  let tagX = bodyX;
+  tagX += drawPill(ctx, showroomLabel(ad.showroom), tagX, lineY, showroomFill(ad.showroom), showroomInk(ad.showroom), `700 11px ${sans}`) + 8;
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 11px ${sans}`;
+  ctx.fillText(`${ad.objective} · ${ad.platform} · ${ad.format}`, tagX, lineY);
+  lineY += 20;
+  const started = startedDayLabel(ad.startDate);
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 11px ${sans}`;
+  const startText = started ? `Started ${started}` : "Started";
+  ctx.fillText(startText, bodyX, lineY);
+  const day = runningDayCount(ad.startDate, reportDate);
+  if (day > 0) {
+    drawPill(ctx, `Day ${day}`, bodyX + ctx.measureText(startText).width + 10, lineY, ACCENT_SOFT, ACCENT_DEEP, `700 11px ${sans}`);
+  }
+  const statusLabel = ad.status === "running" ? "Running" : ad.status === "paused" ? "Paused" : "Ended";
+  ctx.font = `700 11px ${sans}`;
+  const statusW = ctx.measureText(statusLabel).width + (ad.status === "running" ? 28 : 16);
+  const statusX = WIDTH - pad - statusW;
+  roundRect(ctx, statusX, lineY - 13, statusW, 18, 9);
+  ctx.fillStyle = "#f1f4f8";
+  ctx.fill();
+  if (ad.status === "running") {
+    ctx.beginPath();
+    ctx.fillStyle = ACCENT;
+    ctx.arc(statusX + 10, lineY - 4, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = MUTED;
+    ctx.fillText(statusLabel, statusX + 18, lineY);
+  } else {
+    ctx.fillStyle = MUTED;
+    ctx.fillText(statusLabel, statusX + 8, lineY);
+  }
+}
+
 function titleFont(sans: string, khmer: string, title: string): string {
   return hasKhmer(title) ? `600 16px ${khmer}, ${sans}` : `600 16px ${sans}`;
 }
@@ -137,6 +197,7 @@ export async function renderReportPng(report: DailyReport, tab: "morning" | "eve
   const inner = WIDTH - pad * 2 - 46;
   const parts = reportDateParts(report.date);
   const submittedAt = tab === "morning" ? report.morningSubmittedAt : report.eveningSubmittedAt;
+  const ads = isAdsReporter(report.ownerEmail) ? (report.activeAds ?? []).filter((ad) => ad.title.trim()) : [];
 
   let height = 168;
   if (tab === "evening") height += 36;
@@ -153,6 +214,13 @@ export async function renderReportPng(report: DailyReport, tab: "morning" | "eve
       height += wrapText(ctx, note, inner).length * 18 + 6;
     }
     height += 22;
+  }
+  if (ads.length > 0) {
+    height += 42;
+    for (const ad of ads) {
+      ctx.font = titleFont(sans, khmer, ad.title);
+      height += wrapText(ctx, ad.title, inner - 92).length * 20 + 52;
+    }
   }
   height += 58;
 
@@ -202,7 +270,7 @@ export async function renderReportPng(report: DailyReport, tab: "morning" | "eve
     const barX = pad + 118;
     const barW = WIDTH - pad - barX;
     roundRect(ctx, barX, y - 10, barW, 8, 4);
-    ctx.fillStyle = "#e8f2f3";
+    ctx.fillStyle = ACCENT_SOFT;
     ctx.fill();
     if (tasks.length > 0 && done > 0) {
       roundRect(ctx, barX, y - 10, Math.max(8, (barW * done) / tasks.length), 8, 4);
@@ -241,7 +309,7 @@ export async function renderReportPng(report: DailyReport, tab: "morning" | "eve
     }
     const day = task.calendarPostId ? dayCounts[task.calendarPostId] ?? 0 : 0;
     if (day > 0) {
-      drawPill(ctx, `Day ${day}`, tagX, y, "#e8f2f3", ACCENT, `700 11px ${sans}`);
+      drawPill(ctx, `Day ${day}`, tagX, y, ACCENT_SOFT, ACCENT_DEEP, `700 11px ${sans}`);
     }
     y += 24;
     ctx.fillStyle = INK;
@@ -266,6 +334,26 @@ export async function renderReportPng(report: DailyReport, tab: "morning" | "eve
     }
     y += 18;
   });
+
+  if (ads.length > 0) {
+    y += 6;
+    ctx.strokeStyle = LINE;
+    ctx.beginPath();
+    ctx.moveTo(pad, y);
+    ctx.lineTo(WIDTH - pad, y);
+    ctx.stroke();
+    y += 24;
+    const running = ads.filter((ad) => ad.status === "running").length;
+    ctx.fillStyle = ACCENT;
+    ctx.font = `700 11px ${sans}`;
+    ctx.fillText(`ACTIVE ADS · ${running} RUNNING`, pad, y);
+    y += 22;
+    for (const ad of ads) {
+      drawActiveAd(ctx, ad, report.date, pad, y, inner, sans, khmer);
+      ctx.font = titleFont(sans, khmer, ad.title);
+      y += wrapText(ctx, ad.title, inner - 92).length * 20 + 52;
+    }
+  }
 
   ctx.strokeStyle = ACCENT;
   ctx.beginPath();

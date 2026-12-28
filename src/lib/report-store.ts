@@ -7,9 +7,13 @@ import {
   CANONICAL_TEAM,
   canonicalName,
   emptyReport,
+  carryRunningAds,
+  isAdsReporter,
   isReportAdmin,
   normalizeEmail,
   reportDocId,
+  type ActiveAd,
+  type AdStatus,
   type CalendarPick,
   type DailyReport,
   type EveningStatus,
@@ -61,18 +65,45 @@ function mapTask(raw: unknown): ReportTask | null {
   };
 }
 
+function asAdStatus(value: unknown): AdStatus {
+  return value === "paused" || value === "ended" ? value : "running";
+}
+
+function mapAd(raw: unknown): ActiveAd | null {
+  if (!raw || typeof raw !== "object") return null;
+  const ad = raw as Record<string, unknown>;
+  const title = asText(ad.title).trim();
+  const showroom = ad.showroom === "lpl" || ad.showroom === "lph" ? ad.showroom : null;
+  if (!title || !showroom) return null;
+  const calendarPostId = asText(ad.calendarPostId);
+  return {
+    id: asText(ad.id) || `ad-${crypto.randomUUID()}`,
+    title,
+    showroom,
+    objective: asText(ad.objective) || "Message",
+    platform: asText(ad.platform) || "Facebook",
+    format: asText(ad.format) || "Video",
+    startDate: asText(ad.startDate).slice(0, 10),
+    status: asAdStatus(ad.status),
+    ...(calendarPostId ? { calendarPostId } : {}),
+  };
+}
+
 function mapReport(raw: Record<string, unknown>, fallbackEmail: string, fallbackDate: string): DailyReport {
   const morning = Array.isArray(raw.morningTasks) ? raw.morningTasks.map(mapTask).filter((task): task is ReportTask => Boolean(task)) : [];
   const evening = Array.isArray(raw.eveningTasks) ? raw.eveningTasks.map(mapTask).filter((task): task is ReportTask => Boolean(task)) : [];
+  const ownerEmail = normalizeEmail(asText(raw.ownerEmail) || fallbackEmail);
+  const activeAds = Array.isArray(raw.activeAds) ? raw.activeAds.map(mapAd).filter((ad): ad is ActiveAd => Boolean(ad)) : [];
   return {
-    ownerEmail: normalizeEmail(asText(raw.ownerEmail) || fallbackEmail),
-    ownerName: canonicalName(asText(raw.ownerEmail) || fallbackEmail, asText(raw.ownerName)),
+    ownerEmail,
+    ownerName: canonicalName(ownerEmail, asText(raw.ownerName)),
     date: asText(raw.date).slice(0, 10) || fallbackDate,
     morningTasks: morning,
     morningSubmittedAt: asText(raw.morningSubmittedAt),
     eveningTasks: evening,
     eveningSubmittedAt: asText(raw.eveningSubmittedAt),
     updatedAt: asText(raw.updatedAt),
+    ...(isAdsReporter(ownerEmail) || activeAds.length > 0 ? { activeAds } : {}),
   };
 }
 
@@ -134,14 +165,22 @@ export async function loadReportsForOwner(email: string): Promise<DailyReport[]>
     .sort((left, right) => right.date.localeCompare(left.date));
 }
 
-export async function loadReport(date: string, email: string, name: string): Promise<DailyReport> {
+export async function loadReport(date: string, email: string, name: string): Promise<{ report: DailyReport; carriedFrom: string }> {
   const user = requireUser();
   const owner = normalizeEmail(email);
   if (!isReportAdmin(user.email) && owner !== user.email) throw new AppError(403, "You can only open your own reports.");
-  if (usingFallback()) return emptyReport(owner, name, date);
+  if (usingFallback()) return { report: emptyReport(owner, name, date), carriedFrom: "" };
   const row = await getDoc(doc(db(), "reports", reportDocId(date, owner)));
-  if (!row.exists()) return emptyReport(owner, name, date);
-  return mapReport(row.data() as Record<string, unknown>, owner, date);
+  if (row.exists()) return { report: mapReport(row.data() as Record<string, unknown>, owner, date), carriedFrom: "" };
+  const empty = emptyReport(owner, name, date);
+  if (!isAdsReporter(owner)) return { report: empty, carriedFrom: "" };
+  const prior = (await loadReportsForOwner(owner)).filter((report) => report.date < date);
+  const previous = prior[0];
+  const carried = carryRunningAds(previous);
+  return {
+    report: { ...empty, activeAds: carried },
+    carriedFrom: carried.length > 0 && previous ? previous.date : "",
+  };
 }
 
 export async function saveReport(report: DailyReport): Promise<DailyReport> {
@@ -172,6 +211,8 @@ export async function loadCalendarPicks(): Promise<CalendarPick[]> {
         postDate: post.postDate,
         format: post.format,
         title: pickTitle(post.title, post.productName, post.theme),
+        boost: post.boost,
+        boostObjective: post.boostObjective,
       })),
     );
   }
@@ -187,6 +228,8 @@ export async function loadCalendarPicks(): Promise<CalendarPick[]> {
         postDate: asText(data.postDate).slice(0, 10),
         format: asText(data.format),
         title: pickTitle(asText(data.title), asText(data.productName), asText(data.theme)),
+        boost: data.boost === true,
+        boostObjective: asText(data.boostObjective),
       } satisfies CalendarPick;
     })
     .filter((item): item is CalendarPick => Boolean(item))

@@ -5,9 +5,15 @@ import { getFirebaseAuth } from "../lib/firebase";
 import { readEditorName } from "../lib/editor";
 import { badgeDate, isIsoDate, longDate, phnomPenhDate, type BrandId } from "../lib/model";
 import {
+  AD_FORMATS,
+  AD_OBJECTIVES,
+  AD_PLATFORMS,
+  AD_STATUSES,
   ADS_QUICK_TASKS,
+  activeAdFromPick,
   calendarDayCount,
   canonicalName,
+  carriedOverLabel,
   cloneTasksForEvening,
   dateNavLabel,
   doneCount,
@@ -20,14 +26,19 @@ import {
   isAdsReporter,
   isReportAdmin,
   morningIsSubmitted,
+  newAdId,
   newTaskId,
   normalizeEmail,
   phnomPenhStamp,
   reportDateParts,
+  runningDayCount,
   shiftIsoDate,
   showroomLabel,
+  startedDayLabel,
   taskFromPick,
   titledTasks,
+  upsertActiveAd,
+  type ActiveAd,
   type CalendarPick,
   type DailyReport,
   type ReportMember,
@@ -83,6 +94,11 @@ export function ReportsView({ brand }: { brand: BrandId }) {
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
+  const [carriedFrom, setCarriedFrom] = useState("");
+  const [boostCustomOpen, setBoostCustomOpen] = useState(false);
+  const [boostCustomTitle, setBoostCustomTitle] = useState("");
+  const [boostCustomShowroom, setBoostCustomShowroom] = useState<"lpl" | "lph">(brand === "lpl" ? "lpl" : "lph");
+  const [boostCustomTab, setBoostCustomTab] = useState<Tab>("morning");
 
   const greeting = greetingFor(greetingName(user.email, user.name));
   const selectedMember = members.find((member) => member.email === selectedEmail) ?? {
@@ -91,8 +107,6 @@ export function ReportsView({ brand }: { brand: BrandId }) {
   };
   const ownCard = selectedEmail === user.email;
   const adsWorkflow = isAdsReporter(selectedEmail);
-  const canSubmitMorning = titledTasks(draft.morningTasks).length > 0;
-  const canSubmitEvening = titledTasks(draft.eveningTasks).length > 0;
   const dayCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const task of [...draft.morningTasks, ...draft.eveningTasks]) {
@@ -113,12 +127,14 @@ export function ReportsView({ brand }: { brand: BrandId }) {
     setDayReports(reports);
     setHistory(ownHistory);
     const owner = roster.find((member) => member.email === nextEmail) ?? { email: nextEmail, name: me.name };
-    const loaded = reports.find((report) => report.ownerEmail === nextEmail) ?? (await loadReport(nextDate, nextEmail, owner.name));
-    const next = { ...loaded, ownerName: canonicalName(nextEmail, loaded.ownerName || owner.name) };
+    const existing = reports.find((report) => report.ownerEmail === nextEmail);
+    const loaded = existing ? { report: existing, carriedFrom: "" } : await loadReport(nextDate, nextEmail, owner.name);
+    const next = { ...loaded.report, ownerName: canonicalName(nextEmail, loaded.report.ownerName || owner.name) };
     if (next.eveningTasks.length === 0 && next.morningTasks.length > 0 && !next.eveningSubmittedAt) {
       next.eveningTasks = cloneTasksForEvening(next.morningTasks);
     }
     setDraft(next);
+    setCarriedFrom(loaded.carriedFrom);
   }
 
   useEffect(() => {
@@ -150,50 +166,78 @@ export function ReportsView({ brand }: { brand: BrandId }) {
     updateTasks(which, tasks);
   }
 
-  async function persist(submit: "morning" | "evening" | null) {
-    if (!ownCard) return;
+  async function persist(submit: "morning" | "evening" | null, announce = true): Promise<DailyReport | null> {
+    if (!ownCard) return null;
     if (submit === "morning" && titledTasks(draft.morningTasks).length === 0) {
       setError("Add at least one task before submitting.");
-      return;
+      return null;
     }
     if (submit === "evening" && titledTasks(draft.eveningTasks).length === 0) {
       setError("Add at least one task before submitting.");
-      return;
+      return null;
     }
     setBusy(true);
     setError("");
     try {
       const stamp = new Date().toISOString();
+      const alreadyMorning = Boolean(draft.morningSubmittedAt);
+      const alreadyEvening = Boolean(draft.eveningSubmittedAt);
       const next: DailyReport = {
         ...draft,
         ownerEmail: user.email,
         ownerName: canonicalName(user.email, user.name || draft.ownerName),
         date,
-        morningSubmittedAt: submit === "morning" ? stamp : draft.morningSubmittedAt,
-        eveningSubmittedAt: submit === "evening" ? stamp : draft.eveningSubmittedAt,
+        morningSubmittedAt: submit === "morning" ? draft.morningSubmittedAt || stamp : draft.morningSubmittedAt,
+        eveningSubmittedAt: submit === "evening" ? draft.eveningSubmittedAt || stamp : draft.eveningSubmittedAt,
       };
       const saved = await saveReport(next);
       setDraft(saved);
+      setCarriedFrom("");
       await refresh(date, selectedEmail);
-      setToast(submit === "morning" ? "Morning Plan submitted." : submit === "evening" ? "Evening Results submitted." : "Draft saved.");
+      if (announce) {
+        if (submit === "morning") setToast(alreadyMorning ? "Morning Plan saved." : "Morning Plan submitted.");
+        else if (submit === "evening") setToast(alreadyEvening ? "Evening Results saved." : "Evening Results submitted.");
+        else setToast("Draft saved.");
+      }
+      return saved;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save that report.");
+      return null;
     } finally {
       setBusy(false);
     }
   }
 
-  async function exportCard(kind: "copy" | "save") {
-    setError("");
-    try {
-      const blob = await renderReportPng(draft, tab, dayCounts);
-      if (kind === "copy") {
-        const copied = await copyReportPng(blob);
-        setToast(copied ? "Copied image." : "Copy is not available in this browser. Use Save PNG.");
-        return;
+  async function exportCard(kind: "copy" | "save", report: DailyReport = draft) {
+    const blob = await renderReportPng(report, tab, dayCounts);
+    if (kind === "copy") {
+      const copied = await copyReportPng(blob);
+      setToast(copied ? "Copied image." : "Copy is not available in this browser. Use Save PNG.");
+      return;
+    }
+    const result = await saveOrShareReportPng(blob, reportFileName(report, tab));
+    setToast(result === "shared" ? "Ready to share." : "PNG saved.");
+  }
+
+  async function submitAndExport(kind: "copy" | "save") {
+    const tasksForTab = tab === "morning" ? draft.morningTasks : draft.eveningTasks;
+    if (titledTasks(tasksForTab).length === 0) {
+      setError("Add at least one task before submitting.");
+      return;
+    }
+    if (!ownCard) {
+      setError("");
+      try {
+        await exportCard(kind);
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Could not export that card.");
       }
-      const result = await saveOrShareReportPng(blob, reportFileName(draft, tab));
-      setToast(result === "shared" ? "Ready to share." : "PNG saved.");
+      return;
+    }
+    const saved = await persist(tab, false);
+    if (!saved) return;
+    try {
+      await exportCard(kind, saved);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not export that card.");
     }
@@ -206,9 +250,13 @@ export function ReportsView({ brand }: { brand: BrandId }) {
 
   function openPicker(mode: Tab, intent: "publish" | "boost" | null = null) {
     setPickIntent(intent);
-    setPickFilter(intent && (otherShowroom === "lpl" || otherShowroom === "lph") ? otherShowroom : "all");
+    setPickFilter("all");
     setPickQuery("");
     setPickMode(mode);
+  }
+
+  function rememberBoost(ad: ActiveAd) {
+    setDraft((current) => ({ ...current, activeAds: upsertActiveAd(current.activeAds ?? [], ad) }));
   }
 
   function addPick(pick: CalendarPick) {
@@ -223,12 +271,53 @@ export function ReportsView({ brand }: { brand: BrandId }) {
     task.title = title;
     if (pickMode === "evening") task.status = "In progress";
     updateTasks(pickMode, [...tasks, task]);
+    if (pickIntent === "boost") rememberBoost(activeAdFromPick(pick, date));
     closePicker();
   }
 
   function addWithoutCalendar() {
-    addQuickTask(pickIntent === "boost" ? "Launch / boost campaign" : "Publish scheduled posts");
+    if (pickIntent === "boost") {
+      setBoostCustomTab(pickMode ?? tab);
+      closePicker();
+      setBoostCustomTitle("");
+      setBoostCustomShowroom(otherShowroom === "lpl" ? "lpl" : "lph");
+      setBoostCustomOpen(true);
+      return;
+    }
+    addQuickTask("Publish posts");
     closePicker();
+  }
+
+  function addCustomBoost() {
+    const title = boostCustomTitle.trim();
+    if (!title) return;
+    const tasks = boostCustomTab === "morning" ? draft.morningTasks : draft.eveningTasks;
+    const taskTitle = title.startsWith("Boost:") ? title : `Boost: ${title}`;
+    const task: ReportTask = {
+      id: newTaskId(),
+      kind: "other",
+      calendarPostId: "",
+      showroom: boostCustomShowroom,
+      postDate: date,
+      format: "",
+      title: taskTitle,
+      note: "",
+      status: boostCustomTab === "evening" ? "In progress" : "",
+      resultNote: "",
+    };
+    updateTasks(boostCustomTab, [...tasks, task]);
+    rememberBoost({
+      id: newAdId(),
+      title,
+      showroom: boostCustomShowroom,
+      objective: "Message",
+      platform: "Facebook",
+      format: "Video",
+      startDate: date,
+      status: "running",
+    });
+    setBoostCustomOpen(false);
+    setBoostCustomTitle("");
   }
 
   function addQuickTask(title: string) {
@@ -268,12 +357,17 @@ export function ReportsView({ brand }: { brand: BrandId }) {
     setOtherNote("");
   }
 
-  const visiblePicks = picks.filter((pick) => {
-    if (pickFilter !== "all" && pick.showroom !== pickFilter) return false;
-    const q = pickQuery.trim().toLowerCase();
-    if (!q) return true;
-    return [pick.title, pick.format, pick.postDate, showroomLabel(pick.showroom)].join(" ").toLowerCase().includes(q);
-  });
+  const visiblePicks = picks
+    .filter((pick) => {
+      if (pickFilter !== "all" && pick.showroom !== pickFilter) return false;
+      const q = pickQuery.trim().toLowerCase();
+      if (!q) return true;
+      return [pick.title, pick.format, pick.postDate, showroomLabel(pick.showroom)].join(" ").toLowerCase().includes(q);
+    })
+    .sort((left, right) => {
+      if (pickIntent === "boost" && left.boost !== right.boost) return left.boost ? -1 : 1;
+      return left.postDate.localeCompare(right.postDate) || left.title.localeCompare(right.title);
+    });
 
   const morningCount = members.filter((member) => morningIsSubmitted(dayReports.find((report) => report.ownerEmail === member.email))).length;
   const eveningCount = members.filter((member) => eveningIsSubmitted(dayReports.find((report) => report.ownerEmail === member.email))).length;
@@ -352,14 +446,6 @@ export function ReportsView({ brand }: { brand: BrandId }) {
               <span className={eveningIsSubmitted(draft) ? "chip on" : "chip"}>Evening {eveningIsSubmitted(draft) ? "submitted" : "draft"}</span>
             </div>
           </div>
-          <div className="head-actions">
-            <button type="button" className="btn" onClick={() => void exportCard("copy")}>
-              Copy image
-            </button>
-            <button type="button" className="btn" onClick={() => void exportCard("save")}>
-              Save PNG
-            </button>
-          </div>
         </div>
         <div className="report-tabs" role="tablist">
           <button type="button" className={tab === "morning" ? "btn primary" : "btn"} onClick={() => setTab("morning")}>
@@ -417,7 +503,7 @@ export function ReportsView({ brand }: { brand: BrandId }) {
                     <div className="report-task-top">
                       <span className={`showroom-pill pill-${task.showroom}`}>{showroomLabel(task.showroom)}</span>
                       {task.format ? <span className="chip">{task.format}</span> : null}
-                      {task.calendarPostId && dayCounts[task.calendarPostId] ? <span className="chip">Day {dayCounts[task.calendarPostId]}</span> : null}
+                      {task.calendarPostId && dayCounts[task.calendarPostId] ? <span className="report-day-pill">Day {dayCounts[task.calendarPostId]}</span> : null}
                       {task.postDate && isIsoDate(task.postDate) ? <span className="quiet">{badgeDate(task.postDate)}</span> : null}
                     </div>
                     <strong className={hasKhmer(task.title) ? "km" : undefined}>{task.title}</strong>
@@ -486,6 +572,32 @@ export function ReportsView({ brand }: { brand: BrandId }) {
               );
             })}
           </ol>
+          {adsWorkflow && (draft.activeAds?.length ?? 0) > 0 ? (
+            <div className="report-active-ads">
+              <p className="report-active-ads-kicker">
+                Active Ads · {(draft.activeAds ?? []).filter((ad) => ad.status === "running").length} running
+              </p>
+              {(draft.activeAds ?? []).map((ad) => (
+                <div key={ad.id} className="report-active-ad">
+                  <strong className={hasKhmer(ad.title) ? "km" : undefined}>{ad.title}</strong>
+                  <div className="report-task-top">
+                    <span className={`showroom-pill pill-${ad.showroom}`}>{showroomLabel(ad.showroom)}</span>
+                    <span className="quiet">
+                      {ad.objective} · {ad.platform} · {ad.format}
+                    </span>
+                  </div>
+                  <div className="report-active-ad-meta">
+                    <span className="quiet">{ad.startDate ? `Started ${startedDayLabel(ad.startDate)}` : "Started"}</span>
+                    {runningDayCount(ad.startDate, date) > 0 ? <span className="report-day-pill">Day {runningDayCount(ad.startDate, date)}</span> : null}
+                    <span className={`report-running-pill status-${ad.status}`}>
+                      {ad.status === "running" ? <i aria-hidden="true" /> : null}
+                      {ad.status === "running" ? "Running" : ad.status === "paused" ? "Paused" : "Ended"}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
           <footer className="report-sheet-stamp">
             <span className="report-sheet-rule" aria-hidden="true" />
             <span>
@@ -513,7 +625,7 @@ export function ReportsView({ brand }: { brand: BrandId }) {
                   type="button"
                   className="chip"
                   onClick={() => {
-                    if (title === "Publish scheduled posts") openPicker(tab, "publish");
+                    if (title === "Publish posts") openPicker(tab, "publish");
                     else if (title === "Launch / boost campaign") openPicker(tab, "boost");
                     else addQuickTask(title);
                   }}
@@ -523,6 +635,182 @@ export function ReportsView({ brand }: { brand: BrandId }) {
               ))}
             </div>
           </div>
+        ) : null}
+
+        {adsWorkflow ? (
+          <section className="report-ads-editor">
+            <div className="panel-head">
+              <div>
+                <h3>Active Ads</h3>
+                {carriedFrom ? <p className="quiet">{carriedOverLabel(carriedFrom, date)}</p> : null}
+              </div>
+              {ownCard ? (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() =>
+                    setDraft((current) => ({
+                      ...current,
+                      activeAds: [
+                        ...(current.activeAds ?? []),
+                        {
+                          id: newAdId(),
+                          title: "",
+                          showroom: otherShowroom === "lpl" ? "lpl" : "lph",
+                          objective: "Message",
+                          platform: "Facebook",
+                          format: "Video",
+                          startDate: date,
+                          status: "running",
+                        },
+                      ],
+                    }))
+                  }
+                >
+                  + Add active ad
+                </button>
+              ) : null}
+            </div>
+            {(draft.activeAds ?? []).length === 0 ? <p className="quiet">No active ads yet.</p> : null}
+            {(draft.activeAds ?? []).map((ad, index) => (
+              <div key={ad.id} className="report-ad-row">
+                <label>
+                  Title
+                  <input
+                    value={ad.title}
+                    disabled={!ownCard}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        activeAds: (current.activeAds ?? []).map((item, itemIndex) => (itemIndex === index ? { ...item, title: event.target.value } : item)),
+                      }))
+                    }
+                  />
+                </label>
+                <label>
+                  Showroom
+                  <select
+                    value={ad.showroom}
+                    disabled={!ownCard}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        activeAds: (current.activeAds ?? []).map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, showroom: event.target.value === "lpl" ? "lpl" : "lph" } : item,
+                        ),
+                      }))
+                    }
+                  >
+                    <option value="lpl">Limperial Luxury</option>
+                    <option value="lph">LP Home</option>
+                  </select>
+                </label>
+                <label>
+                  Objective
+                  <select
+                    value={ad.objective}
+                    disabled={!ownCard}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        activeAds: (current.activeAds ?? []).map((item, itemIndex) => (itemIndex === index ? { ...item, objective: event.target.value } : item)),
+                      }))
+                    }
+                  >
+                    {AD_OBJECTIVES.map((objective) => (
+                      <option key={objective}>{objective}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Platform
+                  <select
+                    value={ad.platform}
+                    disabled={!ownCard}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        activeAds: (current.activeAds ?? []).map((item, itemIndex) => (itemIndex === index ? { ...item, platform: event.target.value } : item)),
+                      }))
+                    }
+                  >
+                    {AD_PLATFORMS.map((platform) => (
+                      <option key={platform}>{platform}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Type / Format
+                  <select
+                    value={ad.format}
+                    disabled={!ownCard}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        activeAds: (current.activeAds ?? []).map((item, itemIndex) => (itemIndex === index ? { ...item, format: event.target.value } : item)),
+                      }))
+                    }
+                  >
+                    {AD_FORMATS.map((format) => (
+                      <option key={format}>{format}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Start date
+                  <input
+                    type="date"
+                    value={ad.startDate}
+                    disabled={!ownCard}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        activeAds: (current.activeAds ?? []).map((item, itemIndex) => (itemIndex === index ? { ...item, startDate: event.target.value } : item)),
+                      }))
+                    }
+                  />
+                  {runningDayCount(ad.startDate, date) > 0 ? <span className="report-day-pill">Day {runningDayCount(ad.startDate, date)}</span> : null}
+                </label>
+                <label>
+                  Status
+                  <select
+                    value={ad.status}
+                    disabled={!ownCard}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        activeAds: (current.activeAds ?? []).map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, status: event.target.value === "paused" || event.target.value === "ended" ? event.target.value : "running" }
+                            : item,
+                        ),
+                      }))
+                    }
+                  >
+                    {AD_STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {status === "running" ? "Running" : status === "paused" ? "Paused" : "Ended"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {ownCard ? (
+                  <button
+                    type="button"
+                    className="btn quiet"
+                    onClick={() =>
+                      setDraft((current) => ({
+                        ...current,
+                        activeAds: (current.activeAds ?? []).filter((_, itemIndex) => itemIndex !== index),
+                      }))
+                    }
+                  >
+                    Delete
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </section>
         ) : null}
 
         {ownCard ? (
@@ -546,19 +834,26 @@ export function ReportsView({ brand }: { brand: BrandId }) {
                 </button>
               </>
             )}
-            <button type="button" className="btn" disabled={busy} onClick={() => void persist(null)}>
+            <button type="button" className="btn quiet" disabled={busy} onClick={() => void persist(null)}>
               Save draft
             </button>
-            <button
-              type="button"
-              className="btn primary"
-              disabled={busy || (tab === "morning" ? !canSubmitMorning : !canSubmitEvening)}
-              onClick={() => void persist(tab)}
-            >
-              {tab === "morning" ? "Submit Morning Plan" : "Submit Evening Results"}
+            <button type="button" className="btn" disabled={busy} onClick={() => void submitAndExport("save")}>
+              Save PNG
+            </button>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => void submitAndExport("copy")}>
+              {(tab === "morning" ? draft.morningSubmittedAt : draft.eveningSubmittedAt) ? "Save & Copy image" : "Submit & Copy image"}
             </button>
           </div>
-        ) : null}
+        ) : (
+          <div className="report-actions">
+            <button type="button" className="btn" disabled={busy} onClick={() => void submitAndExport("save")}>
+              Save PNG
+            </button>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => void submitAndExport("copy")}>
+              Copy image
+            </button>
+          </div>
+        )}
       </section>
 
       {admin
@@ -609,10 +904,11 @@ export function ReportsView({ brand }: { brand: BrandId }) {
             </label>
             <div className="report-pick-list">
               {visiblePicks.map((pick) => (
-                <button key={pick.id} type="button" className="report-pick" onClick={() => addPick(pick)}>
+                <button key={pick.id} type="button" className={pickIntent === "boost" && pick.boost ? "report-pick boost" : "report-pick"} onClick={() => addPick(pick)}>
                   <span className={`showroom-pill pill-${pick.showroom}`}>{showroomLabel(pick.showroom)}</span>
                   <span>{badgeDate(pick.postDate)}</span>
                   <span>{pick.format}</span>
+                  {pickIntent === "boost" && pick.boost ? <span className="report-day-pill">Planned boost</span> : null}
                   <strong>{pick.title}</strong>
                 </button>
               ))}
@@ -626,6 +922,35 @@ export function ReportsView({ brand }: { brand: BrandId }) {
               Close
             </button>
           </div>
+        </div>
+      ) : null}
+
+      {boostCustomOpen ? (
+        <div className="name-modal" onMouseDown={() => setBoostCustomOpen(false)}>
+          <form
+            className="name-card"
+            onMouseDown={(event) => event.stopPropagation()}
+            onSubmit={(event) => {
+              event.preventDefault();
+              addCustomBoost();
+            }}
+          >
+            <h2>Add boost without calendar post</h2>
+            <label>
+              Title
+              <input value={boostCustomTitle} onChange={(event) => setBoostCustomTitle(event.target.value)} required />
+            </label>
+            <label>
+              Showroom
+              <select value={boostCustomShowroom} onChange={(event) => setBoostCustomShowroom(event.target.value === "lpl" ? "lpl" : "lph")}>
+                <option value="lpl">Limperial Luxury</option>
+                <option value="lph">LP Home</option>
+              </select>
+            </label>
+            <button className="btn primary" type="submit">
+              Add boost
+            </button>
+          </form>
         </div>
       ) : null}
 

@@ -14,10 +14,13 @@ export function StrategyBanner({
   const phone = posts.filter((post) => post.format.toLowerCase().includes("reel") && members.find((member) => member.id === post.roles.shoot)?.name === "Sreynich").length;
   const pro = posts.filter((post) => post.format.toLowerCase().includes("reel") && members.find((member) => member.id === post.roles.shoot)?.name === "Mengheang").length;
   const rows = januaryWorkload(posts[0]?.brandId === "lph" ? "lph" : "lpl", posts, members);
+  const brand = posts[0]?.brandId === "lph" ? "lph" : "lpl";
   const focus =
-    phone === 0
-      ? "Mengheang shoots the Reels and the stills for Pisey's posters."
-      : `Sreynich shoots the phone Reels. Mengheang shoots the hero Reel (${pro}) and the stills for Pisey's posters.`;
+    brand === "lph"
+      ? "Sreynich shoots the phone Reels. Mengheang shoots the stills for Pisey's posters."
+      : phone === 0
+        ? "Mengheang shoots the Reels and the stills for Pisey's posters."
+        : `Sreynich shoots the phone Reels. Mengheang shoots the hero Reel (${pro}) and the stills for Pisey's posters.`;
   return (
     <details className="strategy" open>
       <summary>Jan 2027 Strategy & Boost Focus</summary>

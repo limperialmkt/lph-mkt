@@ -93,24 +93,16 @@ const WEEKS: Record<BrandId, { label: string; summary: string }[]> = {
   ],
   lph: [
     {
-      label: "1–2 Jan · New Year, New Sofa Energy",
-      summary: "A cheerful New Year reel, then a playful sofa comparison of Milano, Lord, and Luna.",
+      label: "Fri, 1 Jan · New Year",
+      summary: "New Year event poster only.",
     },
     {
-      label: "4–10 Jan · Reviews and comparisons",
-      summary: "A sit test, the 7 Jan remembrance poster, and the upgraded bed review.",
+      label: "4-15 Jan · New Year Sale",
+      summary: "Sofa-set sale launch on Mon 4 Jan, sit test, guest-sofa Reel, Turkey or Malaysia comparison, and last call on Thu 14 Jan. Remembrance poster on Thu 7 Jan.",
     },
     {
-      label: "11–17 Jan · Real Reviews, Real Comfort",
-      summary: "Mengheang's one LP Home hero Reel, cosy-corner stills, and a phone dinner tour.",
-    },
-    {
-      label: "18–24 Jan · Pre-CNY Home Refresh",
-      summary: "A phone living-room refresh, a modern carousel, and round two of which corner wins.",
-    },
-    {
-      label: "28–30 Jan · Countdown to CNY Hosting",
-      summary: "Bundle stills from the photo batch, then a phone tour of a hosting-ready home.",
+      label: "16 Jan-5 Feb · Chinese New Year",
+      summary: "Dining-table launch on Sat 16 Jan, reunion-table styling, family-dinner album, and a hosting-ready home tour on Sat 30 Jan.",
     },
   ],
 };
@@ -123,11 +115,12 @@ const NOTES: Record<BrandId, string[]> = {
     "Devit confirms availability before each shoot.",
   ],
   lph: [
-    "Captions are written by Sopheak or Vakhim. Titles, briefs, and notes stay in English until then.",
+    "Captions are written by Sopheak or Vakhim. Titles, briefs and notes stay in English until then.",
     "Thu, 7 Jan 2027 is a remembrance poster only: no product, no promotion, and no boost.",
-    "The 12 Jan crystal chandelier Reel uses the verified catalog photos, or new shots from that session.",
     "Mengheang shoots the stills for Pisey's posters.",
-    "Devit confirms availability before each shoot.",
+    "Twin Dining Table is included in the Chinese New Year promotion. Its discount is still to be confirmed.",
+    "No posts on Sat, 2 Jan 2027 or Sun, 3 Jan 2027.",
+    "Team workload: Sreynich 7 phone Reels · Mengheang stills photography for Pisey's posters · Pisey 6 posters and poster albums, plus the 12 Jan Reel cover · Vakhim posting and 8 multi-product boosts · Sales team optional presenter",
   ],
 };
 
@@ -273,7 +266,7 @@ function buildMonth(brand: BrandId, posts: JanuaryPost[], strategy: MonthStrateg
       captionKhmer: "",
       captionEnglish: "",
       hashtags: "",
-      status: post.status,
+      status: brand === "lph" ? "Planned" : post.status,
       boost: post.boost,
       boostObjective: post.boost ? post.boostObjective : "None (organic)",
       roles: assignments(post),
@@ -326,7 +319,7 @@ export function buildJanuarySeed(): { team: TeamMember[]; months: SeedMonth[] } 
   const lpl = JANUARY_POSTS.lpl;
   const lph = JANUARY_POSTS.lph;
   assertPlan("lpl", lpl, { posts: 13, pro: 8, phone: 0, design: 5, boosts: 8 });
-  assertPlan("lph", lph, { posts: 13, pro: 1, phone: 8, design: 4, boosts: 8 });
+  assertPlan("lph", lph, { posts: 13, pro: 0, phone: 7, design: 6, boosts: 8 });
   const analysis = JANUARY_ANALYSIS;
   return {
     team: SEEDED_TEAM,

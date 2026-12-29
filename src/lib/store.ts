@@ -303,6 +303,9 @@ export async function ensureSeed(): Promise<void> {
       const months = await getDocs(collection(db(), "months"));
       if (!months.empty) {
         fallbackMode = false;
+        await applyLphJanuaryPlan().catch((error: unknown) => {
+          console.warn("Could not apply the approved January 2027 LP Home plan.", error);
+        });
         const performance = await getDocs(collection(db(), "performance"));
         if (performance.empty && canWritePerformance()) {
           const batch = writeBatch(db());
@@ -314,7 +317,7 @@ export async function ensureSeed(): Promise<void> {
       }
       const seed = buildJanuarySeed();
       const batch = writeBatch(db());
-      batch.set(doc(db(), "meta", "app"), { calendarSeedVersion: seedVersion(), seededAt: nowIso() });
+      batch.set(doc(db(), "meta", "app"), { calendarSeedVersion: seedVersion(), lphJanuaryPlan: LPH_JANUARY_PLAN, seededAt: nowIso() });
       for (const [index, member] of seed.team.entries()) {
         batch.set(doc(db(), "team", member.id), { name: member.name, sortOrder: index + 1 });
       }
@@ -337,6 +340,60 @@ export async function ensureSeed(): Promise<void> {
 
 function seedVersion(): string {
   return "8";
+}
+
+const LPH_JANUARY_PLAN = "lph-jan-2027-approved";
+
+function seedPostEdited(data: Record<string, unknown>): boolean {
+  const comments = Array.isArray(data.comments) ? data.comments : [];
+  const activity = Array.isArray(data.activity) ? data.activity : [];
+  return Boolean(asText(data.updatedBy) || asText(data.updatedAt) || asText(data.photoUpdatedAt) || comments.length || activity.length);
+}
+
+async function applyLphJanuaryPlan(): Promise<void> {
+  const meta = await getDoc(doc(db(), "meta", "app"));
+  if (meta.exists() && asText(meta.data().lphJanuaryPlan) === LPH_JANUARY_PLAN) return;
+  const month = buildJanuarySeed().months.find((item) => item.brandId === "lph");
+  if (!month) return;
+  const existing = await getDocs(query(collection(db(), "posts"), where("monthId", "==", month.id)));
+  const byId = new Map(existing.docs.map((item) => [item.id, item]));
+  const keepIds = new Set(month.posts.map((post) => post.id));
+  const batch = writeBatch(db());
+  for (const post of month.posts) {
+    const row = byId.get(post.id);
+    if (row && seedPostEdited(row.data() as Record<string, unknown>)) continue;
+    batch.set(doc(db(), "posts", post.id), postPayload(post));
+  }
+  for (const row of existing.docs) {
+    if (keepIds.has(row.id)) continue;
+    if (!/^lph-2027-01-\d{4}-\d{2}-\d{2}$/.test(row.id)) continue;
+    if (seedPostEdited(row.data() as Record<string, unknown>)) continue;
+    batch.delete(row.ref);
+    batch.delete(doc(db(), "photos", row.id));
+  }
+  batch.set(
+    doc(db(), "months", month.id),
+    {
+      brandId: month.brandId,
+      year: month.year,
+      month: month.month,
+      title: month.title,
+      strategy: month.strategy,
+      themes: month.themes,
+      notes: month.notes,
+      products: month.products,
+    },
+    { merge: true },
+  );
+  for (const term of month.terms) {
+    batch.set(
+      doc(db(), "terms", term.id),
+      { brandId: month.brandId, kind: term.kind, label: term.label, sortOrder: 200 },
+      { merge: true },
+    );
+  }
+  batch.set(doc(db(), "meta", "app"), { lphJanuaryPlan: LPH_JANUARY_PLAN, lphJanuaryPlanAt: nowIso() }, { merge: true });
+  await batch.commit();
 }
 
 async function listTeam(): Promise<TeamMember[]> {

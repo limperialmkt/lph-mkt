@@ -265,7 +265,7 @@ export function workloadLine(brand: BrandId): string {
   if (brand === "lpl") {
     return "Team workload: Mengheang 8 pro Reels & stills photography for Pisey's posters · Pisey 5 carousels & posters, plus Reel covers · Vakhim 8 multi-product boosts & captions (with Sopheak)";
   }
-  return "Team workload: Sreynich 8 phone Reels · Mengheang 1 hero Reel & stills photography for Pisey's posters · Pisey 4 carousels & posters, plus Reel cover · Vakhim 8 multi-product boosts & captions (with Sopheak) · Sales team optional presenter";
+  return "Team workload: Sreynich 7 phone Reels · Mengheang stills photography for Pisey's posters · Pisey 6 posters and poster albums, plus the 12 Jan Reel cover · Vakhim posting and 8 multi-product boosts · Sales team optional presenter";
 }
 
 export function productLines(name: string): string[] {
@@ -685,19 +685,19 @@ export function januaryWorkload(brand: BrandId, posts: Post[], team: TeamMember[
       name: "Sreynich",
       now: `${sreynichReels.length} phone Reels (no captions)`,
       plan: "",
-      ok: sreynichReels.length === 8 && sreynichCaptions.length === 0,
+      ok: sreynichReels.length === 7 && sreynichCaptions.length === 0,
     },
     {
       name: "Mengheang",
-      now: `${mengheangReels.length} hero Reel (Tue, 12 Jan) · stills photography for Pisey's posters (${stills.length} stills)`,
+      now: `stills photography for Pisey's posters (${stills.length} stills)`,
       plan: "",
-      ok: mengheangReels.length === 1 && stills.length === 3,
+      ok: mengheangReels.length === 0 && stills.length === 4,
     },
     {
       name: "Pisey",
-      now: `${piseyPieces.length} carousels & posters · Reel cover on ${reelCovers.length}`,
+      now: `${piseyPieces.length} posters & poster albums · Reel cover on ${reelCovers.length}`,
       plan: "",
-      ok: piseyPieces.length === 4 && reelCovers.length === 1,
+      ok: piseyPieces.length === 6 && reelCovers.length === 1,
     },
     {
       name: "Vakhim",

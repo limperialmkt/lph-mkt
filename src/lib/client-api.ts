@@ -26,6 +26,7 @@ import {
   renameTeamMember,
   renameTerm,
   savePerformance,
+  savePhotoOrder,
   savePostPhoto,
   savePostPhotos,
   saveMonthThemes,
@@ -120,9 +121,17 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
       const files = [...init.body.getAll("file"), ...init.body.getAll("files")].filter((item): item is File => item instanceof File);
       const actor = actorFrom({ actorName: init.body.get("actorName") });
       const replaceId = typeof init.body.get("replaceId") === "string" ? String(init.body.get("replaceId")) : "";
+      const replaceLink = typeof init.body.get("replaceLink") === "string" ? String(init.body.get("replaceLink")) : "";
       if (files.length === 0) return json({ error: "Choose a photo." }, 400);
-      if (replaceId) await savePostPhoto(decodeURIComponent(photoMatch[1]), files[0], actor, replaceId);
+      if (replaceLink) await savePostPhoto(decodeURIComponent(photoMatch[1]), files[0], actor, "", replaceLink);
+      else if (replaceId) await savePostPhoto(decodeURIComponent(photoMatch[1]), files[0], actor, replaceId);
       else await savePostPhotos(decodeURIComponent(photoMatch[1]), files, actor);
+      return json({ ok: true });
+    }
+    const photoOrderMatch = /^\/api\/posts\/([^/]+)\/photo-order$/.exec(pathname);
+    if (photoOrderMatch && method === "POST") {
+      const body = await readBody(init);
+      await savePhotoOrder(decodeURIComponent(photoOrderMatch[1]), Array.isArray(body.photoOrder) ? body.photoOrder.map((item) => String(item)) : []);
       return json({ ok: true });
     }
     if (photoMatch && method === "DELETE") {

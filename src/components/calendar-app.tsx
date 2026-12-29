@@ -12,6 +12,7 @@ import { getFirebaseAuth } from "../lib/firebase";
 import { noteLocalChange } from "../lib/live";
 import { goHome } from "../lib/paths";
 import { isCalendarAdmin } from "../lib/store";
+import { removeImageLink } from "../lib/photo-order";
 import {
   EMPTY_FILTERS,
   STATUSES,
@@ -100,6 +101,7 @@ export function CalendarApp({
   const [emptyYear, setEmptyYear] = useState(2027);
   const [emptyMonth, setEmptyMonth] = useState(2);
   const [pendingPhotos, setPendingPhotos] = useState<File[]>([]);
+  const [pendingPhotoOrder, setPendingPhotoOrder] = useState<string[]>([]);
   const [admin, setAdmin] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -191,6 +193,7 @@ export function CalendarApp({
   function openPost(post: Post) {
     const next = toInput(post);
     setPendingPhotos([]);
+    setPendingPhotoOrder(post.photoOrder);
     setOpenId(post.id);
     setDraft(next);
     setBaseline(JSON.stringify(next));
@@ -204,6 +207,7 @@ export function CalendarApp({
     const next = emptyInput(iso || fallback);
     next.roles = defaultRoles(next.format, payload.team ?? []);
     setPendingPhotos([]);
+    setPendingPhotoOrder([]);
     setOpenId("new");
     setDraft(next);
     setBaseline(JSON.stringify(next));
@@ -257,10 +261,22 @@ export function CalendarApp({
           form.set("actorName", actorName);
           try {
             await sendJson(`/api/posts/${created.id}/photo`, "POST", form);
+            const photos = await sendJson<{ photos: { id: string }[] }>(`/api/posts/${created.id}/photo`, "GET");
+            const uploaded = photos.photos.map((photo) => photo.id);
+            const photoOrder = pendingPhotoOrder.map((key) => {
+              if (!key.startsWith("p:")) return key;
+              const id = uploaded[Number(key.slice(2))];
+              return id ? `u:${id}` : key;
+            });
+            await sendJson(`/api/posts/${created.id}/photo-order`, "POST", { photoOrder });
             setPendingPhotos([]);
+            setPendingPhotoOrder([]);
           } catch (caught) {
             photoError = caught instanceof Error ? caught.message : "Could not upload that photo.";
           }
+        } else if (pendingPhotoOrder.length > 0) {
+          await sendJson(`/api/posts/${created.id}/photo-order`, "POST", { photoOrder: pendingPhotoOrder }).catch(() => undefined);
+          setPendingPhotoOrder([]);
         }
         const monthId = `${brand}-${draft.postDate.slice(0, 7)}`;
         const data = await refresh(monthId);
@@ -739,7 +755,7 @@ export function CalendarApp({
           conflict={Boolean(serverPost && dirty && openedStamp && serverPost.updatedAt !== openedStamp)}
           saving={saving}
           onDraft={setDraft}
-          onClose={() => { setOpenId(null); setDraft(null); setPendingPhotos([]); }}
+          onClose={() => { setOpenId(null); setDraft(null); setPendingPhotos([]); setPendingPhotoOrder([]); }}
           onSave={() => void saveDraft()}
           onStatus={(status) => {
             if (openId === "new") setDraft({ ...draft, status });
@@ -756,7 +772,9 @@ export function CalendarApp({
           }}
           actorName={name}
           pendingPhotos={pendingPhotos}
+          photoOrder={pendingPhotoOrder}
           onPendingPhotos={setPendingPhotos}
+          onPhotoOrder={setPendingPhotoOrder}
           mobile={mobile}
           onChecklist={(slot, done) => {
             if (!openId || openId === "new") return;
@@ -764,7 +782,16 @@ export function CalendarApp({
               setError(caught instanceof Error ? caught.message : "Could not update the checklist.");
             });
           }}
-          onPhoto={() => {
+          onPhoto={(change) => {
+            if (change?.removedLinkId) {
+              setDraft((current) => (current ? { ...current, imageLinks: change.imageLinks ?? removeImageLink(current.imageLinks, change.removedLinkId ?? "") } : current));
+              setBaseline((current) => {
+                if (!current) return current;
+                const parsed = JSON.parse(current) as PostInput;
+                parsed.imageLinks = removeImageLink(parsed.imageLinks, change.removedLinkId ?? "");
+                return JSON.stringify(parsed);
+              });
+            }
             void refresh().catch((caught) => setError(caught instanceof Error ? caught.message : "Could not refresh."));
           }}
         />

@@ -8,6 +8,7 @@ import {
   query,
   runTransaction,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
   type Firestore,
@@ -16,6 +17,8 @@ import { getFirebaseAuth, getFirebaseDb, firebaseConfigured } from "./firebase";
 import { isMetaSyncAdmin } from "./meta-admin";
 import { AppError } from "./errors";
 import { fallbackCalendar, buildJanuarySeed, listsFromTerms, SEEDED_TEAM, type SeedMonth } from "./seed-data";
+import { galleryImages } from "./drive";
+import { mapPhotoOrder, normalizePhotoOrder, photoLinkKey, photoUploadKey, removeImageLink } from "./photo-order";
 import {
   BRANDS,
   CATALOG_KINDS,
@@ -249,6 +252,7 @@ function mapPost(id: string, raw: Record<string, unknown>): Post {
     updatedAt: asText(raw.updatedAt),
     photoUpdatedAt: asText(raw.photoUpdatedAt),
     uploadedPhotoIds: mapPhotoIds(raw.uploadedPhotoIds),
+    photoOrder: mapPhotoOrder(raw.photoOrder),
     checklist: mapChecklist(raw.checklist),
     syncedReportKeys: Array.isArray(raw.syncedReportKeys)
       ? raw.syncedReportKeys.filter((item): item is string => typeof item === "string" && item.length > 0 && item.length < 400)
@@ -284,6 +288,7 @@ function postPayload(post: Post): Record<string, unknown> {
     updatedAt: post.updatedAt,
     photoUpdatedAt: post.photoUpdatedAt,
     uploadedPhotoIds: post.uploadedPhotoIds,
+    photoOrder: post.photoOrder,
     checklist: post.checklist,
     syncedReportKeys: post.syncedReportKeys,
     comments: post.comments,
@@ -841,6 +846,7 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
     updatedAt: stamp,
     photoUpdatedAt: "",
     uploadedPhotoIds: [],
+    photoOrder: [],
     checklist: {},
     syncedReportKeys: [],
     comments: [],
@@ -1057,6 +1063,7 @@ async function insertImportedMonth(brand: BrandId, month: ParsedMonth, id: strin
       updatedAt: stamp,
       photoUpdatedAt: "",
       uploadedPhotoIds: [],
+      photoOrder: [],
       checklist: {},
       syncedReportKeys: [],
       comments: [],
@@ -1492,7 +1499,18 @@ export async function listPostPhotos(postId: string): Promise<{ id: string; url:
   return photos;
 }
 
-export async function savePostPhoto(postId: string, file: File, actor: string, replaceId = ""): Promise<void> {
+function storedActivity(raw: Record<string, unknown>): unknown[] {
+  return Array.isArray(raw.activity) ? raw.activity : [];
+}
+
+async function uploadIdsForOrder(postId: string, uploadedPhotoIds: string[]): Promise<string[]> {
+  const ids = [...uploadedPhotoIds];
+  const legacy = await getDoc(doc(db(), "photos", postId));
+  if (legacy.exists() && asText(legacy.data().dataUrl) && !ids.includes("legacy")) ids.unshift("legacy");
+  return ids;
+}
+
+export async function savePostPhoto(postId: string, file: File, actor: string, replaceId = "", replaceLink = ""): Promise<void> {
   assertWritable();
   const postRow = await getDoc(doc(db(), "posts", postId));
   if (!postRow.exists()) throw new AppError(404, "That post is gone.");
@@ -1500,26 +1518,95 @@ export async function savePostPhoto(postId: string, file: File, actor: string, r
   const stamp = nowIso();
   const post = mapPost(postRow.id, postRow.data() as Record<string, unknown>);
   photoCache.delete(postId);
-  if (replaceId === "legacy" || replaceId === postId) {
+  const replacing = Boolean(replaceId || replaceLink);
+  if (replaceLink) {
+    if (!galleryImages(post.imageLinks).some((image) => image.id === replaceLink)) {
+      throw new AppError(404, "That photo link is gone.");
+    }
+    const id = uid("ph").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+    const photoRef = doc(db(), "photos", photoDocId(postId, id));
+    await setDoc(photoRef, { ...photo, postId, updatedAt: stamp });
+    const legacyIds = await uploadIdsForOrder(postId, []);
+    try {
+      await runTransaction(db(), async (tx) => {
+        const row = await tx.get(doc(db(), "posts", postId));
+        if (!row.exists()) throw new AppError(404, "That post is gone.");
+        const current = mapPost(row.id, row.data() as Record<string, unknown>);
+        if (!galleryImages(current.imageLinks).some((image) => image.id === replaceLink)) {
+          throw new AppError(409, "That photo link is gone.");
+        }
+        const imageLinks = removeImageLink(current.imageLinks, replaceLink);
+        const uploadedPhotoIds = current.uploadedPhotoIds.includes(id) ? current.uploadedPhotoIds : [...current.uploadedPhotoIds, id];
+        const previousIds = [...legacyIds.filter((item) => item === "legacy"), ...current.uploadedPhotoIds];
+        const mapped = normalizePhotoOrder(current.photoOrder, previousIds, current.imageLinks).map((key) =>
+          key === photoLinkKey(replaceLink) ? photoUploadKey(id) : key,
+        );
+        const photoOrder = normalizePhotoOrder(mapped, [...previousIds, id], imageLinks);
+        tx.update(doc(db(), "posts", postId), {
+          imageLinks,
+          uploadedPhotoIds,
+          photoOrder,
+          photoUpdatedAt: stamp,
+          activity: [
+            ...storedActivity(row.data() as Record<string, unknown>),
+            { id: uid("ac"), actorName: actor, summary: "replaced a photo", createdAt: stamp },
+          ],
+        });
+      });
+    } catch (error) {
+      await deleteDoc(photoRef).catch(() => undefined);
+      throw error;
+    }
+  } else if (replaceId === "legacy" || replaceId === postId) {
     await setDoc(doc(db(), "photos", postId), { ...photo, updatedAt: stamp });
+    await updateDoc(doc(db(), "posts", postId), {
+      photoUpdatedAt: stamp,
+      activity: [
+        ...storedActivity(postRow.data() as Record<string, unknown>),
+        { id: uid("ac"), actorName: actor, summary: "replaced a photo", createdAt: stamp },
+      ],
+    });
   } else if (replaceId) {
     await setDoc(doc(db(), "photos", photoDocId(postId, replaceId)), { ...photo, postId, updatedAt: stamp });
+    await updateDoc(doc(db(), "posts", postId), {
+      photoUpdatedAt: stamp,
+      activity: [
+        ...storedActivity(postRow.data() as Record<string, unknown>),
+        { id: uid("ac"), actorName: actor, summary: "replaced a photo", createdAt: stamp },
+      ],
+    });
   } else {
     const id = uid("ph").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
     await setDoc(doc(db(), "photos", photoDocId(postId, id)), { ...photo, postId, updatedAt: stamp });
-    post.uploadedPhotoIds = [...post.uploadedPhotoIds, id];
+    const uploadedPhotoIds = [...post.uploadedPhotoIds, id];
+    const uploadIds = await uploadIdsForOrder(postId, uploadedPhotoIds);
+    await updateDoc(doc(db(), "posts", postId), {
+      uploadedPhotoIds,
+      photoOrder: [...normalizePhotoOrder(post.photoOrder, uploadIds.filter((item) => item !== id), post.imageLinks), photoUploadKey(id)],
+      photoUpdatedAt: stamp,
+      activity: [
+        ...storedActivity(postRow.data() as Record<string, unknown>),
+        { id: uid("ac"), actorName: actor, summary: "added a photo", createdAt: stamp },
+      ],
+    });
   }
-  post.photoUpdatedAt = stamp;
-  post.activity = [
-    ...post.activity.slice().reverse(),
-    { id: uid("ac"), actorName: actor, summary: replaceId ? "replaced a photo" : "added a photo", createdAt: stamp },
-  ];
-  await setDoc(doc(db(), "posts", postId), postPayload(post));
   await recordEvent({
     kind: "edit",
     actor,
     showroom: post.brandId,
-    summary: `${replaceId ? "Replaced" : "Uploaded"} a photo for ${subjectLine(post.productName, post.theme)}`,
+    summary: `${replacing ? "Replaced" : "Uploaded"} a photo for ${subjectLine(post.productName, post.theme)}`,
+  });
+  notify();
+}
+
+export async function savePhotoOrder(postId: string, photoOrder: string[]): Promise<void> {
+  assertWritable();
+  const postRow = await getDoc(doc(db(), "posts", postId));
+  if (!postRow.exists()) throw new AppError(404, "That post is gone.");
+  const post = mapPost(postRow.id, postRow.data() as Record<string, unknown>);
+  const uploadIds = await uploadIdsForOrder(postId, post.uploadedPhotoIds);
+  await updateDoc(doc(db(), "posts", postId), {
+    photoOrder: normalizePhotoOrder(mapPhotoOrder(photoOrder), uploadIds, post.imageLinks),
   });
   notify();
 }
@@ -1545,13 +1632,17 @@ export async function deletePostPhoto(postId: string, actor: string, photoId = "
     post.uploadedPhotoIds = [];
   }
   const remaining = await listPostPhotos(postId);
-  post.photoUpdatedAt = remaining.length > 0 || post.uploadedPhotoIds.length > 0 ? nowIso() : "";
-  if (!photoId) post.photoUpdatedAt = "";
-  post.activity = [
-    ...post.activity.slice().reverse(),
-    { id: uid("ac"), actorName: actor, summary: "removed a photo", createdAt: nowIso() },
-  ];
-  await setDoc(doc(db(), "posts", postId), postPayload(post));
+  const photoUpdatedAt = !photoId ? "" : remaining.length > 0 || post.uploadedPhotoIds.length > 0 ? nowIso() : "";
+  const uploadIds = remaining.map((item) => item.id);
+  await updateDoc(doc(db(), "posts", postId), {
+    uploadedPhotoIds: post.uploadedPhotoIds,
+    photoOrder: normalizePhotoOrder(post.photoOrder, uploadIds, post.imageLinks),
+    photoUpdatedAt,
+    activity: [
+      ...storedActivity(postRow.data() as Record<string, unknown>),
+      { id: uid("ac"), actorName: actor, summary: "removed a photo", createdAt: nowIso() },
+    ],
+  });
   await recordEvent({
     kind: "edit",
     actor,
@@ -1568,6 +1659,22 @@ export async function loadPhotoUrl(postId: string): Promise<string> {
   const url = photos[0]?.url ?? "";
   if (url) photoCache.set(postId, url);
   return url;
+}
+
+export async function loadGalleryThumb(post: Post): Promise<string> {
+  const photos = post.photoUpdatedAt || post.uploadedPhotoIds.length > 0 ? await listPostPhotos(post.id) : [];
+  const order = normalizePhotoOrder(post.photoOrder, photos.map((photo) => photo.id), post.imageLinks);
+  const first = order[0] ?? "";
+  if (first.startsWith("u:")) {
+    const id = first.slice(2);
+    return photos.find((photo) => photo.id === id)?.url ?? photos[0]?.url ?? "";
+  }
+  if (first.startsWith("l:")) {
+    const id = first.slice(2);
+    const image = galleryImages(post.imageLinks).find((item) => item.id === id);
+    return image?.thumb ?? "";
+  }
+  return photos[0]?.url ?? galleryImages(post.imageLinks)[0]?.thumb ?? "";
 }
 
 export async function saveMonthThemes(brand: BrandId, monthId: string, themes: ThemeWeek[], actor: string): Promise<void> {

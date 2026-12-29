@@ -100,7 +100,9 @@ export function PostDrawer({
   onReload,
   actorName,
   pendingPhotos,
+  photoOrder,
   onPendingPhotos,
+  onPhotoOrder,
   onPhoto,
 }: {
   post: Post | null;
@@ -124,8 +126,10 @@ export function PostDrawer({
   onReload: () => void;
   actorName: string;
   pendingPhotos: File[];
+  photoOrder: string[];
   onPendingPhotos: (files: File[]) => void;
-  onPhoto: () => void;
+  onPhotoOrder: (order: string[]) => void;
+  onPhoto: (change?: { imageLinks?: string; removedLinkId?: string }) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [comment, setComment] = useState("");
@@ -309,6 +313,7 @@ export function PostDrawer({
         <PhotoField
           postId={creating ? null : post?.id ?? null}
           photoUpdatedAt={post?.photoUpdatedAt ?? ""}
+          photoOrder={creating ? photoOrder : post?.photoOrder ?? photoOrder}
           imageLinks={draft.imageLinks}
           pending={pendingPhotos}
           actorName={actorName}
@@ -316,6 +321,7 @@ export function PostDrawer({
           onPending={onPendingPhotos}
           onChanged={onPhoto}
           onLinks={(imageLinks) => onDraft({ ...draft, imageLinks })}
+          onOrder={onPhotoOrder}
         />
         <label>
           Product names

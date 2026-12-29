@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { driveImages } from "../lib/drive";
-import { loadPhotoUrl } from "../lib/store";
+import { galleryImages } from "../lib/drive";
+import { loadGalleryThumb } from "../lib/store";
 import {
   calendarDate,
   displayPostTime,
@@ -22,23 +22,22 @@ export function PostThumb({ post }: { post: Post }) {
   const [photo, setPhoto] = useState("");
   useEffect(() => {
     let cancelled = false;
-    if (!post.photoUpdatedAt) {
-      setPhoto("");
-      return;
-    }
-    void loadPhotoUrl(post.id).then((url) => {
+    setFailed(false);
+    void loadGalleryThumb(post).then((url) => {
       if (!cancelled) setPhoto(url);
     });
     return () => {
       cancelled = true;
     };
-  }, [post.id, post.photoUpdatedAt]);
-  if (post.photoUpdatedAt && photo) {
-    return <img className="post-photo" alt="" src={photo} />;
+  }, [post.id, post.photoUpdatedAt, post.imageLinks, post.photoOrder, post.uploadedPhotoIds]);
+  if (photo && !failed) {
+    return <img className="post-photo" alt="" src={photo} onError={() => setFailed(true)} />;
   }
-  const image = driveImages(post.imageLinks)[0];
-  if (!image || failed) return <span className="post-photo placeholder" aria-hidden="true" />;
-  return <img className="post-photo" alt="" src={image.thumb} onError={() => setFailed(true)} />;
+  const image = galleryImages(post.imageLinks)[0];
+  if (!photo && image && !failed) {
+    return <img className="post-photo" alt="" src={image.thumb} onError={() => setFailed(true)} />;
+  }
+  return <span className="post-photo placeholder" aria-hidden="true" />;
 }
 
 export function statusClass(status: Status): string {

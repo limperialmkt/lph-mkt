@@ -437,6 +437,7 @@ export type Post = PostInput & {
   updatedAt: string;
   photoUpdatedAt: string;
   uploadedPhotoIds: string[];
+  photoOrder: string[];
   checklist: RoleChecklist;
   syncedReportKeys: string[];
   comments: Comment[];

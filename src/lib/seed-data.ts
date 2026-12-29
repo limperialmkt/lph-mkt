@@ -321,6 +321,7 @@ function buildMonth(brand: BrandId, posts: JanuaryPost[], strategy: MonthStrateg
       photoUpdatedAt: "",
       uploadedPhotoIds: [],
       checklist: {},
+      syncedReportKeys: [],
       comments: [],
       activity: [],
     };

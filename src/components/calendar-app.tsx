@@ -656,16 +656,14 @@ export function CalendarApp({
                   onChange={(event) => setFilters({ ...filters, search: event.target.value })}
                 />
               ) : null}
-              {admin ? (
+              {admin && !mobile ? (
                 <>
                   <button type="button" className="btn" onClick={() => { setTeamOpen(true); setError(""); }}>Team</button>
                   <button type="button" className="btn" onClick={() => { setListsOpen(true); setTermWarning(null); setError(""); }}>Lists</button>
                 </>
               ) : null}
               <button type="button" className="btn" onClick={openMonthModal}>+ New month</button>
-              {!mobile ? (
-                <button type="button" className="btn primary" onClick={() => openNew()}>+ New post</button>
-              ) : null}
+              <button type="button" className="btn primary" onClick={() => openNew()}>+ New post</button>
               <p className="count">
                 {filtersActive(filters) || campaignFilter ? `${filtered.length} of ${month.posts.length}` : month.posts.length} posts
                 {syncedAt ? <span> · synced</span> : null}
@@ -689,7 +687,6 @@ export function CalendarApp({
                   <small>{month.posts.length} posts in {month.title}</small>
                 </div>
                 <AgendaList posts={selectedDay ? filtered.filter((post) => post.postDate === selectedDay) : agendaPosts} onOpen={openPost} />
-                <button type="button" className="fab-new" onClick={() => openNew(selectedDay || undefined)}>+ New post</button>
               </>
             ) : (
               <>

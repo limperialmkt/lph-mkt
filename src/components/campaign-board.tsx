@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   campaignDuration,
   campaignName,
@@ -35,6 +35,7 @@ export function CampaignBoard({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<ThemeWeek | null>(null);
   const [saving, setSaving] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
   const open = themes.find((theme) => theme.id === openId) ?? null;
   const linked = useMemo(() => (open ? linkedPostsForCampaign(open, posts, themes) : []), [open, posts, themes]);
   const products = open ? campaignProducts(open, posts) : [];
@@ -57,6 +58,10 @@ export function CampaignBoard({
       setSaving(false);
     }
   }
+
+  useEffect(() => {
+    if (openId && cardRef.current) cardRef.current.scrollTop = 0;
+  }, [openId, editing]);
 
   if (themes.length === 0 && !admin) return null;
 
@@ -93,7 +98,7 @@ export function CampaignBoard({
 
       {open || editing ? (
         <div className={mobile ? "campaign-sheet" : "campaign-detail"} role="dialog" aria-label="Campaign details">
-          <div className="campaign-detail-card">
+          <div className="campaign-detail-card" ref={cardRef}>
             <div className="section-head">
               <p className="eyebrow">Campaign details</p>
               <button type="button" className="btn quiet" onClick={() => { setOpenId(null); setEditing(false); setDraft(null); }}>
@@ -143,57 +148,61 @@ export function CampaignBoard({
               <>
                 <h2>{campaignName(open)}</h2>
                 {campaignDuration(open, year) ? <p className="campaign-duration">{campaignDuration(open, year)}</p> : null}
-                {open.message ? (
-                  <section>
-                    <h3>Message behind the campaign</h3>
-                    <p>{open.message}</p>
-                  </section>
-                ) : null}
-                {open.summary ? (
-                  <section>
-                    <h3>Summary</h3>
-                    <p>{open.summary}</p>
-                  </section>
-                ) : null}
-                {open.offer || products.length > 0 ? (
-                  <section>
-                    <h3>Products and offer</h3>
-                    {products.length > 0 ? (
-                      <ul className="campaign-products">
-                        {products.map((name) => (
-                          <li key={name}>{name}</li>
+                <div className="campaign-layout">
+                  <div>
+                    {open.message ? (
+                      <section>
+                        <h3>Message behind the campaign</h3>
+                        <p>{open.message}</p>
+                      </section>
+                    ) : null}
+                    {open.summary ? (
+                      <section>
+                        <h3>Summary</h3>
+                        <p>{open.summary}</p>
+                      </section>
+                    ) : null}
+                    {open.offer || products.length > 0 ? (
+                      <section>
+                        <h3>Products and offer</h3>
+                        {products.length > 0 ? (
+                          <ul className="campaign-products">
+                            {products.map((name) => (
+                              <li key={name}>{name}</li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        {open.offer ? <p className="campaign-offer">{open.offer}</p> : null}
+                      </section>
+                    ) : null}
+                  </div>
+                  {linked.length > 0 ? (
+                    <section>
+                      <h3>Posts in this campaign</h3>
+                      <ul className="campaign-posts">
+                        {linked.map((post) => (
+                          <li key={post.id}>
+                            <button type="button" onClick={() => onOpenPost(post)}>
+                              <PostThumb post={post} />
+                              <span>
+                                <small>{(() => { const date = new Date(`${post.postDate}T00:00:00Z`); const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(date); const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(date); return `${weekday}, ${day}`; })()}</small>
+                                <strong>{labelFor(post)}</strong>
+                              </span>
+                              <em>{post.format}</em>
+                            </button>
+                          </li>
                         ))}
                       </ul>
-                    ) : null}
-                    {open.offer ? <p>{open.offer}</p> : null}
-                  </section>
-                ) : null}
-                {linked.length > 0 ? (
-                  <section>
-                    <h3>Posts in this campaign</h3>
-                    <ul className="campaign-posts">
-                      {linked.map((post) => (
-                        <li key={post.id}>
-                          <button type="button" onClick={() => onOpenPost(post)}>
-                            <PostThumb post={post} />
-                            <span>
-                              <small>{post.postDate}</small>
-                              <strong>{labelFor(post)}</strong>
-                            </span>
-                            <em>{post.format}</em>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ) : null}
+                    </section>
+                  ) : null}
+                </div>
                 <div className="campaign-actions">
                   {admin ? (
                     <button type="button" className="btn" onClick={() => startEdit(open)}>
                       Edit card
                     </button>
                   ) : null}
-                  <button type="button" className="btn" onClick={() => { onFilterCampaign(open); setOpenId(null); }}>
+                  <button type="button" className="btn primary" onClick={() => { onFilterCampaign(open); setOpenId(null); }}>
                     Show only this campaign
                   </button>
                   <button type="button" className="btn quiet" onClick={() => setOpenId(null)}>

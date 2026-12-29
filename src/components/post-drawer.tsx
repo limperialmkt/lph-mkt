@@ -165,7 +165,7 @@ export function PostDrawer({
     window.setTimeout(() => setCopied(false), 1800);
   }
 
-  const details = (
+  const detailsFields = (
     <>
       <section className="detail-card">
         <div className="section-head">
@@ -192,26 +192,28 @@ export function PostDrawer({
           <TermSelect label="Theme" value={draft.theme} options={lists.themes} onChange={(theme) => onDraft({ ...draft, theme })} />
           <TermSelect label="Pillar" value={draft.pillar} options={lists.pillars} onChange={(pillar) => onDraft({ ...draft, pillar })} />
         </div>
-        <fieldset>
-          <legend>Platforms</legend>
-          <div className="checks">
-            {PLATFORMS.map((platform) => (
-              <label key={platform}>
-                <input
-                  type="checkbox"
-                  checked={draft.platforms.includes(platform)}
-                  onChange={(event) => {
-                    const platforms = event.target.checked
-                      ? [...draft.platforms, platform]
-                      : draft.platforms.filter((item) => item !== platform);
+        <div>
+          <p className="field-label">Platforms</p>
+          <div className="chips">
+            {PLATFORMS.map((platform) => {
+              const on = draft.platforms.includes(platform);
+              return (
+                <button
+                  key={platform}
+                  type="button"
+                  className={on ? "chip on" : "chip"}
+                  aria-pressed={on}
+                  onClick={() => {
+                    const platforms = on ? draft.platforms.filter((item) => item !== platform) : [...draft.platforms, platform];
                     onDraft({ ...draft, platforms });
                   }}
-                />
-                {platform}
-              </label>
-            ))}
+                >
+                  {platform}
+                </button>
+              );
+            })}
           </div>
-        </fieldset>
+        </div>
         <div className="boost-toggle">
           <label className="checkline">
             <input
@@ -237,7 +239,6 @@ export function PostDrawer({
             />
             Boost candidate
           </label>
-          {draft.boost ? <small>{draft.boostObjective || "Boost"}</small> : null}
         </div>
         {draft.boost ? (
           <label>
@@ -253,7 +254,10 @@ export function PostDrawer({
           </label>
         ) : null}
       </section>
+    </>
+  );
 
+  const teamChecklist = (
       <section className="detail-card">
         <div className="section-head">
           <h3>Team checklist</h3>
@@ -291,17 +295,16 @@ export function PostDrawer({
                     </option>
                   ))}
                 </select>
-                <span className={done ? "check-state done" : "check-state"}>{done ? "Done" : assigned ? "In progress" : "Not started"}</span>
-                {person ? <i className="avatar">{memberInitials(person.name)}</i> : null}
+                <span className={done ? "check-state done" : "check-state"}>{done ? "Done" : "Not started"}</span>
+                {person ? <i className="avatar">{memberInitials(person.name)}</i> : <i className="avatar quiet-avatar" />}
               </li>
             );
           })}
         </ul>
-        {draft.roles.product ? (
-          <p className="quiet">Legacy product input: {members.find((member) => member.id === draft.roles.product)?.name || "saved assignee"}</p>
-        ) : null}
       </section>
+  );
 
+  const photoProducts = (
       <section className="detail-card">
         <PhotoField
           postId={creating ? null : post?.id ?? null}
@@ -357,7 +360,6 @@ export function PostDrawer({
           </article>
         ))}
       </section>
-    </>
   );
 
   const caption = (
@@ -447,8 +449,8 @@ export function PostDrawer({
       <aside className={mobile ? "drawer mobile" : "drawer"} role="dialog" aria-modal="true" aria-label={creating ? "New post" : "Post"} onMouseDown={(event) => event.stopPropagation()}>
         <div className="drawer-top">
           <button type="button" className="btn quiet" onClick={onClose}>Close</button>
-          {!mobile && dirty ? (
-            <button type="button" className="btn primary" onClick={onSave} disabled={saving}>
+          {!mobile ? (
+            <button type="button" className="btn primary" onClick={onSave} disabled={saving || (!dirty && !creating)}>
               {saving ? "Saving…" : "Save changes"}
             </button>
           ) : null}
@@ -462,7 +464,7 @@ export function PostDrawer({
           {draft.boost ? <span className="mark boost">Boost candidate</span> : null}
           {draft.boost && draft.boostObjective && draft.boostObjective !== "None (organic)" ? <span className="mark">{draft.boostObjective}</span> : null}
         </div>
-        <div className="status-pills" role="group" aria-label="Status">
+        <div className="status-pills segment" role="group" aria-label="Status">
           {STATUSES.map((status) => (
             <button
               key={status}
@@ -493,12 +495,18 @@ export function PostDrawer({
           </div>
         ) : null}
         {mobile && tab === "caption" ? caption : null}
-        {mobile && tab === "team" ? details : null}
-        {mobile && tab === "details" ? details : null}
-        {!mobile ? null : null}
+        {mobile && tab === "team" ? teamChecklist : null}
+        {mobile && tab === "details" ? (
+          <>
+            {detailsFields}
+            {photoProducts}
+          </>
+        ) : null}
         {!mobile ? (
           <>
-            {details}
+            {detailsFields}
+            {teamChecklist}
+            {photoProducts}
             {caption}
           </>
         ) : null}

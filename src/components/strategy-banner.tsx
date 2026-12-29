@@ -23,7 +23,7 @@ export function StrategyBanner({
         : `Sreynich shoots the phone Reels. Mengheang shoots the hero Reel (${pro}) and the stills for Pisey's posters.`;
   return (
     <details className="strategy">
-      <summary>Jan 2027 Strategy & Boost Focus</summary>
+      <summary>Jan 2027 Strategy & Boost Focus <span className="strategy-chevron" aria-hidden="true">›</span></summary>
       <p className="workload">{workloadLine(posts[0]?.brandId === "lph" ? "lph" : "lpl")}</p>
       <ul className="workload">
         {rows.map((row) => (

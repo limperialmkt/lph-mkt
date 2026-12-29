@@ -98,6 +98,7 @@ export function formatGroup(format: string): string {
   if (value.includes("reel") || value.includes("tiktok")) return "Reel / TikTok";
   if (value.includes("telegram")) return "Telegram drop";
   if (value.includes("single")) return "Single image";
+  if (value.includes("poster") || value.includes("album")) return "Poster";
   return format.trim() || "Other";
 }
 
@@ -120,9 +121,13 @@ export type RoleAssignments = Record<RoleSlot, string> & { product: string };
 export const ROLE_CHOICES: Record<RoleSlot, readonly string[] | null> = {
   content: ["Vakhim", "Sopheak"],
   shoot: ["Mengheang", "Sreynich", "Devit"],
-  edit: ["Pisey", "Sreynich", "Mengheang", "Devit"],
+  edit: null,
   talent: null,
   boost: ["Vakhim"],
+};
+
+export const ROLE_EXCLUDES: Partial<Record<RoleSlot, readonly string[]>> = {
+  edit: ["Vakhim", "Sales team"],
 };
 
 export type RoleChecklist = Partial<Record<RoleSlot, boolean>>;
@@ -161,11 +166,16 @@ export function memberByName(members: TeamMember[], name: string): TeamMember | 
   return members.find((member) => member.name.toLowerCase() === name.toLowerCase());
 }
 
-export function roleChoices(slot: RoleSlot, members: TeamMember[], currentId = ""): TeamMember[] {
+function nameAllowed(slot: RoleSlot, name: string): boolean {
+  const excluded = ROLE_EXCLUDES[slot];
+  if (excluded?.some((item) => item.toLowerCase() === name.toLowerCase())) return false;
   const allowed = ROLE_CHOICES[slot];
-  const choices = allowed
-    ? members.filter((member) => allowed.some((name) => name.toLowerCase() === member.name.toLowerCase()))
-    : members.slice();
+  if (!allowed) return true;
+  return allowed.some((item) => item.toLowerCase() === name.toLowerCase());
+}
+
+export function roleChoices(slot: RoleSlot, members: TeamMember[], currentId = ""): TeamMember[] {
+  const choices = members.filter((member) => nameAllowed(slot, member.name));
   if (currentId && !choices.some((member) => member.id === currentId)) {
     const current = members.find((member) => member.id === currentId);
     choices.push(current ?? { id: currentId, name: "Former assignee" });
@@ -175,11 +185,9 @@ export function roleChoices(slot: RoleSlot, members: TeamMember[], currentId = "
 
 export function isLegacyAssignee(slot: RoleSlot, members: TeamMember[], currentId: string): boolean {
   if (!currentId) return false;
-  const allowed = ROLE_CHOICES[slot];
-  if (!allowed) return false;
   const current = members.find((member) => member.id === currentId);
   if (!current) return true;
-  return !allowed.some((name) => name.toLowerCase() === current.name.toLowerCase());
+  return !nameAllowed(slot, current.name);
 }
 
 function resolveMember(members: TeamMember[], id: string, name: string): string {
@@ -255,7 +263,7 @@ export function calendarDate(iso: string): string {
 export function memberInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "";
-  if (parts.length > 1) return parts.map((part) => part[0]).join("").slice(0, 3).toUpperCase();
+  if (parts.length > 1) return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
   return parts[0].slice(0, 2).toUpperCase();
 }
 
@@ -430,6 +438,7 @@ export type Post = PostInput & {
   photoUpdatedAt: string;
   uploadedPhotoIds: string[];
   checklist: RoleChecklist;
+  syncedReportKeys: string[];
   comments: Comment[];
   activity: ActivityItem[];
 };
@@ -503,7 +512,7 @@ export function postMatches(post: Post, filters: Filters): boolean {
   if (filters.pillar && post.pillar !== filters.pillar) return false;
   if (filters.theme && post.theme !== filters.theme) return false;
   if (filters.status && post.status !== filters.status) return false;
-  if (filters.person && !assignedMemberIds(post.roles, post.format).includes(filters.person) && post.roles.product !== filters.person) {
+  if (filters.person && !assignedMemberIds(post.roles, post.format).includes(filters.person)) {
     return false;
   }
   const query = filters.search.trim().toLowerCase();

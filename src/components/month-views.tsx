@@ -37,7 +37,7 @@ export function PostThumb({ post }: { post: Post }) {
     return <img className="post-photo" alt="" src={photo} />;
   }
   const image = driveImages(post.imageLinks)[0];
-  if (!image || failed) return null;
+  if (!image || failed) return <span className="post-photo placeholder" aria-hidden="true" />;
   return <img className="post-photo" alt="" src={image.thumb} onError={() => setFailed(true)} />;
 }
 
@@ -65,8 +65,8 @@ function CellMeta({ post }: { post: Post }) {
   const time = shortPostTime(post);
   return (
     <small>
-      {formatGroup(post.format)}
-      {time ? ` · ${time}` : ""}
+      <span className="event-format">{formatGroup(post.format)}</span>
+      {time ? <span className="event-time">{time}</span> : null}
     </small>
   );
 }
@@ -138,10 +138,10 @@ export function MonthGrid({
                     }}
                   >
                     <PostThumb post={post} />
-                    <span>{labelFor(post)}</span>
+                    <span className="event-title">{labelFor(post)}</span>
                     <CellMeta post={post} />
                     <div className="cell-tags">
-                      <span className={`status-pill ${statusClass(post.status)}`}>{post.status}</span>
+                      <span className={`status-pill ${statusClass(post.status)}`}><i />{post.status}</span>
                       {post.boost ? <span className="mark boost">Boost</span> : null}
                     </div>
                   </div>
@@ -175,7 +175,7 @@ export function AgendaList({
             </small>
             <strong>{labelFor(post)}</strong>
             <span className="cell-tags">
-              <em>{formatGroup(post.format)}</em>
+              <span className="format-label">{formatGroup(post.format)}</span>
               <span className={`status-pill ${statusClass(post.status)}`}>{post.status}</span>
               {post.boost ? <span className="mark boost">Boost</span> : null}
             </span>

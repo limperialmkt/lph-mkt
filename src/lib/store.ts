@@ -6,6 +6,7 @@ import {
   getDocs,
   onSnapshot,
   query,
+  runTransaction,
   setDoc,
   where,
   writeBatch,
@@ -249,6 +250,9 @@ function mapPost(id: string, raw: Record<string, unknown>): Post {
     photoUpdatedAt: asText(raw.photoUpdatedAt),
     uploadedPhotoIds: mapPhotoIds(raw.uploadedPhotoIds),
     checklist: mapChecklist(raw.checklist),
+    syncedReportKeys: Array.isArray(raw.syncedReportKeys)
+      ? raw.syncedReportKeys.filter((item): item is string => typeof item === "string" && item.length > 0 && item.length < 400)
+      : [],
     comments,
     activity: activity.slice().reverse(),
   };
@@ -281,6 +285,7 @@ function postPayload(post: Post): Record<string, unknown> {
     photoUpdatedAt: post.photoUpdatedAt,
     uploadedPhotoIds: post.uploadedPhotoIds,
     checklist: post.checklist,
+    syncedReportKeys: post.syncedReportKeys,
     comments: post.comments,
     activity: post.activity.slice().reverse(),
   };
@@ -837,6 +842,7 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
     photoUpdatedAt: "",
     uploadedPhotoIds: [],
     checklist: {},
+    syncedReportKeys: [],
     comments: [],
     activity: [{ id: uid("ac"), actorName: actor, summary: `${actor} added this post.`, createdAt: stamp }],
   };
@@ -1052,6 +1058,7 @@ async function insertImportedMonth(brand: BrandId, month: ParsedMonth, id: strin
       photoUpdatedAt: "",
       uploadedPhotoIds: [],
       checklist: {},
+      syncedReportKeys: [],
       comments: [],
       activity: [],
     };
@@ -1492,9 +1499,9 @@ export async function savePostPhoto(postId: string, file: File, actor: string, r
   const photo = await compressPhoto(file);
   const stamp = nowIso();
   const post = mapPost(postRow.id, postRow.data() as Record<string, unknown>);
+  photoCache.delete(postId);
   if (replaceId === "legacy" || replaceId === postId) {
     await setDoc(doc(db(), "photos", postId), { ...photo, updatedAt: stamp });
-    photoCache.set(postId, photo.dataUrl);
   } else if (replaceId) {
     await setDoc(doc(db(), "photos", photoDocId(postId, replaceId)), { ...photo, postId, updatedAt: stamp });
   } else {
@@ -1526,9 +1533,9 @@ export async function deletePostPhoto(postId: string, actor: string, photoId = "
   const postRow = await getDoc(doc(db(), "posts", postId));
   if (!postRow.exists()) throw new AppError(404, "That post is gone.");
   const post = mapPost(postRow.id, postRow.data() as Record<string, unknown>);
+  photoCache.delete(postId);
   if (!photoId || photoId === "legacy" || photoId === postId) {
     await deleteDoc(doc(db(), "photos", postId)).catch(() => undefined);
-    photoCache.delete(postId);
   }
   if (photoId && photoId !== "legacy" && photoId !== postId) {
     await deleteDoc(doc(db(), "photos", photoDocId(postId, photoId))).catch(() => undefined);
@@ -1574,17 +1581,22 @@ export async function saveMonthThemes(brand: BrandId, monthId: string, themes: T
   notify();
 }
 
-function taskText(task: ReportTask): string {
-  return `${task.title} ${task.note} ${task.resultNote}`.toLowerCase();
+function taskTitle(task: ReportTask): string {
+  return task.title.trim();
 }
 
 function isBoostTask(task: ReportTask): boolean {
-  return /\b(boost|launch\s*\/\s*boost|launch campaign)\b/i.test(taskText(task));
+  const title = taskTitle(task);
+  return /^boost\s*:/i.test(title) || /^boost\b/i.test(title) || /^launch\s*\/\s*boost\b/i.test(title);
 }
 
 function isPublishTask(task: ReportTask, email: string): boolean {
   if (!isAdsReporter(email) && greetingName(email) !== "Vakhim") return false;
-  return /\bpublish/.test(taskText(task));
+  return /^publish\b/i.test(taskTitle(task));
+}
+
+function reportTaskKey(report: DailyReport, task: ReportTask): string {
+  return `${report.date}|${report.ownerEmail}|${task.id || task.calendarPostId}|${taskTitle(task).slice(0, 80)}`;
 }
 
 export async function syncEveningReportToCalendar(report: DailyReport): Promise<void> {
@@ -1594,36 +1606,53 @@ export async function syncEveningReportToCalendar(report: DailyReport): Promise<
   const member = members.find((item) => item.name.toLowerCase() === who.toLowerCase());
   for (const task of report.eveningTasks) {
     if (task.status !== "Done" || !task.calendarPostId) continue;
-    const row = await getDoc(doc(db(), "posts", task.calendarPostId));
-    if (!row.exists()) continue;
-    const post = mapPost(row.id, row.data() as Record<string, unknown>);
-    const lines: string[] = [];
-    if (isPublishTask(task, report.ownerEmail) && post.status !== "Posted") {
-      post.status = "Posted";
-      lines.push(`${who} marked this Posted from the evening report.`);
-    } else if (isBoostTask(task)) {
-      if (!post.checklist.boost) {
-        post.checklist = { ...post.checklist, boost: true };
-        lines.push(`${who} marked Boost done from the evening report.`);
+    const key = reportTaskKey(report, task);
+    const ref = doc(db(), "posts", task.calendarPostId);
+    await runTransaction(db(), async (tx) => {
+      const row = await tx.get(ref);
+      if (!row.exists()) return;
+      const post = mapPost(row.id, row.data() as Record<string, unknown>);
+      if (post.syncedReportKeys.includes(key)) return;
+      const lines: string[] = [];
+      const patch: Record<string, unknown> = {};
+      if (isPublishTask(task, report.ownerEmail)) {
+        if (post.status !== "Posted") {
+          patch.status = "Posted";
+          lines.push(`${who} marked this Posted from the evening report.`);
+        }
+      } else if (isBoostTask(task)) {
+        if (!post.checklist.boost) {
+          patch.checklist = { ...post.checklist, boost: true };
+          lines.push(`${who} marked Boost done from the evening report.`);
+        }
+      } else if (who === "Vakhim") {
+        if (!post.checklist.content) {
+          patch.checklist = { ...post.checklist, content: true };
+          lines.push(`${who} marked Caption done from the evening report.`);
+        }
+      } else if (member) {
+        const slots = ROLE_SLOTS.filter((slot) => post.roles[slot.id] === member.id).map((slot) => slot.id);
+        const checklist = { ...post.checklist };
+        for (const slot of slots) {
+          if (checklist[slot]) continue;
+          checklist[slot] = true;
+          const label = ROLE_SLOTS.find((item) => item.id === slot)?.label ?? slot;
+          lines.push(`${who} marked ${label} done from the evening report.`);
+        }
+        if (lines.length) patch.checklist = checklist;
       }
-    } else if (member) {
-      const slots = ROLE_SLOTS.filter((slot) => post.roles[slot.id] === member.id).map((slot) => slot.id);
-      if (who === "Vakhim" && post.roles.content === member.id && !slots.includes("content")) slots.push("content");
-      if (who === "Vakhim" && slots.length === 0) slots.push("content");
-      for (const slot of slots) {
-        if (post.checklist[slot]) continue;
-        post.checklist = { ...post.checklist, [slot]: true };
-        const label = ROLE_SLOTS.find((item) => item.id === slot)?.label ?? slot;
-        lines.push(`${who} marked ${label} done from the evening report.`);
-      }
-    }
-    if (lines.length === 0) continue;
-    post.updatedAt = nowIso();
-    post.activity = [
-      ...post.activity.slice().reverse(),
-      ...lines.map((summary) => ({ id: uid("ac"), actorName: who || report.ownerName, summary, createdAt: nowIso() })),
-    ];
-    await setDoc(doc(db(), "posts", post.id), postPayload(post));
+      const syncedReportKeys = [...post.syncedReportKeys, key];
+      const activity = [
+        ...post.activity.slice().reverse(),
+        ...lines.map((summary) => ({ id: uid("ac"), actorName: who || report.ownerName, summary, createdAt: nowIso() })),
+      ];
+      tx.update(ref, {
+        ...patch,
+        syncedReportKeys,
+        updatedAt: nowIso(),
+        activity,
+      });
+    });
   }
   notify();
 }

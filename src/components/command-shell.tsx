@@ -35,6 +35,8 @@ export function CommandShell({
   const [signingOut, setSigningOut] = useState(false);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileSwitch, setMobileSwitch] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -151,10 +153,29 @@ export function CommandShell({
       {navOpen ? <button type="button" className="nav-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} /> : null}
       <div className="stage">
         <header className="topbar">
+          <div className="mobile-switch">
+            <button type="button" className="mobile-switch-btn" aria-expanded={mobileSwitch} onClick={() => setMobileSwitch((open) => !open)}>
+              <span className="switch-mark" aria-hidden="true" />
+              <span>{showroom.name}</span>
+            </button>
+            {mobileSwitch ? (
+              <div className="switcher-menu" role="listbox" aria-label="Showrooms">
+                {(Object.keys(BRANDS) as BrandId[]).map((id) => (
+                  <a key={id} href={sectionHref(id, section)} aria-current={id === brand ? "true" : undefined} onClick={() => setMobileSwitch(false)}>
+                    {BRANDS[id].name}
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <strong className="mobile-section">{section === "brief" ? "Brief" : section === "calendar" ? "Calendar" : section === "reports" ? "Reports" : "Overview"}</strong>
           <button type="button" className="nav-toggle" aria-label="Open menu" onClick={() => setNavOpen(true)}>
             Menu
           </button>
-          <div className="search-wrap">
+          <button type="button" className="icon-btn search-toggle" aria-label="Search" aria-expanded={searchOpen} onClick={() => setSearchOpen((open) => !open)}>
+            <span className="sr">Search</span>
+          </button>
+          <div className={searchOpen ? "search-wrap open" : "search-wrap"}>
             <input
               ref={searchRef}
               value={query}
@@ -188,10 +209,10 @@ export function CommandShell({
         </header>
         <div className="stage-body">{children}</div>
         <nav className="bottom-nav" aria-label="Sections">
-          <a href={appPath(`/${brand}/`)} aria-current={section === "overview" ? "page" : undefined}>Overview</a>
-          <a href={appPath(`/${brand}/brief/`)} aria-current={section === "brief" ? "page" : undefined}>Brief</a>
-          <a href={appPath(`/${brand}/calendar/`)} aria-current={section === "calendar" ? "page" : undefined}>Calendar</a>
-          <a href={appPath(`/${brand}/reports/`)} aria-current={section === "reports" ? "page" : undefined}>Reports</a>
+          <a href={appPath(`/${brand}/`)} aria-current={section === "overview" ? "page" : undefined}><span aria-hidden="true">▦</span>Overview</a>
+          <a href={appPath(`/${brand}/brief/`)} aria-current={section === "brief" ? "page" : undefined}><span aria-hidden="true">☰</span>Brief</a>
+          <a href={appPath(`/${brand}/calendar/`)} aria-current={section === "calendar" ? "page" : undefined}><span aria-hidden="true">▣</span>Calendar</a>
+          <a href={appPath(`/${brand}/reports/`)} aria-current={section === "reports" ? "page" : undefined}><span aria-hidden="true">▤</span>Reports</a>
         </nav>
       </div>
       {nameOpen ? (

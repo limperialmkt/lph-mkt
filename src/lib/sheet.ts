@@ -3,9 +3,9 @@ import { AppError } from "./errors";
 import {
   clip,
   isIsoDate,
-  isStatus,
   blankRoles,
   monthTitle,
+  normalizeStatus,
   parsePlatforms,
   visibleNote,
   type Platform,
@@ -135,10 +135,9 @@ function dateFromCell(cell: CellRead | undefined): string | null {
 function statusFrom(raw: string, warnings: string[], rowLabel: string): Status {
   const cleaned = raw.trim();
   if (!cleaned) return "Planned";
-  const found = (["Draft for review", "Planned", "Designing", "Ready for review", "Approved", "Posted"] as const).find(
-    (status) => status.toLowerCase() === cleaned.toLowerCase(),
-  );
-  if (found && isStatus(found)) return found;
+  const mapped = normalizeStatus(cleaned);
+  const known = ["draft for review", "planned", "designing", "designing / editing", "ready for review", "approved", "posted"];
+  if (known.includes(cleaned.toLowerCase())) return mapped;
   warnings.push(`${rowLabel}: status was saved as Planned.`);
   return "Planned";
 }
@@ -205,6 +204,7 @@ function postsFromMatrix(rows: CellRead[][], warnings: string[]): PostInput[] {
       boost: false,
       boostObjective: "",
       roles: blankRoles(),
+      postTime: "",
     });
   });
   return posts;

@@ -185,20 +185,14 @@ export function CommandShell({
           <button type="button" className="name-pill" onClick={() => setNameOpen(true)}>
             {name || "Your name"}
           </button>
-          {section === "calendar" ? (
-            <a
-              className="btn primary new-post"
-              href={appPath(`/${brand}/calendar/?compose=1`)}
-              onClick={(event) => {
-                event.preventDefault();
-                window.dispatchEvent(new Event("lph-new-post"));
-              }}
-            >
-              + New post
-            </a>
-          ) : null}
         </header>
         <div className="stage-body">{children}</div>
+        <nav className="bottom-nav" aria-label="Sections">
+          <a href={appPath(`/${brand}/`)} aria-current={section === "overview" ? "page" : undefined}>Overview</a>
+          <a href={appPath(`/${brand}/brief/`)} aria-current={section === "brief" ? "page" : undefined}>Brief</a>
+          <a href={appPath(`/${brand}/calendar/`)} aria-current={section === "calendar" ? "page" : undefined}>Calendar</a>
+          <a href={appPath(`/${brand}/reports/`)} aria-current={section === "reports" ? "page" : undefined}>Reports</a>
+        </nav>
       </div>
       {nameOpen ? (
         <div className="name-modal" onMouseDown={() => setNameOpen(false)}>

@@ -15,8 +15,18 @@ export const BRANDS = {
 
 export type BrandId = keyof typeof BRANDS;
 
-export const STATUSES = ["Draft for review", "Planned", "Designing", "Ready for review", "Approved", "Posted"] as const;
+export const STATUSES = ["Planned", "Designing / Editing", "Approved", "Posted"] as const;
 export type Status = (typeof STATUSES)[number];
+
+const LEGACY_STATUSES: Record<string, Status> = {
+  "draft for review": "Planned",
+  planned: "Planned",
+  designing: "Designing / Editing",
+  "designing / editing": "Designing / Editing",
+  "ready for review": "Designing / Editing",
+  approved: "Approved",
+  posted: "Posted",
+};
 
 export const PLATFORMS = ["Facebook", "Instagram", "TikTok", "Telegram"] as const;
 export type Platform = (typeof PLATFORMS)[number];
@@ -42,6 +52,12 @@ export function isBrand(value: unknown): value is BrandId {
 
 export function isStatus(value: string): value is Status {
   return (STATUSES as readonly string[]).includes(value);
+}
+
+export function normalizeStatus(value: unknown): Status {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (isStatus(raw)) return raw;
+  return LEGACY_STATUSES[raw.toLowerCase()] ?? "Planned";
 }
 
 export function monthTitle(year: number, month: number): string {
@@ -93,14 +109,23 @@ export function isVideoFormat(format: string): boolean {
 export const ROLE_SLOTS = [
   { id: "content", label: "Caption", optional: false, videoOnly: false },
   { id: "shoot", label: "Shoot", optional: false, videoOnly: false },
-  { id: "edit", label: "Design", optional: false, videoOnly: false },
-  { id: "product", label: "Product input", optional: true, videoOnly: false },
+  { id: "edit", label: "Design / Edit", optional: false, videoOnly: false },
   { id: "talent", label: "Talent", optional: true, videoOnly: true },
-  { id: "boost", label: "Boost owner", optional: true, videoOnly: false },
+  { id: "boost", label: "Boost", optional: true, videoOnly: false },
 ] as const;
 
 export type RoleSlot = (typeof ROLE_SLOTS)[number]["id"];
-export type RoleAssignments = Record<RoleSlot, string>;
+export type RoleAssignments = Record<RoleSlot, string> & { product: string };
+
+export const ROLE_CHOICES: Record<RoleSlot, readonly string[] | null> = {
+  content: ["Vakhim", "Sopheak"],
+  shoot: ["Mengheang", "Sreynich", "Devit"],
+  edit: ["Pisey", "Sreynich", "Mengheang", "Devit"],
+  talent: null,
+  boost: ["Vakhim"],
+};
+
+export type RoleChecklist = Partial<Record<RoleSlot, boolean>>;
 
 export type TeamMember = { id: string; name: string };
 
@@ -128,18 +153,38 @@ export function blankRoles(): RoleAssignments {
   return { content: "", shoot: "", edit: "", product: "", talent: "", boost: "" };
 }
 
+export function blankChecklist(): RoleChecklist {
+  return {};
+}
+
+export function memberByName(members: TeamMember[], name: string): TeamMember | undefined {
+  return members.find((member) => member.name.toLowerCase() === name.toLowerCase());
+}
+
+export function roleChoices(slot: RoleSlot, members: TeamMember[], currentId = ""): TeamMember[] {
+  const allowed = ROLE_CHOICES[slot];
+  const choices = allowed
+    ? members.filter((member) => allowed.some((name) => name.toLowerCase() === member.name.toLowerCase()))
+    : members.slice();
+  if (currentId && !choices.some((member) => member.id === currentId)) {
+    const current = members.find((member) => member.id === currentId);
+    choices.push(current ?? { id: currentId, name: "Former assignee" });
+  }
+  return choices;
+}
+
+export function isLegacyAssignee(slot: RoleSlot, members: TeamMember[], currentId: string): boolean {
+  if (!currentId) return false;
+  const allowed = ROLE_CHOICES[slot];
+  if (!allowed) return false;
+  const current = members.find((member) => member.id === currentId);
+  if (!current) return true;
+  return !allowed.some((name) => name.toLowerCase() === current.name.toLowerCase());
+}
+
 function resolveMember(members: TeamMember[], id: string, name: string): string {
   if (members.some((member) => member.id === id)) return id;
   return members.find((member) => member.name.toLowerCase() === name.toLowerCase())?.id ?? "";
-}
-
-export const CAPTION_CREDIT = "Sopheak / Vakhim";
-
-export function januaryCaptionCredit(post: { monthId: string; roles: RoleAssignments }, members: TeamMember[]): string {
-  if (!post.monthId.endsWith("-2027-01")) return "";
-  const owner = members.find((member) => member.id === post.roles.content)?.name ?? "";
-  if (owner === "Vakhim" || owner === "Sopheak" || owner === CAPTION_CREDIT) return CAPTION_CREDIT;
-  return "";
 }
 
 export function defaultRoles(format: string, members: TeamMember[]): RoleAssignments {
@@ -179,8 +224,20 @@ export function isMultiProduct(post: { productName: string }): boolean {
 export const BOOST_OBJECTIVES = ["Messaging conversations", "Video views"] as const;
 
 export function recommendedPostTime(brief: string): string {
-  const match = /Recommended post time:\s*(.+)$/.exec(brief.trim());
+  const match = /Recommended post time:\s*(.+)$/m.exec(brief.trim()) ?? /Recommended post time:\s*(.+)$/.exec(brief.trim());
   return match?.[1]?.replace(/\.$/, "").trim() ?? "";
+}
+
+export function displayPostTime(post: { postTime?: string; designDirection: string }): string {
+  const own = (post.postTime ?? "").trim();
+  if (own) return own;
+  return recommendedPostTime(post.designDirection);
+}
+
+export function shortPostTime(post: { postTime?: string; designDirection: string }): string {
+  const value = displayPostTime(post);
+  const match = /(\d{1,2}(?::\d{2})?\s*(?:AM|PM))/i.exec(value);
+  return match?.[1]?.replace(/\s+/g, " ").toUpperCase().replace("AM", "AM").replace("PM", "PM") ?? value;
 }
 
 export function calendarDate(iso: string): string {
@@ -361,6 +418,7 @@ export type PostInput = {
   boost: boolean;
   boostObjective: string;
   roles: RoleAssignments;
+  postTime: string;
 };
 
 export type Post = PostInput & {
@@ -370,11 +428,22 @@ export type Post = PostInput & {
   updatedBy: string;
   updatedAt: string;
   photoUpdatedAt: string;
+  uploadedPhotoIds: string[];
+  checklist: RoleChecklist;
   comments: Comment[];
   activity: ActivityItem[];
 };
 
-export type ThemeWeek = { id: string; label: string; summary: string };
+export type ThemeWeek = {
+  id: string;
+  label: string;
+  summary: string;
+  message: string;
+  offer: string;
+  products: string[];
+  startDate: string;
+  endDate: string;
+};
 export type MonthNote = { id: string; body: string };
 export type MonthStrategy = {
   headline: string;
@@ -434,12 +503,8 @@ export function postMatches(post: Post, filters: Filters): boolean {
   if (filters.pillar && post.pillar !== filters.pillar) return false;
   if (filters.theme && post.theme !== filters.theme) return false;
   if (filters.status && post.status !== filters.status) return false;
-  if (filters.person && !assignedMemberIds(post.roles, post.format).includes(filters.person)) {
-    const captionPair =
-      post.monthId.endsWith("-2027-01") &&
-      (post.roles.content === "tm-vakhim" || post.roles.content === "tm-sopheak") &&
-      (filters.person === "tm-sopheak" || filters.person === "tm-vakhim");
-    if (!captionPair) return false;
+  if (filters.person && !assignedMemberIds(post.roles, post.format).includes(filters.person) && post.roles.product !== filters.person) {
+    return false;
   }
   const query = filters.search.trim().toLowerCase();
   if (query) {
@@ -604,6 +669,7 @@ export function toInput(post: Post): PostInput {
     boost: post.boost,
     boostObjective: post.boostObjective,
     roles: post.roles,
+    postTime: post.postTime,
   };
 }
 
@@ -626,11 +692,107 @@ export function emptyInput(postDate: string): PostInput {
     boost: false,
     boostObjective: "None (organic)",
     roles: blankRoles(),
+    postTime: "",
   };
 }
 
 export function captionBundle(khmer: string, hashtags: string): string {
   return [khmer.trim(), hashtags.trim()].filter(Boolean).join("\n\n");
+}
+
+export function emptyTheme(partial: Partial<ThemeWeek> & { id: string; label: string }): ThemeWeek {
+  return {
+    id: partial.id,
+    label: partial.label,
+    summary: partial.summary ?? "",
+    message: partial.message ?? "",
+    offer: partial.offer ?? "",
+    products: partial.products ?? [],
+    startDate: partial.startDate ?? "",
+    endDate: partial.endDate ?? "",
+  };
+}
+
+export function campaignName(theme: { label: string }): string {
+  const parts = theme.label.split(/\s*[·•]\s*/);
+  return (parts.length > 1 ? parts.slice(1).join(" · ") : parts[0] || theme.label).trim();
+}
+
+export function campaignDuration(theme: ThemeWeek, year?: number): string {
+  if (theme.startDate && theme.endDate) {
+    const start = badgeDate(theme.startDate);
+    const end = badgeDate(theme.endDate);
+    const endYear = theme.endDate.slice(0, 4);
+    if (theme.startDate === theme.endDate) return `${start} ${theme.startDate.slice(0, 4)}`;
+    if (theme.startDate.slice(0, 4) === endYear) return `${start}–${end} ${endYear}`;
+    return `${start} ${theme.startDate.slice(0, 4)}–${end} ${endYear}`;
+  }
+  const label = theme.label.split(/\s*[·•]\s*/)[0]?.trim() ?? "";
+  return year && label ? `${label} ${year}` : label;
+}
+
+function themeTokens(value: string): string[] {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter((token) => token.length > 2 && !["jan", "feb", "the", "and", "for"].includes(token));
+}
+
+export function linkedPostsForCampaign(theme: ThemeWeek, posts: Post[], siblingThemes: ThemeWeek[] = []): Post[] {
+  const name = campaignName(theme).toLowerCase();
+  const claimed = new Set(
+    siblingThemes
+      .filter((item) => item.id !== theme.id)
+      .map((item) => campaignName(item).toLowerCase())
+      .filter(Boolean),
+  );
+  const pool = posts.filter((post) => {
+    const postTheme = post.theme.trim().toLowerCase();
+    if (postTheme === name) return true;
+    if (!theme.startDate || !theme.endDate) return false;
+    if (post.postDate < theme.startDate || post.postDate > theme.endDate) return false;
+    if (!postTheme || postTheme === "remembrance" || claimed.has(postTheme)) return false;
+    if (postTheme.includes(name)) return true;
+    return name.includes("chinese new year") && /\bcny\b/.test(postTheme);
+  });
+  return pool.slice().sort((left, right) => left.postDate.localeCompare(right.postDate) || left.id.localeCompare(right.id));
+}
+
+export function campaignProducts(theme: ThemeWeek, posts: Post[]): string[] {
+  if (theme.products.length > 0) return theme.products;
+  const names: string[] = [];
+  for (const post of linkedPostsForCampaign(theme, posts)) {
+    for (const line of productLines(post.productName)) {
+      if (!names.some((item) => item.toLowerCase() === line.toLowerCase())) names.push(line);
+    }
+  }
+  return names;
+}
+
+export function checklistDoneCount(post: { format: string; roles: RoleAssignments; checklist: RoleChecklist; boost: boolean }): { done: number; total: number } {
+  const slots = visibleSlots(post.format).filter((slot) => post.roles[slot] || (slot === "boost" && post.boost));
+  const total = slots.length;
+  const done = slots.filter((slot) => post.checklist[slot]).length;
+  return { done, total };
+}
+
+export function parseTheme(raw: unknown, fallbackId = ""): ThemeWeek {
+  const record = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const products = Array.isArray(record.products)
+    ? record.products.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean)
+    : [];
+  return emptyTheme({
+    id: typeof record.id === "string" && record.id ? record.id : fallbackId,
+    label: typeof record.label === "string" ? record.label : "",
+    summary: typeof record.summary === "string" ? record.summary : "",
+    message: typeof record.message === "string" ? record.message : "",
+    offer: typeof record.offer === "string" ? record.offer : "",
+    products,
+    startDate: typeof record.startDate === "string" ? record.startDate : "",
+    endDate: typeof record.endDate === "string" ? record.endDate : "",
+  });
 }
 
 export type WorkloadRow = {

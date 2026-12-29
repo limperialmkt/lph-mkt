@@ -2,59 +2,68 @@
 
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../lib/client-api";
+import { galleryImages } from "../lib/drive";
 import { noteLocalChange } from "../lib/live";
 import { PHOTO_MAX_BYTES } from "../lib/model";
-import { loadPhotoUrl } from "../lib/store";
+import { listPostPhotos } from "../lib/store";
+
+type PhotoItem = { id: string; url: string; kind: "upload" | "link" };
 
 export function PhotoField({
   postId,
   photoUpdatedAt,
+  imageLinks,
   pending,
   actorName,
   alt,
   onPending,
   onChanged,
+  onLinks,
 }: {
   postId: string | null;
   photoUpdatedAt: string;
-  pending: File | null;
+  imageLinks: string;
+  pending: File[];
   actorName: string;
   alt: string;
-  onPending: (file: File | null) => void;
+  onPending: (files: File[]) => void;
   onChanged: () => void;
+  onLinks: (links: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const [drag, setDrag] = useState(false);
+  const replaceFor = useRef<string>("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [preview, setPreview] = useState("");
-  const [remote, setRemote] = useState("");
+  const [uploads, setUploads] = useState<PhotoItem[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [linkDraft, setLinkDraft] = useState("");
 
   useEffect(() => {
-    if (!pending) {
-      setPreview("");
-      return;
-    }
-    const url = URL.createObjectURL(pending);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
+    const urls = pending.map((file) => URL.createObjectURL(file));
+    setPreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [pending]);
 
   useEffect(() => {
     let cancelled = false;
     if (!postId || !photoUpdatedAt) {
-      setRemote("");
+      setUploads([]);
       return;
     }
-    void loadPhotoUrl(postId).then((url) => {
-      if (!cancelled) setRemote(url);
+    void listPostPhotos(postId).then((photos) => {
+      if (!cancelled) setUploads(photos.map((photo) => ({ ...photo, kind: "upload" as const })));
     });
     return () => {
       cancelled = true;
     };
   }, [postId, photoUpdatedAt]);
 
-  const shown = preview || remote;
+  const links = galleryImages(imageLinks);
+  const items: PhotoItem[] = [
+    ...uploads,
+    ...previews.map((url, index) => ({ id: `pending-${index}`, url, kind: "upload" as const })),
+    ...links.map((image) => ({ id: image.id, url: image.thumb, kind: "link" as const })),
+  ];
 
   function requireName(): string | null {
     const name = actorName.trim();
@@ -72,30 +81,33 @@ export function PhotoField({
     return null;
   }
 
-  async function upload(file: File) {
-    const problem = reject(file);
-    if (problem) {
-      setMessage(problem);
-      return;
+  async function upload(files: File[], replaceId = "") {
+    const chosen = files.filter(Boolean);
+    for (const file of chosen) {
+      const problem = reject(file);
+      if (problem) {
+        setMessage(problem);
+        return;
+      }
     }
     setMessage("");
     if (!postId) {
-      onPending(file);
+      onPending(replaceId ? chosen.slice(0, 1) : [...pending, ...chosen]);
       return;
     }
     const name = requireName();
     if (!name) return;
     setBusy(true);
-    onPending(file);
     try {
       const form = new FormData();
-      form.set("file", file);
+      for (const file of chosen) form.append("file", file);
       form.set("actorName", name);
+      if (replaceId) form.set("replaceId", replaceId);
       const response = await apiFetch(`/api/posts/${encodeURIComponent(postId)}/photo`, { method: "POST", body: form });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error || "Could not upload that photo.");
       noteLocalChange();
-      onPending(null);
+      onPending([]);
       onChanged();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not upload that photo.");
@@ -104,10 +116,13 @@ export function PhotoField({
     }
   }
 
-  async function remove() {
-    setMessage("");
-    if (pending) onPending(null);
-    if (!postId || !photoUpdatedAt) return;
+  async function removeUpload(photoId: string) {
+    if (photoId.startsWith("pending-")) {
+      const index = Number(photoId.slice(8));
+      onPending(pending.filter((_, item) => item !== index));
+      return;
+    }
+    if (!postId) return;
     const name = requireName();
     if (!name) return;
     setBusy(true);
@@ -115,12 +130,11 @@ export function PhotoField({
       const response = await apiFetch(`/api/posts/${encodeURIComponent(postId)}/photo`, {
         method: "DELETE",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ actorName: name }),
+        body: JSON.stringify({ actorName: name, photoId }),
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error || "Could not remove that photo.");
       noteLocalChange();
-      onPending(null);
       onChanged();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not remove that photo.");
@@ -129,54 +143,93 @@ export function PhotoField({
     }
   }
 
-  function take(file: File | undefined) {
-    if (file) void upload(file);
+  function removeLink(id: string) {
+    const next = imageLinks
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.includes(id) && line !== id);
+    onLinks(next.join("\n"));
+  }
+
+  function addLink() {
+    const value = linkDraft.trim();
+    if (!value) return;
+    const lines = imageLinks.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+    if (!lines.includes(value)) onLinks([...lines, value].join("\n"));
+    setLinkDraft("");
   }
 
   return (
-    <div
-      className={drag ? "photo-drop over" : "photo-drop"}
-      onDragOver={(event) => {
-        event.preventDefault();
-        setDrag(true);
-      }}
-      onDragLeave={() => setDrag(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        setDrag(false);
-        take(event.dataTransfer.files?.[0]);
-      }}
-    >
-      {shown ? (
-        <div className="photo-frame">
-          <img src={shown} alt={alt} />
-          <div className="head-actions">
-            <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>
-              Replace
-            </button>
-            <button type="button" className="btn quiet" disabled={busy} onClick={() => void remove()}>
-              Remove
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" className="photo-empty" onClick={() => input.current?.click()}>
-          Drop a product photo here, or choose a file
-          <small>JPG, PNG, or WebP, up to 5 MB</small>
+    <section className="photos-block">
+      <div className="section-head">
+        <h3>Photos</h3>
+        <small>{items.length} photo{items.length === 1 ? "" : "s"} · use Replace to swap a photo</small>
+      </div>
+      <div className="photo-grid">
+        {items.map((item) => (
+          <figure key={`${item.kind}-${item.id}`}>
+            <img src={item.url} alt={alt} />
+            <figcaption>
+              <button
+                type="button"
+                className="btn quiet"
+                disabled={busy}
+                onClick={() => {
+                  if (item.kind === "link") {
+                    const next = window.prompt("Replace this photo link", item.id.startsWith("http") ? item.id : imageLinks.split("\n").find((line) => line.includes(item.id)) || "");
+                    if (next == null) return;
+                    const lines = imageLinks.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+                    onLinks(lines.map((line) => (line.includes(item.id) || line === item.id ? next.trim() : line)).filter(Boolean).join("\n"));
+                    return;
+                  }
+                  replaceFor.current = item.id;
+                  input.current?.click();
+                }}
+              >
+                Replace
+              </button>
+              <button
+                type="button"
+                className="btn quiet"
+                disabled={busy}
+                onClick={() => (item.kind === "link" ? removeLink(item.id) : void removeUpload(item.id))}
+              >
+                Remove
+              </button>
+            </figcaption>
+          </figure>
+        ))}
+        <button type="button" className="photo-add" onClick={() => { replaceFor.current = ""; input.current?.click(); }}>
+          + Add photo
         </button>
-      )}
+      </div>
+      <div className="photo-link-row">
+        <input
+          value={linkDraft}
+          placeholder="Paste a Google Drive or image link"
+          aria-label="Photo link"
+          onChange={(event) => setLinkDraft(event.target.value)}
+        />
+        <button type="button" className="btn" onClick={addLink}>
+          Add link
+        </button>
+      </div>
       <input
         ref={input}
         type="file"
         accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+        multiple
         hidden
         onChange={(event) => {
-          take(event.target.files?.[0]);
+          const files = [...(event.target.files ?? [])];
+          const replaceId = replaceFor.current;
+          replaceFor.current = "";
+          if (files.length) void upload(replaceId ? files.slice(0, 1) : files, replaceId);
           event.target.value = "";
         }}
       />
-      {busy ? <p className="quiet">Saving the photo…</p> : null}
+      {busy ? <p className="quiet">Saving photos…</p> : null}
       {message ? <p className="form-error">{message}</p> : null}
-    </div>
+    </section>
   );
 }

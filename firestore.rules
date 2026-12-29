@@ -36,8 +36,23 @@ service cloud.firestore {
         && request.resource.data.email == email;
     }
 
+    match /team/{memberId} {
+      allow read: if signedIn();
+      allow write: if metaAdmin();
+    }
+
+    match /terms/{termId} {
+      allow read: if signedIn();
+      allow write: if metaAdmin();
+    }
+
     match /{collection}/{document} {
-      allow read, write: if signedIn() && collection != 'performance' && collection != 'reports' && collection != 'members';
+      allow read, write: if signedIn()
+        && collection != 'performance'
+        && collection != 'reports'
+        && collection != 'members'
+        && collection != 'team'
+        && collection != 'terms';
     }
   }
 }

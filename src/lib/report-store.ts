@@ -21,7 +21,7 @@ import {
   type ReportShowroom,
   type ReportTask,
 } from "./reports";
-import { ensureSeed, usingFallback } from "./store";
+import { ensureSeed, syncEveningReportToCalendar, usingFallback } from "./store";
 
 function db() {
   return getFirebaseDb();
@@ -194,6 +194,11 @@ export async function saveReport(report: DailyReport): Promise<DailyReport> {
     updatedAt: new Date().toISOString(),
   };
   await setDoc(doc(db(), "reports", reportDocId(next.date, next.ownerEmail)), next);
+  if (next.eveningSubmittedAt) {
+    await syncEveningReportToCalendar(next).catch((error: unknown) => {
+      console.warn("Evening report saved, but the calendar checklist could not be updated.", error);
+    });
+  }
   return next;
 }
 

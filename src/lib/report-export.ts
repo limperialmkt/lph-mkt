@@ -14,6 +14,7 @@ import {
 } from "./reports";
 
 const WIDTH = 560;
+// Report PNGs always use the designed Velvet Fig palette, independent of device theme.
 const SCALE = 2;
 const CARD = "#ffffff";
 const INK = "#16202a";

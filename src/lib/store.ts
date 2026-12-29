@@ -25,12 +25,14 @@ import {
   isBriefCategory,
   isCatalogKind,
   isIsoDate,
-  isStatus,
   isVideoFormat,
   metricsFor,
   monthKey,
+  normalizeStatus,
   parsePlatforms,
+  parseTheme,
   periodBounds,
+  recommendedPostTime,
   visibleNote,
   type ActivityItem,
   type BrandId,
@@ -52,10 +54,13 @@ import {
   type Product,
   type PulsePost,
   type RoleAssignments,
+  type RoleChecklist,
   type RoleSlot,
   type Status,
   type TeamMember,
+  type ThemeWeek,
 } from "./model";
+import { greetingName, isAdsReporter, type DailyReport, type ReportTask } from "./reports";
 import { PERFORMANCE_SEED, readSnapshot, type PerfSnapshot } from "./performance-data";
 import type { ParsedFile, ParsedMonth, ParsedProduct } from "./sheet";
 
@@ -74,7 +79,7 @@ export type PresencePerson = {
   section: string;
 };
 
-export type PostPatch = Omit<Partial<PostInput>, "roles"> & { roles?: Partial<RoleAssignments> };
+export type PostPatch = Omit<Partial<PostInput>, "roles"> & { roles?: Partial<RoleAssignments>; checklist?: RoleChecklist };
 
 type MonthDoc = {
   brandId: BrandId;
@@ -82,7 +87,7 @@ type MonthDoc = {
   month: number;
   title: string;
   strategy: MonthStrategy | null;
-  themes: { id: string; label: string; summary: string }[];
+  themes: ThemeWeek[];
   notes: { id: string; body: string }[];
   products: Product[];
 };
@@ -119,6 +124,14 @@ function currentEmail(): string {
 
 function canWritePerformance(): boolean {
   return isMetaSyncAdmin(currentEmail());
+}
+
+export function isCalendarAdmin(email = currentEmail()): boolean {
+  return isMetaSyncAdmin(email);
+}
+
+function requireAdmin(): void {
+  if (!isCalendarAdmin()) throw new AppError(403, "Only the admin account can change Team or Lists.");
 }
 
 function notify(): void {
@@ -170,6 +183,20 @@ function mapRoles(raw: unknown): RoleAssignments {
   };
 }
 
+function mapChecklist(raw: unknown): RoleChecklist {
+  const record = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const checklist: RoleChecklist = {};
+  for (const slot of ROLE_SLOTS) {
+    if (record[slot.id] === true) checklist[slot.id] = true;
+  }
+  return checklist;
+}
+
+function mapPhotoIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((item): item is string => typeof item === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item));
+}
+
 function mapPost(id: string, raw: Record<string, unknown>): Post {
   const status = asText(raw.status);
   const platforms = Array.isArray(raw.platforms)
@@ -212,13 +239,16 @@ function mapPost(id: string, raw: Record<string, unknown>): Post {
     captionKhmer: asText(raw.captionKhmer),
     captionEnglish: asText(raw.captionEnglish),
     hashtags: asText(raw.hashtags),
-    status: isStatus(status) ? status : "Planned",
+    status: normalizeStatus(status),
     boost: raw.boost === true,
     boostObjective: asText(raw.boostObjective),
     roles: mapRoles(raw.roles),
+    postTime: asText(raw.postTime),
     updatedBy: asText(raw.updatedBy),
     updatedAt: asText(raw.updatedAt),
     photoUpdatedAt: asText(raw.photoUpdatedAt),
+    uploadedPhotoIds: mapPhotoIds(raw.uploadedPhotoIds),
+    checklist: mapChecklist(raw.checklist),
     comments,
     activity: activity.slice().reverse(),
   };
@@ -245,9 +275,12 @@ function postPayload(post: Post): Record<string, unknown> {
     boost: post.boost,
     boostObjective: post.boostObjective,
     roles: post.roles,
+    postTime: post.postTime,
     updatedBy: post.updatedBy,
     updatedAt: post.updatedAt,
     photoUpdatedAt: post.photoUpdatedAt,
+    uploadedPhotoIds: post.uploadedPhotoIds,
+    checklist: post.checklist,
     comments: post.comments,
     activity: post.activity.slice().reverse(),
   };
@@ -306,6 +339,9 @@ export async function ensureSeed(): Promise<void> {
         await applyLphJanuaryPlan().catch((error: unknown) => {
           console.warn("Could not apply the approved January 2027 LP Home plan.", error);
         });
+        await migrateCalendarRecords().catch((error: unknown) => {
+          console.warn("Could not migrate calendar statuses or campaign details.", error);
+        });
         const performance = await getDocs(collection(db(), "performance"));
         if (performance.empty && canWritePerformance()) {
           const batch = writeBatch(db());
@@ -343,6 +379,7 @@ function seedVersion(): string {
 }
 
 const LPH_JANUARY_PLAN = "lph-jan-2027-approved";
+const CALENDAR_REDESIGN = "calendar-redesign-1";
 
 function seedPostEdited(data: Record<string, unknown>): boolean {
   const comments = Array.isArray(data.comments) ? data.comments : [];
@@ -396,6 +433,59 @@ async function applyLphJanuaryPlan(): Promise<void> {
   await batch.commit();
 }
 
+function mergeTheme(current: ThemeWeek, seed: ThemeWeek | undefined): ThemeWeek {
+  if (!seed) return current;
+  return {
+    ...current,
+    summary: current.summary || seed.summary,
+    message: current.message || seed.message,
+    offer: current.offer || seed.offer,
+    products: current.products.length > 0 ? current.products : seed.products,
+    startDate: current.startDate || seed.startDate,
+    endDate: current.endDate || seed.endDate,
+  };
+}
+
+async function migrateCalendarRecords(): Promise<void> {
+  const meta = await getDoc(doc(db(), "meta", "app"));
+  if (meta.exists() && asText(meta.data().calendarRedesign) === CALENDAR_REDESIGN) return;
+  const seed = buildJanuarySeed();
+  const posts = await getDocs(collection(db(), "posts"));
+  const batch = writeBatch(db());
+  let writes = 0;
+  for (const row of posts.docs) {
+    const data = row.data() as Record<string, unknown>;
+    const nextStatus = normalizeStatus(data.status);
+    const postTime = asText(data.postTime) || recommendedPostTime(asText(data.designDirection));
+    if (asText(data.status) === nextStatus && asText(data.postTime) === postTime && data.checklist && data.uploadedPhotoIds) continue;
+    batch.set(
+      row.ref,
+      {
+        status: nextStatus,
+        postTime,
+        checklist: data.checklist && typeof data.checklist === "object" ? data.checklist : {},
+        uploadedPhotoIds: Array.isArray(data.uploadedPhotoIds) ? data.uploadedPhotoIds : [],
+      },
+      { merge: true },
+    );
+    writes += 1;
+  }
+  const months = await getDocs(collection(db(), "months"));
+  for (const row of months.docs) {
+    const data = row.data() as Record<string, unknown>;
+    const current = Array.isArray(data.themes) ? data.themes.map((theme, index) => parseTheme(theme, `${row.id}-week-${index + 1}`)) : [];
+    const seedMonth = seed.months.find((month) => month.id === row.id);
+    const next = current.map((theme) => {
+      const match = seedMonth?.themes.find((item) => item.id === theme.id || item.label === theme.label);
+      return mergeTheme(theme, match);
+    });
+    batch.set(row.ref, { themes: next }, { merge: true });
+    writes += 1;
+  }
+  batch.set(doc(db(), "meta", "app"), { calendarRedesign: CALENDAR_REDESIGN, calendarRedesignAt: nowIso() }, { merge: true });
+  if (writes >= 0) await batch.commit();
+}
+
 async function listTeam(): Promise<TeamMember[]> {
   if (fallbackMode) return SEEDED_TEAM;
   const rows = await getDocs(collection(db(), "team"));
@@ -434,7 +524,7 @@ async function listMonths(brand: BrandId): Promise<{ summaries: MonthSummary[]; 
       month: Number(data.month),
       title: asText(data.title),
       strategy: parseStrategy(data.strategy),
-      themes: Array.isArray(data.themes) ? data.themes : [],
+      themes: Array.isArray(data.themes) ? data.themes.map((theme, index) => parseTheme(theme, `${item.id}-week-${index + 1}`)) : [],
       notes: Array.isArray(data.notes) ? data.notes : [],
       products: Array.isArray(data.products) ? data.products : [],
     };
@@ -471,7 +561,12 @@ export async function loadBrandCalendar(brand: BrandId, monthId?: string): Promi
         title: chosen.title,
         year: chosen.year,
         month: chosen.month,
-        themes: month.themes.map((theme) => ({ ...theme, summary: visibleNote(theme.summary) })),
+        themes: month.themes.map((theme) => ({
+          ...theme,
+          summary: visibleNote(theme.summary),
+          message: visibleNote(theme.message) || theme.message,
+          offer: theme.offer,
+        })),
         notes: month.notes.map((note) => ({ ...note, body: visibleNote(note.body) })).filter((note) => note.body),
         strategy: month.strategy,
         posts: posts.filter((post) => post.monthId === chosen.id).sort((left, right) => left.postDate.localeCompare(right.postDate) || left.id.localeCompare(right.id)),
@@ -520,7 +615,7 @@ export async function loadPulse(brand: BrandId): Promise<PulsePost[]> {
 
 export function summarizePulse(posts: PulsePost[]) {
   const bounds = periodBounds();
-  const byStatus = { "Draft for review": 0, Planned: 0, Designing: 0, "Ready for review": 0, Approved: 0, Posted: 0 };
+  const byStatus = { Planned: 0, "Designing / Editing": 0, Approved: 0, Posted: 0 };
   const byPlatform: Record<Platform, number> = { Facebook: 0, Instagram: 0, TikTok: 0, Telegram: 0 };
   for (const post of posts) {
     byStatus[post.status] += 1;
@@ -579,8 +674,7 @@ export function actorFrom(body: Record<string, unknown>): string {
 export function readCreate(body: Record<string, unknown>): PostInput {
   const postDate = clip(body.postDate, 10);
   if (!isIsoDate(postDate)) throw new AppError(400, "Choose a valid date.");
-  const status = clip(body.status, 40) || "Planned";
-  if (!isStatus(status)) throw new AppError(400, "Choose a status from the list.");
+  const status = normalizeStatus(clip(body.status, 40) || "Planned");
   return {
     postDate,
     title: clip(body.title, 240),
@@ -599,6 +693,7 @@ export function readCreate(body: Record<string, unknown>): PostInput {
     boost: body.boost === true,
     boostObjective: clip(body.boostObjective, 80),
     roles: "roles" in body ? readFullRoles(body.roles) : blankRoles(),
+    postTime: clip(body.postTime, 80),
   };
 }
 
@@ -624,19 +719,30 @@ export function readPatch(body: Record<string, unknown>): PostPatch {
   if ("boost" in body) patch.boost = body.boost === true;
   if ("boostObjective" in body) patch.boostObjective = clip(body.boostObjective, 80);
   if ("status" in body) {
-    const status = clip(body.status, 40);
-    if (!isStatus(status)) throw new AppError(400, "Choose a status from the list.");
-    patch.status = status;
+    patch.status = normalizeStatus(clip(body.status, 40));
   }
+  if ("postTime" in body) patch.postTime = clip(body.postTime, 80);
   if ("roles" in body) patch.roles = readRolePatch(body.roles);
+  if ("checklist" in body) patch.checklist = readChecklist(body.checklist);
   if (Object.keys(patch).length === 0) throw new AppError(400, "Nothing to update.");
   return patch;
 }
 
-function knownMember(members: TeamMember[], id: string): string {
+function readChecklist(raw: unknown): RoleChecklist {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new AppError(400, "Checklist is invalid.");
+  const record = raw as Record<string, unknown>;
+  const checklist: RoleChecklist = {};
+  for (const slot of ROLE_SLOTS) {
+    if (slot.id in record) checklist[slot.id] = record[slot.id] === true;
+  }
+  return checklist;
+}
+
+function knownMember(members: TeamMember[], id: string, previous = ""): string {
   if (!id) return "";
-  if (!members.some((member) => member.id === id)) throw new AppError(400, "Choose someone on the team.");
-  return id;
+  if (members.some((member) => member.id === id)) return id;
+  if (previous && id === previous) return id;
+  throw new AppError(400, "Choose someone on the team.");
 }
 
 function settleRoles(roles: RoleAssignments, members: TeamMember[], format: string): RoleAssignments {
@@ -645,7 +751,7 @@ function settleRoles(roles: RoleAssignments, members: TeamMember[], format: stri
     content: knownMember(members, next.content),
     shoot: knownMember(members, next.shoot),
     edit: knownMember(members, next.edit),
-    product: knownMember(members, next.product),
+    product: next.product,
     talent: isVideoFormat(format) ? knownMember(members, next.talent) : "",
     boost: knownMember(members, next.boost),
   };
@@ -725,9 +831,12 @@ export async function createPost(brand: BrandId, input: PostInput, actor: string
     brandId: brand,
     monthId,
     roles,
+    postTime: input.postTime,
     updatedBy: actor,
     updatedAt: stamp,
     photoUpdatedAt: "",
+    uploadedPhotoIds: [],
+    checklist: {},
     comments: [],
     activity: [{ id: uid("ac"), actorName: actor, summary: `${actor} added this post.`, createdAt: stamp }],
   };
@@ -755,10 +864,11 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
   if (patch.roles) {
     for (const slot of ROLE_SLOTS) {
       const value = patch.roles[slot.id];
-      if (value !== undefined) nextRoles[slot.id] = knownMember(members, value);
+      if (value !== undefined) nextRoles[slot.id] = knownMember(members, value, current.roles[slot.id]);
     }
   }
   if (!isVideoFormat(nextFormat)) nextRoles.talent = "";
+  const nextChecklist: RoleChecklist = { ...current.checklist, ...(patch.checklist ?? {}) };
   const lines: string[] = [];
   if (patch.status && patch.status !== current.status) lines.push(`${actor} moved this to ${patch.status}.`);
   for (const slot of ROLE_SLOTS) {
@@ -784,7 +894,14 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
   if (patch.productName !== undefined && patch.productName !== current.productName) details.push("product");
   if (patch.imageLinks !== undefined && patch.imageLinks !== current.imageLinks) details.push("images");
   if (patch.postDate !== undefined && patch.postDate !== current.postDate) details.push("date");
+  if (patch.postTime !== undefined && patch.postTime !== current.postTime) details.push("post time");
   if (patch.platforms && patch.platforms.join(", ") !== current.platforms.join(", ")) details.push("platforms");
+  if (patch.checklist) {
+    for (const slot of ROLE_SLOTS) {
+      if (Boolean(nextChecklist[slot.id]) === Boolean(current.checklist[slot.id])) continue;
+      lines.push(nextChecklist[slot.id] ? `${actor} marked ${slot.label} done.` : `${actor} reopened ${slot.label}.`);
+    }
+  }
   if (details.length) lines.push(`${actor} updated the ${details.join(", ")}.`);
   if (lines.length === 0) return;
 
@@ -792,6 +909,7 @@ export async function updatePost(brand: BrandId, id: string, patch: PostPatch, a
     ...current,
     ...patch,
     roles: nextRoles,
+    checklist: nextChecklist,
     platforms: patch.platforms ?? current.platforms,
     monthId: current.monthId,
     updatedBy: actor,
@@ -908,7 +1026,7 @@ async function insertImportedMonth(brand: BrandId, month: ParsedMonth, id: strin
     month: month.month,
     title: month.title,
     strategy: includeContext ? current?.strategy ?? null : current?.strategy ?? null,
-    themes: includeContext ? month.themes.map((theme, index) => ({ id: uid("th"), label: theme.label, summary: theme.summary })) : current?.themes ?? [],
+    themes: includeContext ? month.themes.map((theme) => parseTheme({ ...theme, id: uid("th") })) : current?.themes ?? [],
     notes: includeContext
       ? month.notes.map(visibleNote).filter(Boolean).map((body) => ({ id: uid("nt"), body }))
       : current?.notes ?? [],
@@ -928,9 +1046,12 @@ async function insertImportedMonth(brand: BrandId, month: ParsedMonth, id: strin
       brandId: brand,
       monthId: id,
       roles,
+      postTime: input.postTime || recommendedPostTime(input.designDirection),
       updatedBy: "",
       updatedAt: stamp,
       photoUpdatedAt: "",
+      uploadedPhotoIds: [],
+      checklist: {},
       comments: [],
       activity: [],
     };
@@ -999,6 +1120,7 @@ export async function importCalendar(brand: BrandId, parsed: ParsedFile, mode: "
 
 export async function addTeamMember(rawName: unknown): Promise<TeamMember> {
   assertWritable();
+  requireAdmin();
   const name = readPersonName(rawName);
   const existing = await listTeam();
   if (existing.length >= 40) throw new AppError(400, "The team list is full.");
@@ -1013,6 +1135,7 @@ export async function addTeamMember(rawName: unknown): Promise<TeamMember> {
 
 export async function renameTeamMember(id: string, rawName: unknown): Promise<void> {
   assertWritable();
+  requireAdmin();
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new AppError(404, "That person is not on the team.");
   const name = readPersonName(rawName);
   const existing = await listTeam();
@@ -1026,6 +1149,7 @@ export async function renameTeamMember(id: string, rawName: unknown): Promise<vo
 
 export async function removeTeamMember(id: string): Promise<void> {
   assertWritable();
+  requireAdmin();
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new AppError(404, "That person is not on the team.");
   const existing = await listTeam();
   if (!existing.some((member) => member.id === id)) throw new AppError(404, "That person is not on the team.");
@@ -1043,6 +1167,7 @@ function readTermLabel(kind: CatalogKind, raw: unknown): string {
 
 export async function addTerm(brand: BrandId, kind: CatalogKind, rawLabel: unknown): Promise<CatalogTerm> {
   assertWritable();
+  requireAdmin();
   const label = readTermLabel(kind, rawLabel);
   const existing = await listTerms(brand);
   const bucket = kind === "format" ? existing.formats : kind === "pillar" ? existing.pillars : existing.themes;
@@ -1058,6 +1183,7 @@ export async function addTerm(brand: BrandId, kind: CatalogKind, rawLabel: unkno
 
 export async function renameTerm(brand: BrandId, id: string, rawLabel: unknown): Promise<void> {
   assertWritable();
+  requireAdmin();
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new AppError(404, "That entry is not on this showroom.");
   const row = await getDoc(doc(db(), "terms", id));
   if (!row.exists() || row.data().brandId !== brand || !isCatalogKind(row.data().kind)) {
@@ -1086,6 +1212,7 @@ export async function renameTerm(brand: BrandId, id: string, rawLabel: unknown):
 
 export async function removeTerm(brand: BrandId, id: string, confirm: boolean): Promise<{ ok: true } | { used: number; label: string }> {
   assertWritable();
+  requireAdmin();
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new AppError(404, "That entry is not on this showroom.");
   const row = await getDoc(doc(db(), "terms", id));
   if (!row.exists() || row.data().brandId !== brand || !isCatalogKind(row.data().kind)) {
@@ -1336,50 +1463,93 @@ export async function compressPhoto(file: File): Promise<{ dataUrl: string; cont
   return { dataUrl, contentType: "image/jpeg" };
 }
 
-export async function savePostPhoto(postId: string, file: File, actor: string): Promise<void> {
+function photoDocId(postId: string, photoId: string): string {
+  return photoId === "legacy" || photoId === postId ? postId : `${postId}__${photoId}`;
+}
+
+export async function listPostPhotos(postId: string): Promise<{ id: string; url: string }[]> {
+  if (fallbackMode || !firebaseConfigured()) return [];
+  const postRow = await getDoc(doc(db(), "posts", postId));
+  const ids = postRow.exists() ? mapPhotoIds(postRow.data().uploadedPhotoIds) : [];
+  const photos: { id: string; url: string }[] = [];
+  const legacy = await getDoc(doc(db(), "photos", postId));
+  if (legacy.exists() && asText(legacy.data().dataUrl)) {
+    photos.push({ id: "legacy", url: asText(legacy.data().dataUrl) });
+    photoCache.set(postId, asText(legacy.data().dataUrl));
+  }
+  for (const id of ids) {
+    const row = await getDoc(doc(db(), "photos", photoDocId(postId, id)));
+    const url = row.exists() ? asText(row.data().dataUrl) : "";
+    if (url) photos.push({ id, url });
+  }
+  return photos;
+}
+
+export async function savePostPhoto(postId: string, file: File, actor: string, replaceId = ""): Promise<void> {
   assertWritable();
   const postRow = await getDoc(doc(db(), "posts", postId));
   if (!postRow.exists()) throw new AppError(404, "That post is gone.");
   const photo = await compressPhoto(file);
   const stamp = nowIso();
-  await setDoc(doc(db(), "photos", postId), { ...photo, updatedAt: stamp });
-  photoCache.set(postId, photo.dataUrl);
   const post = mapPost(postRow.id, postRow.data() as Record<string, unknown>);
-  const prior = Boolean(post.photoUpdatedAt);
+  if (replaceId === "legacy" || replaceId === postId) {
+    await setDoc(doc(db(), "photos", postId), { ...photo, updatedAt: stamp });
+    photoCache.set(postId, photo.dataUrl);
+  } else if (replaceId) {
+    await setDoc(doc(db(), "photos", photoDocId(postId, replaceId)), { ...photo, postId, updatedAt: stamp });
+  } else {
+    const id = uid("ph").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+    await setDoc(doc(db(), "photos", photoDocId(postId, id)), { ...photo, postId, updatedAt: stamp });
+    post.uploadedPhotoIds = [...post.uploadedPhotoIds, id];
+  }
   post.photoUpdatedAt = stamp;
   post.activity = [
     ...post.activity.slice().reverse(),
-    { id: uid("ac"), actorName: actor, summary: prior ? "replaced the product photo" : "added a product photo", createdAt: stamp },
+    { id: uid("ac"), actorName: actor, summary: replaceId ? "replaced a photo" : "added a photo", createdAt: stamp },
   ];
   await setDoc(doc(db(), "posts", postId), postPayload(post));
   await recordEvent({
     kind: "edit",
     actor,
     showroom: post.brandId,
-    summary: `${prior ? "Replaced" : "Uploaded"} a product photo for ${subjectLine(post.productName, post.theme)}`,
+    summary: `${replaceId ? "Replaced" : "Uploaded"} a photo for ${subjectLine(post.productName, post.theme)}`,
   });
   notify();
 }
 
-export async function deletePostPhoto(postId: string, actor: string): Promise<void> {
+export async function savePostPhotos(postId: string, files: File[], actor: string): Promise<void> {
+  for (const file of files) await savePostPhoto(postId, file, actor);
+}
+
+export async function deletePostPhoto(postId: string, actor: string, photoId = ""): Promise<void> {
   assertWritable();
   const postRow = await getDoc(doc(db(), "posts", postId));
   if (!postRow.exists()) throw new AppError(404, "That post is gone.");
-  await deleteDoc(doc(db(), "photos", postId)).catch(() => undefined);
-  photoCache.delete(postId);
   const post = mapPost(postRow.id, postRow.data() as Record<string, unknown>);
-  if (!post.photoUpdatedAt) return;
-  post.photoUpdatedAt = "";
+  if (!photoId || photoId === "legacy" || photoId === postId) {
+    await deleteDoc(doc(db(), "photos", postId)).catch(() => undefined);
+    photoCache.delete(postId);
+  }
+  if (photoId && photoId !== "legacy" && photoId !== postId) {
+    await deleteDoc(doc(db(), "photos", photoDocId(postId, photoId))).catch(() => undefined);
+    post.uploadedPhotoIds = post.uploadedPhotoIds.filter((id) => id !== photoId);
+  } else if (!photoId) {
+    for (const id of post.uploadedPhotoIds) await deleteDoc(doc(db(), "photos", photoDocId(postId, id))).catch(() => undefined);
+    post.uploadedPhotoIds = [];
+  }
+  const remaining = await listPostPhotos(postId);
+  post.photoUpdatedAt = remaining.length > 0 || post.uploadedPhotoIds.length > 0 ? nowIso() : "";
+  if (!photoId) post.photoUpdatedAt = "";
   post.activity = [
     ...post.activity.slice().reverse(),
-    { id: uid("ac"), actorName: actor, summary: "removed the product photo", createdAt: nowIso() },
+    { id: uid("ac"), actorName: actor, summary: "removed a photo", createdAt: nowIso() },
   ];
   await setDoc(doc(db(), "posts", postId), postPayload(post));
   await recordEvent({
     kind: "edit",
     actor,
     showroom: post.brandId,
-    summary: `Removed a product photo from ${subjectLine(post.productName, post.theme)}`,
+    summary: `Removed a photo from ${subjectLine(post.productName, post.theme)}`,
   });
   notify();
 }
@@ -1387,11 +1557,75 @@ export async function deletePostPhoto(postId: string, actor: string): Promise<vo
 export async function loadPhotoUrl(postId: string): Promise<string> {
   const cached = photoCache.get(postId);
   if (cached) return cached;
-  if (fallbackMode || !firebaseConfigured()) return "";
-  const row = await getDoc(doc(db(), "photos", postId));
-  const dataUrl = row.exists() ? asText(row.data().dataUrl) : "";
-  if (dataUrl) photoCache.set(postId, dataUrl);
-  return dataUrl;
+  const photos = await listPostPhotos(postId);
+  const url = photos[0]?.url ?? "";
+  if (url) photoCache.set(postId, url);
+  return url;
+}
+
+export async function saveMonthThemes(brand: BrandId, monthId: string, themes: ThemeWeek[], actor: string): Promise<void> {
+  assertWritable();
+  requireAdmin();
+  const row = await getDoc(doc(db(), "months", monthId));
+  if (!row.exists() || row.data().brandId !== brand) throw new AppError(404, "That month is not on this showroom.");
+  const next = themes.map((theme, index) => parseTheme(theme, `${monthId}-week-${index + 1}`)).filter((theme) => theme.label.trim());
+  await setDoc(doc(db(), "months", monthId), { themes: next }, { merge: true });
+  await recordEvent({ kind: "edit", actor, showroom: brand, summary: `Updated campaign cards for ${asText(row.data().title) || "a month"}` });
+  notify();
+}
+
+function taskText(task: ReportTask): string {
+  return `${task.title} ${task.note} ${task.resultNote}`.toLowerCase();
+}
+
+function isBoostTask(task: ReportTask): boolean {
+  return /\b(boost|launch\s*\/\s*boost|launch campaign)\b/i.test(taskText(task));
+}
+
+function isPublishTask(task: ReportTask, email: string): boolean {
+  if (!isAdsReporter(email) && greetingName(email) !== "Vakhim") return false;
+  return /\bpublish/.test(taskText(task));
+}
+
+export async function syncEveningReportToCalendar(report: DailyReport): Promise<void> {
+  if (!report.eveningSubmittedAt) return;
+  const members = await listTeam();
+  const who = greetingName(report.ownerEmail, report.ownerName);
+  const member = members.find((item) => item.name.toLowerCase() === who.toLowerCase());
+  for (const task of report.eveningTasks) {
+    if (task.status !== "Done" || !task.calendarPostId) continue;
+    const row = await getDoc(doc(db(), "posts", task.calendarPostId));
+    if (!row.exists()) continue;
+    const post = mapPost(row.id, row.data() as Record<string, unknown>);
+    const lines: string[] = [];
+    if (isPublishTask(task, report.ownerEmail) && post.status !== "Posted") {
+      post.status = "Posted";
+      lines.push(`${who} marked this Posted from the evening report.`);
+    } else if (isBoostTask(task)) {
+      if (!post.checklist.boost) {
+        post.checklist = { ...post.checklist, boost: true };
+        lines.push(`${who} marked Boost done from the evening report.`);
+      }
+    } else if (member) {
+      const slots = ROLE_SLOTS.filter((slot) => post.roles[slot.id] === member.id).map((slot) => slot.id);
+      if (who === "Vakhim" && post.roles.content === member.id && !slots.includes("content")) slots.push("content");
+      if (who === "Vakhim" && slots.length === 0) slots.push("content");
+      for (const slot of slots) {
+        if (post.checklist[slot]) continue;
+        post.checklist = { ...post.checklist, [slot]: true };
+        const label = ROLE_SLOTS.find((item) => item.id === slot)?.label ?? slot;
+        lines.push(`${who} marked ${label} done from the evening report.`);
+      }
+    }
+    if (lines.length === 0) continue;
+    post.updatedAt = nowIso();
+    post.activity = [
+      ...post.activity.slice().reverse(),
+      ...lines.map((summary) => ({ id: uid("ac"), actorName: who || report.ownerName, summary, createdAt: nowIso() })),
+    ];
+    await setDoc(doc(db(), "posts", post.id), postPayload(post));
+  }
+  notify();
 }
 
 export async function listEvents(showroom: string, kind: string): Promise<TeamEvent[]> {

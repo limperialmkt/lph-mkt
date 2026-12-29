@@ -1,20 +1,25 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CampaignBoard } from "./campaign-board";
 import { MetricCards } from "./metric-cards";
-import { MonthGrid, PostList, StatusBoard } from "./month-views";
+import { AgendaList, MonthGrid, PostList, StatusBoard } from "./month-views";
 import { PostDrawer } from "./post-drawer";
 import { StrategyBanner } from "./strategy-banner";
 import { requestJson } from "../lib/client-api";
 import { readEditorName } from "../lib/editor";
+import { getFirebaseAuth } from "../lib/firebase";
 import { noteLocalChange } from "../lib/live";
 import { goHome } from "../lib/paths";
+import { isCalendarAdmin } from "../lib/store";
 import {
   EMPTY_FILTERS,
   STATUSES,
+  campaignName,
   defaultRoles,
   emptyInput,
   filtersActive,
+  linkedPostsForCampaign,
   postMatches,
   toInput,
   type CalendarPayload,
@@ -25,6 +30,7 @@ import {
   type RoleSlot,
   type ShowroomMetrics,
   type Status,
+  type ThemeWeek,
 } from "../lib/model";
 
 const LIST_KINDS: { id: CatalogKind; title: string; singular: string }[] = [
@@ -81,7 +87,7 @@ export function CalendarApp({
 }) {
   const [payload, setPayload] = useState(initial);
   const [metrics, setMetrics] = useState(initialMetrics);
-  const [view, setView] = useState<View>("list");
+  const [view, setView] = useState<View>("calendar");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [name, setName] = useState("");
   const [openId, setOpenId] = useState<string | "new" | null>(null);
@@ -93,7 +99,12 @@ export function CalendarApp({
   const [uploadOpen, setUploadOpen] = useState(false);
   const [emptyYear, setEmptyYear] = useState(2027);
   const [emptyMonth, setEmptyMonth] = useState(2);
-  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  const [pendingPhotos, setPendingPhotos] = useState<File[]>([]);
+  const [admin, setAdmin] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [campaignFilter, setCampaignFilter] = useState<ThemeWeek | null>(null);
+  const [selectedDay, setSelectedDay] = useState("");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadSummary, setUploadSummary] = useState<ImportSummary | null>(null);
   const [shortlistOpen, setShortlistOpen] = useState(false);
@@ -108,9 +119,17 @@ export function CalendarApp({
 
   useEffect(() => {
     setName(readEditorName());
+    setAdmin(isCalendarAdmin(getFirebaseAuth().currentUser?.email ?? ""));
     const sync = () => setName(readEditorName());
     window.addEventListener("lph-name", sync);
-    return () => window.removeEventListener("lph-name", sync);
+    const media = window.matchMedia("(max-width: 800px)");
+    const onMedia = () => setMobile(media.matches);
+    onMedia();
+    media.addEventListener("change", onMedia);
+    return () => {
+      window.removeEventListener("lph-name", sync);
+      media.removeEventListener("change", onMedia);
+    };
   }, []);
 
   const serverPost = openId && openId !== "new" ? payload.month?.posts.find((post) => post.id === openId) ?? null : null;
@@ -138,7 +157,7 @@ export function CalendarApp({
     return data;
   }
 
-  const blocking = dirty || openId === "new" || uploadOpen || teamOpen || listsOpen || Boolean(pendingPhoto);
+  const blocking = dirty || openId === "new" || uploadOpen || teamOpen || listsOpen || pendingPhotos.length > 0 || filtersOpen;
   const blockRef = useRef(blocking);
   blockRef.current = blocking;
   const [queuedSync, setQueuedSync] = useState(false);
@@ -171,7 +190,7 @@ export function CalendarApp({
 
   function openPost(post: Post) {
     const next = toInput(post);
-    setPendingPhoto(null);
+    setPendingPhotos([]);
     setOpenId(post.id);
     setDraft(next);
     setBaseline(JSON.stringify(next));
@@ -184,7 +203,7 @@ export function CalendarApp({
     const fallback = month ? `${month.year}-${String(month.month).padStart(2, "0")}-01` : new Date().toISOString().slice(0, 10);
     const next = emptyInput(iso || fallback);
     next.roles = defaultRoles(next.format, payload.team ?? []);
-    setPendingPhoto(null);
+    setPendingPhotos([]);
     setOpenId("new");
     setDraft(next);
     setBaseline(JSON.stringify(next));
@@ -203,6 +222,8 @@ export function CalendarApp({
 
   async function chooseMonth(id: string) {
     setFilters(EMPTY_FILTERS);
+    setCampaignFilter(null);
+    setSelectedDay("");
     setOpenId(null);
     const data = await refresh(id);
     const url = new URL(window.location.href);
@@ -230,13 +251,13 @@ export function CalendarApp({
       if (openId === "new") {
         const created = await sendJson<{ id: string }>("/api/posts", "POST", { ...draft, brand, actorName });
         let photoError = "";
-        if (pendingPhoto) {
+        if (pendingPhotos.length > 0) {
           const form = new FormData();
-          form.set("file", pendingPhoto);
+          for (const file of pendingPhotos) form.append("file", file);
           form.set("actorName", actorName);
           try {
             await sendJson(`/api/posts/${created.id}/photo`, "POST", form);
-            setPendingPhoto(null);
+            setPendingPhotos([]);
           } catch (caught) {
             photoError = caught instanceof Error ? caught.message : "Could not upload that photo.";
           }
@@ -526,7 +547,17 @@ export function CalendarApp({
   }, []);
 
   const month = payload.month;
-  const filtered = useMemo(() => (month ? month.posts.filter((post) => postMatches(post, filters)) : []), [month, filters]);
+  const filtered = useMemo(() => {
+    if (!month) return [];
+    const base = month.posts.filter((post) => postMatches(post, filters));
+    if (!campaignFilter) return base;
+    const ids = new Set(linkedPostsForCampaign(campaignFilter, month.posts, month.themes).map((post) => post.id));
+    return base.filter((post) => ids.has(post.id));
+  }, [month, filters, campaignFilter]);
+  const agendaPosts = useMemo(() => {
+    const today = selectedDay || new Date().toISOString().slice(0, 10);
+    return filtered.filter((post) => post.postDate >= today);
+  }, [filtered, selectedDay]);
   const formats = catalogChoices(payload.lists.formats, month?.posts.map((post) => post.format) ?? []);
   const pillars = catalogChoices(payload.lists.pillars, month?.posts.map((post) => post.pillar) ?? []);
   const themes = catalogChoices(payload.lists.themes, month?.posts.map((post) => post.theme) ?? []);
@@ -541,40 +572,7 @@ export function CalendarApp({
           </div>
         </div>
         <MetricCards metrics={metrics} />
-        <div className="workspace-head">
-          <div />
-          <div className="head-actions">
-            {month ? (
-              <label className="month-pick">
-                <span className="sr">Month</span>
-                <select value={month.id} onChange={(event) => void chooseMonth(event.target.value)}>
-                  {payload.months.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            <button type="button" className="btn" onClick={() => { setTeamOpen(true); setError(""); }}>
-              Team
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                setListsOpen(true);
-                setTermWarning(null);
-                setError("");
-              }}
-            >
-              Lists
-            </button>
-            <button type="button" className="btn primary" onClick={openMonthModal}>
-              + New month
-            </button>
-          </div>
-        </div>
+        {null}
 
         {error ? <p className="banner">{error}</p> : null}
 
@@ -596,111 +594,113 @@ export function CalendarApp({
             {month.year === 2027 && month.month === 1 && month.strategy ? (
               <StrategyBanner strategy={month.strategy} posts={month.posts} members={payload.team ?? []} />
             ) : null}
-            {month.themes.length > 0 ? (
-              <div className="weeks">
-                {month.themes.map((theme) => (
-                  <article key={theme.id}>
-                    <h2>{theme.label}</h2>
-                    <p>{theme.summary}</p>
-                  </article>
-                ))}
-              </div>
+            <CampaignBoard
+              themes={month.themes}
+              posts={month.posts}
+              year={month.year}
+              admin={admin}
+              mobile={mobile}
+              onOpenPost={openPost}
+              onFilterCampaign={setCampaignFilter}
+              onSaveThemes={async (next) => {
+                await mutate(`/api/months/${month.id}`, "PATCH", { themes: next });
+                await refresh();
+              }}
+            />
+            {campaignFilter ? (
+              <p className="banner">
+                Showing {campaignName(campaignFilter)} only.{" "}
+                <button type="button" onClick={() => setCampaignFilter(null)}>Show all posts</button>
+              </p>
             ) : null}
 
-            <div className="toolbar">
-              <div className="segment" role="group" aria-label="View">
-                {(["calendar", "list", "board"] as View[]).map((item) => (
-                  <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)}>
-                    {item === "calendar" ? "Month" : item === "list" ? "Table" : "Pipeline"}
-                  </button>
-                ))}
+            <div className="toolbar calendar-toolbar">
+              <div className="month-nav">
+                <button type="button" className="btn quiet" aria-label="Previous month" onClick={() => {
+                  const index = payload.months.findIndex((item) => item.id === month.id);
+                  const prev = payload.months[index - 1];
+                  if (prev) void chooseMonth(prev.id);
+                }}>‹</button>
+                <label className="month-pick">
+                  <span className="sr">Month</span>
+                  <select value={month.id} onChange={(event) => void chooseMonth(event.target.value)}>
+                    {payload.months.map((item) => (
+                      <option key={item.id} value={item.id}>{item.title}</option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="btn quiet" aria-label="Next month" onClick={() => {
+                  const index = payload.months.findIndex((item) => item.id === month.id);
+                  const next = payload.months[index + 1];
+                  if (next) void chooseMonth(next.id);
+                }}>›</button>
               </div>
-              <p className="count">
-                {filtersActive(filters) ? `${filtered.length} of ${month.posts.length}` : month.posts.length} posts
-                {syncedAt ? <span> · synced</span> : null}
-              </p>
-              <div className="filters">
-                <div className="chips" role="group" aria-label="Platform">
-                  {["Facebook", "Instagram", "TikTok", "Telegram"].map((platform) => {
-                    const on = filters.platforms.includes(platform);
-                    return (
-                      <button
-                        key={platform}
-                        type="button"
-                        aria-pressed={on}
-                        className={on ? "chip on" : "chip"}
-                        onClick={() =>
-                          setFilters({
-                            ...filters,
-                            platforms: on ? filters.platforms.filter((item) => item !== platform) : [...filters.platforms, platform],
-                          })
-                        }
-                      >
-                        {platform}
-                      </button>
-                    );
-                  })}
+              {!mobile ? (
+                <div className="segment" role="group" aria-label="View">
+                  {(["calendar", "list", "board"] as View[]).map((item) => (
+                    <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)}>
+                      {item === "calendar" ? "Month" : item === "list" ? "Table" : "Pipeline"}
+                    </button>
+                  ))}
                 </div>
-                <select value={filters.format} onChange={(event) => setFilters({ ...filters, format: event.target.value })} aria-label="Format">
-                  <option value="">All formats</option>
-                  {formats.map((format) => (
-                    <option key={format} value={format}>
-                      {format}
-                    </option>
-                  ))}
-                </select>
-                <select value={filters.pillar} onChange={(event) => setFilters({ ...filters, pillar: event.target.value })} aria-label="Content pillar">
-                  <option value="">All pillars</option>
-                  {pillars.map((pillar) => (
-                    <option key={pillar} value={pillar}>
-                      {pillar}
-                    </option>
-                  ))}
-                </select>
-                <select value={filters.theme} onChange={(event) => setFilters({ ...filters, theme: event.target.value })} aria-label="Theme">
-                  <option value="">All themes</option>
-                  {themes.map((theme) => (
-                    <option key={theme} value={theme}>
-                      {theme}
-                    </option>
-                  ))}
-                </select>
-                <select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })} aria-label="Status">
-                  <option value="">All statuses</option>
-                  {STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
-                </select>
-                <select value={filters.person} onChange={(event) => setFilters({ ...filters, person: event.target.value })} aria-label="Person">
-                  <option value="">By person</option>
-                  {(payload.team ?? []).map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {member.name}
-                    </option>
-                  ))}
-                </select>
+              ) : null}
+              <button type="button" className={filtersActive(filters) ? "btn on" : "btn"} onClick={() => setFiltersOpen(true)}>
+                Filters
+              </button>
+              {!mobile ? (
                 <input
+                  className="toolbar-search"
                   value={filters.search}
-                  placeholder="Search product name"
-                  aria-label="Search product name"
+                  placeholder="Search"
+                  aria-label="Search posts"
                   onChange={(event) => setFilters({ ...filters, search: event.target.value })}
                 />
-                {filtersActive(filters) ? (
-                  <button type="button" className="btn quiet" onClick={() => setFilters(EMPTY_FILTERS)}>
-                    Clear
-                  </button>
-                ) : null}
-              </div>
+              ) : null}
+              {admin ? (
+                <>
+                  <button type="button" className="btn" onClick={() => { setTeamOpen(true); setError(""); }}>Team</button>
+                  <button type="button" className="btn" onClick={() => { setListsOpen(true); setTermWarning(null); setError(""); }}>Lists</button>
+                </>
+              ) : null}
+              <button type="button" className="btn" onClick={openMonthModal}>+ New month</button>
+              {!mobile ? (
+                <button type="button" className="btn primary" onClick={() => openNew()}>+ New post</button>
+              ) : null}
+              <p className="count">
+                {filtersActive(filters) || campaignFilter ? `${filtered.length} of ${month.posts.length}` : month.posts.length} posts
+                {syncedAt ? <span> · synced</span> : null}
+              </p>
             </div>
 
-            {view === "calendar" ? (
-              <MonthGrid year={month.year} month={month.month} posts={filtered} members={payload.team ?? []} onOpen={openPost} onCreate={openNew} />
-            ) : null}
-            {view === "list" ? <PostList posts={filtered} members={payload.team ?? []} onOpen={openPost} onStatus={(post, status) => void changeStatus(post, status)} /> : null}
-            {view === "board" ? <StatusBoard posts={filtered} members={payload.team ?? []} onOpen={openPost} onStatus={(post, status) => void changeStatus(post, status)} /> : null}
-            {filtersActive(filters) && filtered.length === 0 ? <p className="empty-copy">No posts match these filters.</p> : null}
+            {mobile ? (
+              <>
+                <MonthGrid
+                  year={month.year}
+                  month={month.month}
+                  posts={filtered}
+                  onOpen={openPost}
+                  onCreate={openNew}
+                  compact
+                  selectedDay={selectedDay}
+                  onSelectDay={setSelectedDay}
+                />
+                <div className="section-head">
+                  <h2>Upcoming posts</h2>
+                  <small>{month.posts.length} posts in {month.title}</small>
+                </div>
+                <AgendaList posts={selectedDay ? filtered.filter((post) => post.postDate === selectedDay) : agendaPosts} onOpen={openPost} />
+                <button type="button" className="fab-new" onClick={() => openNew(selectedDay || undefined)}>+ New post</button>
+              </>
+            ) : (
+              <>
+                {view === "calendar" ? (
+                  <MonthGrid year={month.year} month={month.month} posts={filtered} onOpen={openPost} onCreate={openNew} />
+                ) : null}
+                {view === "list" ? <PostList posts={filtered} onOpen={openPost} onStatus={(post, status) => void changeStatus(post, status)} /> : null}
+                {view === "board" ? <StatusBoard posts={filtered} onOpen={openPost} onStatus={(post, status) => void changeStatus(post, status)} /> : null}
+              </>
+            )}
+            {(filtersActive(filters) || campaignFilter) && filtered.length === 0 ? <p className="empty-copy">No posts match these filters.</p> : null}
 
             <div className="foot-row">
               {month.notes.length > 0 ? (
@@ -742,7 +742,7 @@ export function CalendarApp({
           conflict={Boolean(serverPost && dirty && openedStamp && serverPost.updatedAt !== openedStamp)}
           saving={saving}
           onDraft={setDraft}
-          onClose={() => { setOpenId(null); setDraft(null); setPendingPhoto(null); }}
+          onClose={() => { setOpenId(null); setDraft(null); setPendingPhotos([]); }}
           onSave={() => void saveDraft()}
           onStatus={(status) => {
             if (openId === "new") setDraft({ ...draft, status });
@@ -758,15 +758,93 @@ export function CalendarApp({
             setBaseline(JSON.stringify(next));
           }}
           actorName={name}
-          pendingPhoto={pendingPhoto}
-          onPendingPhoto={setPendingPhoto}
+          pendingPhotos={pendingPhotos}
+          onPendingPhotos={setPendingPhotos}
+          mobile={mobile}
+          onChecklist={(slot, done) => {
+            if (!openId || openId === "new") return;
+            void mutate(`/api/posts/${openId}`, "PATCH", { checklist: { [slot]: done } }).then(() => refresh()).catch((caught) => {
+              setError(caught instanceof Error ? caught.message : "Could not update the checklist.");
+            });
+          }}
           onPhoto={() => {
             void refresh().catch((caught) => setError(caught instanceof Error ? caught.message : "Could not refresh."));
           }}
         />
       ) : null}
 
-      {listsOpen ? (
+      {filtersOpen ? (
+        <div className={mobile ? "filter-sheet" : "filter-pop"} onMouseDown={() => setFiltersOpen(false)}>
+          <div className="filter-card" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="section-head">
+              <h2>Filters</h2>
+              <button type="button" className="btn quiet" onClick={() => { setFilters(EMPTY_FILTERS); setCampaignFilter(null); }}>Clear all</button>
+            </div>
+            <p className="eyebrow">Status</p>
+            <div className="chips">
+              {STATUSES.map((status) => (
+                <button key={status} type="button" className={filters.status === status ? "chip on" : "chip"} onClick={() => setFilters({ ...filters, status: filters.status === status ? "" : status })}>
+                  {status}
+                </button>
+              ))}
+            </div>
+            <p className="eyebrow">Platform</p>
+            <div className="chips">
+              {["Facebook", "Instagram", "TikTok", "Telegram"].map((platform) => {
+                const on = filters.platforms.includes(platform);
+                return (
+                  <button key={platform} type="button" className={on ? "chip on" : "chip"} onClick={() => setFilters({ ...filters, platforms: on ? filters.platforms.filter((item) => item !== platform) : [...filters.platforms, platform] })}>
+                    {platform}
+                  </button>
+                );
+              })}
+            </div>
+            <label>
+              Format
+              <select value={filters.format} onChange={(event) => setFilters({ ...filters, format: event.target.value })}>
+                <option value="">All formats</option>
+                {formats.map((format) => <option key={format} value={format}>{format}</option>)}
+              </select>
+            </label>
+            <label>
+              Theme
+              <select value={filters.theme} onChange={(event) => setFilters({ ...filters, theme: event.target.value })}>
+                <option value="">All themes</option>
+                {themes.map((theme) => <option key={theme} value={theme}>{theme}</option>)}
+              </select>
+            </label>
+            <label>
+              Pillar
+              <select value={filters.pillar} onChange={(event) => setFilters({ ...filters, pillar: event.target.value })}>
+                <option value="">All pillars</option>
+                {pillars.map((pillar) => <option key={pillar} value={pillar}>{pillar}</option>)}
+              </select>
+            </label>
+            <label>
+              Person
+              <select value={filters.person} onChange={(event) => setFilters({ ...filters, person: event.target.value })}>
+                <option value="">Anyone</option>
+                {(payload.team ?? []).map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+              </select>
+            </label>
+            <label>
+              Search
+              <input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
+            </label>
+            {admin && mobile ? (
+              <div className="head-actions">
+                <button type="button" className="btn" onClick={() => { setFiltersOpen(false); setTeamOpen(true); }}>Team</button>
+                <button type="button" className="btn" onClick={() => { setFiltersOpen(false); setListsOpen(true); }}>Lists</button>
+              </div>
+            ) : null}
+            <button type="button" className="btn primary" onClick={() => setFiltersOpen(false)}>
+              Show {filtered.length} posts
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {listsOpen && admin ? (
         <div
           className="name-modal"
           onMouseDown={() => {
@@ -838,7 +916,7 @@ export function CalendarApp({
         </div>
       ) : null}
 
-      {teamOpen ? (
+      {teamOpen && admin ? (
         <div className="name-modal" onMouseDown={() => setTeamOpen(false)}>
           <form
             className="name-card team-card"
@@ -849,7 +927,7 @@ export function CalendarApp({
             }}
           >
             <h2>Team</h2>
-            <p>These names fill the role menus on every post. Anyone can change who is assigned.</p>
+            <p>These names fill the role menus on every post. Only the admin account can change this list.</p>
             <ul className="team-list">
               {(payload.team ?? []).map((member) => (
                 <li key={member.id} className="team-row">

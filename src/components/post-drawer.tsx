@@ -1,21 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { driveImages } from "../lib/drive";
-import { DriveFigures } from "./drive-figure";
 import { PhotoField } from "./photo-field";
-import { PostMarks } from "./month-views";
+import { statusClass } from "./month-views";
 import {
   captionBundle,
+  checklistDoneCount,
   defaultRoles,
+  displayPostTime,
+  isLegacyAssignee,
   isVideoFormat,
   calendarDate,
-  januaryCaptionCredit,
   matchProducts,
+  memberInitials,
   PLATFORMS,
   productLines,
-  recommendedPostTime,
   ROLE_SLOTS,
+  roleChoices,
   STATUSES,
   type CatalogLists,
   type CatalogTerm,
@@ -87,17 +88,19 @@ export function PostDrawer({
   dirty,
   conflict,
   saving,
+  mobile,
   onDraft,
   onClose,
   onSave,
   onStatus,
   onRole,
+  onChecklist,
   onComment,
   onDelete,
   onReload,
   actorName,
-  pendingPhoto,
-  onPendingPhoto,
+  pendingPhotos,
+  onPendingPhotos,
   onPhoto,
 }: {
   post: Post | null;
@@ -109,25 +112,34 @@ export function PostDrawer({
   dirty: boolean;
   conflict: boolean;
   saving: boolean;
+  mobile: boolean;
   onDraft: (next: PostInput) => void;
   onClose: () => void;
   onSave: () => void;
   onStatus: (status: Status) => void;
   onRole: (slot: RoleSlot, memberId: string) => void;
+  onChecklist: (slot: RoleSlot, done: boolean) => void;
   onComment: (body: string) => void;
   onDelete: () => void;
   onReload: () => void;
   actorName: string;
-  pendingPhoto: File | null;
-  onPendingPhoto: (file: File | null) => void;
+  pendingPhotos: File[];
+  onPendingPhotos: (files: File[]) => void;
   onPhoto: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [comment, setComment] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [tab, setTab] = useState<"details" | "team" | "caption">("details");
   const matched = matchProducts(draft.productName, products);
-  const gallery = draft.imageLinks || matched.map((item) => item.imageUrl).filter(Boolean).join("\n");
   const bundle = captionBundle(draft.captionKhmer, draft.hashtags);
+  const progress = checklistDoneCount({
+    format: draft.format,
+    roles: draft.roles,
+    checklist: post?.checklist ?? {},
+    boost: draft.boost,
+  });
+  const captionOwner = members.find((member) => member.id === draft.roles.content)?.name ?? "";
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -153,40 +165,54 @@ export function PostDrawer({
     window.setTimeout(() => setCopied(false), 1800);
   }
 
-  return (
-    <div className="backdrop" onMouseDown={onClose}>
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label={creating ? "New post" : "Post"} onMouseDown={(event) => event.stopPropagation()}>
-        <div className="drawer-top">
-          <button type="button" className="btn quiet" onClick={onClose}>
-            Close
-          </button>
-          {dirty ? (
-            <button type="button" className="btn primary" onClick={onSave} disabled={saving}>
-              {saving ? "Saving…" : "Save changes"}
-            </button>
-          ) : null}
+  const details = (
+    <>
+      <section className="detail-card">
+        <div className="section-head">
+          <h3>Details</h3>
+          <small>Tap any field to change it</small>
         </div>
-        <p className="display date-line">{creating ? "New post" : calendarDate(draft.postDate)}</p>
-        <label>
-          Title
-          <input
-            value={draft.title}
-            aria-label="Title"
-            onChange={(event) => onDraft({ ...draft, title: event.target.value })}
-          />
-        </label>
-        <PostMarks post={draft} />
-        <div className="split">
+        <div className="detail-grid">
           <label>
-            Status
-            <select value={draft.status} onChange={(event) => onStatus(event.target.value as Status)}>
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
+            Date
+            <input type="date" value={draft.postDate} onChange={(event) => onDraft({ ...draft, postDate: event.target.value })} />
           </label>
+          <label>
+            Post time
+            <input
+              value={draft.postTime}
+              placeholder={displayPostTime({ postTime: "", designDirection: draft.designDirection }) || "Add a time"}
+              onChange={(event) => onDraft({ ...draft, postTime: event.target.value })}
+            />
+          </label>
+          <TermSelect label="Format" value={draft.format} options={lists.formats} onChange={(format) => {
+            const roles = creating && sameRoles(draft.roles, defaultRoles(draft.format, members)) ? defaultRoles(format, members) : draft.roles;
+            onDraft({ ...draft, format, roles });
+          }} />
+          <TermSelect label="Theme" value={draft.theme} options={lists.themes} onChange={(theme) => onDraft({ ...draft, theme })} />
+          <TermSelect label="Pillar" value={draft.pillar} options={lists.pillars} onChange={(pillar) => onDraft({ ...draft, pillar })} />
+        </div>
+        <fieldset>
+          <legend>Platforms</legend>
+          <div className="checks">
+            {PLATFORMS.map((platform) => (
+              <label key={platform}>
+                <input
+                  type="checkbox"
+                  checked={draft.platforms.includes(platform)}
+                  onChange={(event) => {
+                    const platforms = event.target.checked
+                      ? [...draft.platforms, platform]
+                      : draft.platforms.filter((item) => item !== platform);
+                    onDraft({ ...draft, platforms });
+                  }}
+                />
+                {platform}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="boost-toggle">
           <label className="checkline">
             <input
               type="checkbox"
@@ -211,6 +237,7 @@ export function PostDrawer({
             />
             Boost candidate
           </label>
+          {draft.boost ? <small>{draft.boostObjective || "Boost"}</small> : null}
         </div>
         {draft.boost ? (
           <label>
@@ -225,39 +252,97 @@ export function PostDrawer({
             </select>
           </label>
         ) : null}
-        <div className="roles">
-          {ROLE_SLOTS.filter((slot) => !slot.videoOnly || isVideoFormat(draft.format)).map((slot) => (
-            <label key={slot.id}>
-              <span>
-                {slot.label}
-                {slot.optional ? <em> optional</em> : null}
-              </span>
-              <select
-                aria-label={slot.label}
-                value={members.some((member) => member.id === draft.roles[slot.id]) ? draft.roles[slot.id] : ""}
-                onChange={(event) => onRole(slot.id, event.target.value)}
-              >
-                <option value="">{slot.optional ? "None" : "Unassigned"}</option>
-                {members.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {slot.id === "content" && member.id === draft.roles.content && januaryCaptionCredit({ monthId: post?.monthId ?? "", roles: draft.roles }, members)
-                      ? januaryCaptionCredit({ monthId: post?.monthId ?? "", roles: draft.roles }, members)
-                      : member.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-        </div>
-        {conflict ? (
-          <p className="banner">
-            Someone else saved this post. <button type="button" onClick={onReload}>Load their version</button>
-          </p>
-        ) : null}
+      </section>
 
-        {matched.length === 0 && !draft.productName ? <p className="quiet">No product on this post.</p> : null}
-        {productLines(draft.productName).length > 0 && matched.length === 0 ? (
-          <p className="product-name">{draft.productName}</p>
+      <section className="detail-card">
+        <div className="section-head">
+          <h3>Team checklist</h3>
+          <small>{progress.done} of {progress.total} done</small>
+        </div>
+        <ul className="checklist">
+          {ROLE_SLOTS.filter((slot) => !slot.videoOnly || isVideoFormat(draft.format)).map((slot) => {
+            const assigned = draft.roles[slot.id];
+            const person = members.find((member) => member.id === assigned);
+            const legacy = isLegacyAssignee(slot.id, members, assigned);
+            const done = Boolean(post?.checklist[slot.id]);
+            return (
+              <li key={slot.id}>
+                <label className="checkline">
+                  <input
+                    type="checkbox"
+                    checked={done}
+                    disabled={creating || !assigned}
+                    onChange={(event) => onChecklist(slot.id, event.target.checked)}
+                  />
+                  <span>
+                    {slot.label}
+                    {slot.optional ? <em> optional</em> : null}
+                  </span>
+                </label>
+                <select
+                  aria-label={slot.label}
+                  value={assigned}
+                  onChange={(event) => onRole(slot.id, event.target.value)}
+                >
+                  <option value="">{slot.optional ? "None" : "Unassigned"}</option>
+                  {roleChoices(slot.id, members, assigned).map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}{legacy && member.id === assigned ? " (legacy)" : ""}
+                    </option>
+                  ))}
+                </select>
+                <span className={done ? "check-state done" : "check-state"}>{done ? "Done" : assigned ? "In progress" : "Not started"}</span>
+                {person ? <i className="avatar">{memberInitials(person.name)}</i> : null}
+              </li>
+            );
+          })}
+        </ul>
+        {draft.roles.product ? (
+          <p className="quiet">Legacy product input: {members.find((member) => member.id === draft.roles.product)?.name || "saved assignee"}</p>
+        ) : null}
+      </section>
+
+      <section className="detail-card">
+        <PhotoField
+          postId={creating ? null : post?.id ?? null}
+          photoUpdatedAt={post?.photoUpdatedAt ?? ""}
+          imageLinks={draft.imageLinks}
+          pending={pendingPhotos}
+          actorName={actorName}
+          alt={productLines(draft.productName)[0] || draft.theme || "Post photo"}
+          onPending={onPendingPhotos}
+          onChanged={onPhoto}
+          onLinks={(imageLinks) => onDraft({ ...draft, imageLinks })}
+        />
+        <label>
+          Product names
+          <textarea rows={3} value={draft.productName} onChange={(event) => onDraft({ ...draft, productName: event.target.value })} />
+        </label>
+        {products.length > 0 ? (
+          <label>
+            Add from shortlist
+            <select
+              value=""
+              onChange={(event) => {
+                const product = products.find((item) => item.id === event.target.value);
+                if (!product) return;
+                const names = productLines(draft.productName);
+                const nextName = names.includes(product.name) ? draft.productName : [...names, product.name].join("\n");
+                const nextImages = product.imageUrl && !draft.imageLinks.includes(product.imageUrl)
+                  ? [draft.imageLinks, product.imageUrl].filter(Boolean).join("\n")
+                  : draft.imageLinks;
+                onDraft({ ...draft, productName: nextName, imageLinks: nextImages });
+              }}
+            >
+              <option value="">Choose a product</option>
+              {products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.role === "Backup" ? "Backup · " : ""}
+                  {product.name}
+                </option>
+              ))}
+            </select>
+          </label>
         ) : null}
         {matched.map((product) => (
           <article key={product.id} className="product-card">
@@ -271,248 +356,158 @@ export function PostDrawer({
             {product.notes ? <p>{product.notes}</p> : null}
           </article>
         ))}
+      </section>
+    </>
+  );
 
-        <PhotoField
-          postId={creating ? null : post?.id ?? null}
-          photoUpdatedAt={post?.photoUpdatedAt ?? ""}
-          pending={pendingPhoto}
-          actorName={actorName}
-          alt={productLines(draft.productName)[0] || draft.theme || "Product photo"}
-          onPending={onPendingPhoto}
-          onChanged={onPhoto}
-        />
-        {driveImages(gallery).length > 0 ? (
-          <DriveFigures raw={gallery} alt={productLines(draft.productName)[0] || draft.theme || "Post image"} />
-        ) : null}
-
-        <dl className="meta">
-          <div>
-            <dt>Platforms</dt>
-            <dd>{draft.platforms.join(", ") || "—"}</dd>
-          </div>
-          <div>
-            <dt>Format</dt>
-            <dd>{draft.format || "—"}</dd>
-          </div>
-          <div>
-            <dt>Pillar</dt>
-            <dd>{draft.pillar || "—"}</dd>
-          </div>
-          <div>
-            <dt>Recommended post time</dt>
-            <dd>{recommendedPostTime(draft.designDirection) || "—"}</dd>
-          </div>
-        </dl>
-
-        <section>
-          <h3>Tone note</h3>
-          <textarea
-            aria-label="Tone note"
-            value={draft.toneNote}
-            rows={3}
-            onChange={(event) => onDraft({ ...draft, toneNote: event.target.value })}
-          />
-        </section>
-
-        <section>
-          <h3>Creative brief</h3>
-          <textarea
-            value={draft.designDirection}
-            rows={4}
-            onChange={(event) => onDraft({ ...draft, designDirection: event.target.value })}
-          />
-        </section>
-
-        <section>
-          <div className="section-head">
-            <h3>Caption</h3>
-            <button type="button" className="btn" onClick={copyCaption} disabled={!bundle}>
-              {copied ? "Copied" : "Copy caption"}
-            </button>
-          </div>
-          <textarea
-            className="km"
-            lang="km"
-            rows={6}
-            value={draft.captionKhmer}
-            aria-label="Khmer caption"
-            onChange={(event) => onDraft({ ...draft, captionKhmer: event.target.value })}
-          />
-          <h3>English gist</h3>
-          <textarea
-            rows={4}
-            value={draft.captionEnglish}
-            aria-label="English gist"
-            onChange={(event) => onDraft({ ...draft, captionEnglish: event.target.value })}
-          />
-          <h3>Hashtags</h3>
-          <textarea
-            rows={2}
-            value={draft.hashtags}
-            aria-label="Hashtags"
-            onChange={(event) => onDraft({ ...draft, hashtags: event.target.value })}
-          />
-          <p className="quiet">
-            {januaryCaptionCredit({ monthId: post?.monthId ?? "", roles: draft.roles }, members)
-              ? "Captions: Sopheak / Vakhim. "
-              : ""}
-            Copy includes the Khmer caption and the hashtags, ready to paste.
-          </p>
-        </section>
-
-        <details className="edit-block">
-          <summary>Edit date, platforms, and product</summary>
-          <label>
-            Date
-            <input type="date" value={draft.postDate} onChange={(event) => onDraft({ ...draft, postDate: event.target.value })} />
-          </label>
-          <TermSelect
-            label="Theme"
-            value={draft.theme}
-            options={lists.themes}
-            onChange={(theme) => onDraft({ ...draft, theme })}
-          />
-          <TermSelect
-            label="Content pillar"
-            value={draft.pillar}
-            options={lists.pillars}
-            onChange={(pillar) => onDraft({ ...draft, pillar })}
-          />
-          <TermSelect
-            label="Format"
-            value={draft.format}
-            options={lists.formats}
-            onChange={(format) => {
-              const roles = creating && sameRoles(draft.roles, defaultRoles(draft.format, members)) ? defaultRoles(format, members) : draft.roles;
-              onDraft({ ...draft, format, roles });
+  const caption = (
+    <>
+      <section className="detail-card">
+        <h3>Tone note</h3>
+        <textarea aria-label="Tone note" value={draft.toneNote} rows={3} onChange={(event) => onDraft({ ...draft, toneNote: event.target.value })} />
+      </section>
+      <section className="detail-card">
+        <h3>Creative brief</h3>
+        <textarea value={draft.designDirection} rows={5} onChange={(event) => onDraft({ ...draft, designDirection: event.target.value })} />
+      </section>
+      <section className="detail-card">
+        <div className="section-head">
+          <h3>Caption</h3>
+          <button type="button" className="btn" onClick={copyCaption} disabled={!bundle}>
+            {copied ? "Copied" : "Copy caption"}
+          </button>
+        </div>
+        {captionOwner ? <p className="quiet">Written by {captionOwner}</p> : <p className="quiet">No caption yet. The Khmer caption will appear here once it is written.</p>}
+        <textarea className="km" lang="km" rows={6} value={draft.captionKhmer} aria-label="Khmer caption" onChange={(event) => onDraft({ ...draft, captionKhmer: event.target.value })} />
+        <h3>English gist</h3>
+        <textarea rows={4} value={draft.captionEnglish} aria-label="English gist" onChange={(event) => onDraft({ ...draft, captionEnglish: event.target.value })} />
+        <h3>Hashtags</h3>
+        <textarea rows={2} value={draft.hashtags} aria-label="Hashtags" onChange={(event) => onDraft({ ...draft, hashtags: event.target.value })} />
+      </section>
+      {!creating && post ? (
+        <section className="detail-card">
+          <h3>Comments</h3>
+          {post.comments.length === 0 ? <p className="quiet">No comments yet.</p> : null}
+          <ul className="thread">
+            {post.comments.map((item) => (
+              <li key={item.id}>
+                <strong>{item.authorName}</strong>
+                <time>{ago(item.createdAt)}</time>
+                <p className="km" lang="km">{item.body}</p>
+              </li>
+            ))}
+          </ul>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!comment.trim()) return;
+              onComment(comment);
+              setComment("");
             }}
-          />
-          <fieldset>
-            <legend>Platforms</legend>
-            <div className="checks">
-              {PLATFORMS.map((platform) => (
-                <label key={platform}>
-                  <input
-                    type="checkbox"
-                    checked={draft.platforms.includes(platform)}
-                    onChange={(event) => {
-                      const platforms = event.target.checked
-                        ? [...draft.platforms, platform]
-                        : draft.platforms.filter((item) => item !== platform);
-                      onDraft({ ...draft, platforms });
-                    }}
-                  />
-                  {platform}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <label>
-            Product name
-            <textarea rows={3} value={draft.productName} onChange={(event) => onDraft({ ...draft, productName: event.target.value })} />
-          </label>
-          {products.length > 0 ? (
+          >
             <label>
-              Add from shortlist
-              <select
-                value=""
-                onChange={(event) => {
-                  const product = products.find((item) => item.id === event.target.value);
-                  if (!product) return;
-                  const names = productLines(draft.productName);
-                  const nextName = names.includes(product.name) ? draft.productName : [...names, product.name].join("\n");
-                  const nextImages = draft.imageLinks.includes(product.imageUrl)
-                    ? draft.imageLinks
-                    : [draft.imageLinks, product.imageUrl].filter(Boolean).join("\n");
-                  onDraft({ ...draft, productName: nextName, imageLinks: nextImages });
-                }}
-              >
-                <option value="">Choose a product</option>
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.role === "Backup" ? "Backup · " : ""}
-                    {product.name}
-                  </option>
-                ))}
-              </select>
+              Add a comment
+              <textarea value={comment} rows={2} onChange={(event) => setComment(event.target.value)} />
             </label>
+            <button type="submit" className="btn">Comment</button>
+          </form>
+        </section>
+      ) : null}
+      {!creating && post && post.activity.length > 0 ? (
+        <section className="detail-card">
+          <h3>Activity</h3>
+          <ul className="activity">
+            {post.activity.map((item) => (
+              <li key={item.id}>
+                <span>{item.summary}</span>
+                <time>{ago(item.createdAt)}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {!creating ? (
+        <div className="danger-zone">
+          {confirmDelete ? (
+            <>
+              <p>Delete this post? Comments on it go with it.</p>
+              <button type="button" className="btn danger" onClick={onDelete} disabled={saving}>Delete post</button>
+              <button type="button" className="btn quiet" onClick={() => setConfirmDelete(false)}>Cancel</button>
+            </>
+          ) : (
+            <button type="button" className="btn quiet" onClick={() => setConfirmDelete(true)}>Delete post</button>
+          )}
+        </div>
+      ) : null}
+    </>
+  );
+
+  return (
+    <div className={mobile ? "backdrop mobile-detail" : "backdrop"} onMouseDown={onClose}>
+      <aside className={mobile ? "drawer mobile" : "drawer"} role="dialog" aria-modal="true" aria-label={creating ? "New post" : "Post"} onMouseDown={(event) => event.stopPropagation()}>
+        <div className="drawer-top">
+          <button type="button" className="btn quiet" onClick={onClose}>Close</button>
+          {!mobile && dirty ? (
+            <button type="button" className="btn primary" onClick={onSave} disabled={saving}>
+              {saving ? "Saving…" : "Save changes"}
+            </button>
           ) : null}
-          <label>
-            Image link
-            <textarea
-              rows={3}
-              value={draft.imageLinks}
-              placeholder="Optional. Paste a Google Drive or image URL."
-              onChange={(event) => onDraft({ ...draft, imageLinks: event.target.value })}
-            />
-          </label>
-        </details>
-
-        {!creating && post ? (
-          <section>
-            <h3>Comments</h3>
-            {post.comments.length === 0 ? <p className="quiet">No comments yet.</p> : null}
-            <ul className="thread">
-              {post.comments.map((item) => (
-                <li key={item.id}>
-                  <strong>{item.authorName}</strong>
-                  <time>{ago(item.createdAt)}</time>
-                  <p className="km" lang="km">
-                    {item.body}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!comment.trim()) return;
-                onComment(comment);
-                setComment("");
-              }}
+        </div>
+        <p className="eyebrow">{creating ? "New post" : `${calendarDate(draft.postDate)} · ${draft.theme || "Post"}`}</p>
+        <label className="title-field">
+          Title
+          <input value={draft.title} aria-label="Title" onChange={(event) => onDraft({ ...draft, title: event.target.value })} />
+        </label>
+        <div className="marks">
+          {draft.boost ? <span className="mark boost">Boost candidate</span> : null}
+          {draft.boost && draft.boostObjective && draft.boostObjective !== "None (organic)" ? <span className="mark">{draft.boostObjective}</span> : null}
+        </div>
+        <div className="status-pills" role="group" aria-label="Status">
+          {STATUSES.map((status) => (
+            <button
+              key={status}
+              type="button"
+              className={draft.status === status ? `status-pill on ${statusClass(status)}` : `status-pill ${statusClass(status)}`}
+              onClick={() => onStatus(status)}
             >
-              <label>
-                Add a comment
-                <textarea value={comment} rows={2} onChange={(event) => setComment(event.target.value)} />
-              </label>
-              <button type="submit" className="btn">
-                Comment
-              </button>
-            </form>
-          </section>
+              {status}
+            </button>
+          ))}
+        </div>
+        {conflict ? (
+          <p className="banner">
+            Someone else saved this post. <button type="button" onClick={onReload}>Load their version</button>
+          </p>
         ) : null}
-
-        {!creating && post && post.activity.length > 0 ? (
-          <section>
-            <h3>Activity</h3>
-            <ul className="activity">
-              {post.activity.map((item) => (
-                <li key={item.id}>
-                  <span>{item.summary}</span>
-                  <time>{ago(item.createdAt)}</time>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {!creating ? (
-          <div className="danger-zone">
-            {confirmDelete ? (
-              <>
-                <p>Delete this post? Comments on it go with it.</p>
-                <button type="button" className="btn danger" onClick={onDelete} disabled={saving}>
-                  Delete post
-                </button>
-                <button type="button" className="btn quiet" onClick={() => setConfirmDelete(false)}>
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <button type="button" className="btn quiet" onClick={() => setConfirmDelete(true)}>
-                Delete post
+        {mobile ? (
+          <div className="detail-tabs" role="tablist">
+            {([
+              ["details", "Details"],
+              ["team", `Team · ${progress.done}/${progress.total}`],
+              ["caption", "Caption"],
+            ] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+                {label}
               </button>
-            )}
+            ))}
+          </div>
+        ) : null}
+        {mobile && tab === "caption" ? caption : null}
+        {mobile && tab === "team" ? details : null}
+        {mobile && tab === "details" ? details : null}
+        {!mobile ? null : null}
+        {!mobile ? (
+          <>
+            {details}
+            {caption}
+          </>
+        ) : null}
+        {mobile ? (
+          <div className="sticky-save">
+            <button type="button" className="btn" onClick={onClose}>Close</button>
+            <button type="button" className="btn primary" onClick={onSave} disabled={saving || (!dirty && !creating)}>
+              {saving ? "Saving…" : "Save changes"}
+            </button>
           </div>
         ) : null}
       </aside>

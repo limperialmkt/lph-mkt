@@ -35,6 +35,10 @@ export const metadata: Metadata = {
   title: "LPH-Marketing",
   description: "LPH-Marketing for the Limperial Luxury and LP Home showrooms.",
   robots: { index: false, follow: false },
+  other: {
+    "color-scheme": "only light",
+    "supported-color-schemes": "light",
+  },
   icons: {
     icon: [
       { url: iconUrl("/favicon.ico"), sizes: "any" },
@@ -49,7 +53,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" style={{ colorScheme: "only light" }}>
+      <head>
+        <meta name="color-scheme" content="only light" />
+        <meta name="supported-color-schemes" content="light" />
+      </head>
       <body className={`${sans.variable} ${display.variable} ${khmer.variable} ${khmerFallback.variable}`}>
         <BufferPolyfill />
         {children}

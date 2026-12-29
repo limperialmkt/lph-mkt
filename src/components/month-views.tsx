@@ -5,25 +5,19 @@ import { driveImages } from "../lib/drive";
 import { loadPhotoUrl } from "../lib/store";
 import {
   calendarDate,
+  displayPostTime,
   formatGroup,
   monthCells,
-  postBadge,
-  januaryCaptionCredit,
   productLines,
-  recommendedPostTime,
-  ROLE_SLOTS,
   shortDay,
+  shortPostTime,
   STATUSES,
-  visibleSlots,
   weekdayLabels,
   type Post,
   type Status,
-  type TeamMember,
 } from "../lib/model";
 
-const SHORT: Record<string, string> = { Facebook: "FB", Instagram: "IG", TikTok: "TT", Telegram: "TG" };
-
-function PostThumb({ post }: { post: Post }) {
+export function PostThumb({ post }: { post: Post }) {
   const [failed, setFailed] = useState(false);
   const [photo, setPhoto] = useState("");
   useEffect(() => {
@@ -47,76 +41,33 @@ function PostThumb({ post }: { post: Post }) {
   return <img className="post-photo" alt="" src={image.thumb} onError={() => setFailed(true)} />;
 }
 
-export function PostMarks({ post }: { post: Pick<Post, "productName" | "boost" | "boostObjective"> }) {
-  const badge = postBadge(post);
-  if (!badge.label && !badge.objective) return null;
+export function statusClass(status: Status): string {
+  if (status === "Posted") return "status-posted";
+  if (status === "Approved") return "status-approved";
+  if (status === "Designing / Editing") return "status-editing";
+  return "status-planned";
+}
+
+export function PostMarks({ post }: { post: Pick<Post, "boost"> }) {
+  if (!post.boost) return null;
   return (
     <div className="marks">
-      {post.boost ? <span className="mark boost">Boost candidate</span> : null}
-      {badge.label ? <span className={post.boost ? "mark boost" : "mark"}>{badge.label}</span> : null}
-      {badge.objective ? <span className="mark objective">{badge.objective}</span> : null}
+      <span className="mark boost">Boost</span>
     </div>
   );
 }
 
-function labelFor(post: Post): string {
+export function labelFor(post: Post): string {
   return post.title || productLines(post.productName)[0] || post.pillar || post.theme || "Post";
 }
 
-function peopleOn(post: Post, members: TeamMember[]) {
-  const people: { id: string; name: string; roles: string[] }[] = [];
-  for (const slot of visibleSlots(post.format)) {
-    const id = post.roles[slot];
-    const member = members.find((item) => item.id === id);
-    if (!member) continue;
-    const word = ROLE_SLOTS.find((item) => item.id === slot)?.label ?? slot;
-    const short = word === "Product input" ? "Product" : word;
-    const credit = slot === "content" ? januaryCaptionCredit(post, members) : "";
-    const name = credit || member.name;
-    const personId = credit ? "caption-credit" : id;
-    const found = people.find((person) => person.id === personId);
-    if (found) found.roles.push(short);
-    else people.push({ id: personId, name, roles: [short] });
-  }
-  return people;
-}
-
-function OwnerNames({ post, members, tap = false }: { post: Post; members: TeamMember[]; tap?: boolean }) {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const people = peopleOn(post, members);
-  if (people.length === 0) return null;
+function CellMeta({ post }: { post: Post }) {
+  const time = shortPostTime(post);
   return (
-    <span className="owners">
-      {people.map((person) => {
-        const title = `${person.roles.join(", ")}: ${person.name}`;
-        const body = (
-          <>
-            <em>{person.roles.join(", ")}</em> {person.name}
-          </>
-        );
-        if (!tap) {
-          return (
-            <span key={person.id} className="owner-chip" title={title}>
-              {body}
-            </span>
-          );
-        }
-        return (
-          <button
-            key={person.id}
-            type="button"
-            className={openId === person.id ? "owner-chip open" : "owner-chip"}
-            title={title}
-            onClick={(event) => {
-              event.stopPropagation();
-              setOpenId(openId === person.id ? null : person.id);
-            }}
-          >
-            {body}
-          </button>
-        );
-      })}
-    </span>
+    <small>
+      {formatGroup(post.format)}
+      {time ? ` · ${time}` : ""}
+    </small>
   );
 }
 
@@ -124,16 +75,20 @@ export function MonthGrid({
   year,
   month,
   posts,
-  members,
   onOpen,
   onCreate,
+  compact = false,
+  selectedDay = "",
+  onSelectDay,
 }: {
   year: number;
   month: number;
   posts: Post[];
-  members: TeamMember[];
   onOpen: (post: Post) => void;
   onCreate: (iso: string) => void;
+  compact?: boolean;
+  selectedDay?: string;
+  onSelectDay?: (iso: string) => void;
 }) {
   const byDay = new Map<string, Post[]>();
   for (const post of posts) {
@@ -142,45 +97,56 @@ export function MonthGrid({
     byDay.set(post.postDate, list);
   }
   return (
-    <div className="calendar">
+    <div className={compact ? "calendar compact" : "calendar"}>
       <div className="dows">
         {weekdayLabels().map((day) => (
-          <div key={day}>{day}</div>
+          <div key={day}>{compact ? day.slice(0, 3).toUpperCase() : day}</div>
         ))}
       </div>
       <div className="days">
         {monthCells(year, month).map((cell) => {
           const dayPosts = byDay.get(cell.iso) ?? [];
+          const selected = selectedDay === cell.iso;
           return (
-            <div key={cell.iso} className={cell.inMonth ? "day" : "day outside"}>
-              <button type="button" className="day-num" disabled={!cell.inMonth} onClick={() => onCreate(cell.iso)}>
+            <div key={cell.iso} className={`${cell.inMonth ? "day" : "day outside"}${selected ? " selected" : ""}`}>
+              <button
+                type="button"
+                className="day-num"
+                disabled={!cell.inMonth}
+                onClick={() => {
+                  if (compact && onSelectDay) onSelectDay(cell.iso);
+                  else onCreate(cell.iso);
+                }}
+              >
                 {shortDay(cell.iso)}
               </button>
-              {dayPosts.map((post) => (
-                <div
-                  key={post.id}
-                  role="button"
-                  tabIndex={0}
-                  className={post.pillar.includes("Commemoration") ? "event quiet" : "event"}
-                  onClick={() => onOpen(post)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      onOpen(post);
-                    }
-                  }}
-                >
-                  <PostThumb post={post} />
-                  <span>{labelFor(post)}</span>
-                  <PostMarks post={post} />
-                  <small>
-                    {formatGroup(post.format)}
-                    {post.platforms.length ? ` · ${post.platforms.map((platform) => SHORT[platform] ?? platform).join(" ")}` : ""}
-                    {recommendedPostTime(post.designDirection) ? ` · ${recommendedPostTime(post.designDirection)}` : ""}
-                  </small>
-                  <OwnerNames post={post} members={members} tap />
-                </div>
-              ))}
+              {compact ? (
+                dayPosts.length > 0 ? <span className="day-dots" aria-hidden="true">{dayPosts.slice(0, 3).map((post) => <i key={post.id} />)}</span> : null
+              ) : (
+                dayPosts.map((post) => (
+                  <div
+                    key={post.id}
+                    role="button"
+                    tabIndex={0}
+                    className={post.pillar.includes("Commemoration") ? "event quiet" : "event"}
+                    onClick={() => onOpen(post)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onOpen(post);
+                      }
+                    }}
+                  >
+                    <PostThumb post={post} />
+                    <span>{labelFor(post)}</span>
+                    <CellMeta post={post} />
+                    <div className="cell-tags">
+                      <span className={`status-pill ${statusClass(post.status)}`}>{post.status}</span>
+                      {post.boost ? <span className="mark boost">Boost</span> : null}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           );
         })}
@@ -189,7 +155,38 @@ export function MonthGrid({
   );
 }
 
-export function PostList({ posts, members, onOpen, onStatus }: { posts: Post[]; members: TeamMember[]; onOpen: (post: Post) => void; onStatus: (post: Post, status: Status) => void }) {
+export function AgendaList({
+  posts,
+  onOpen,
+}: {
+  posts: Post[];
+  onOpen: (post: Post) => void;
+}) {
+  if (posts.length === 0) return <p className="empty-copy">No upcoming posts match these filters.</p>;
+  return (
+    <div className="agenda">
+      {posts.map((post) => (
+        <button key={post.id} type="button" className="agenda-card" onClick={() => onOpen(post)}>
+          <span className="agenda-thumb"><PostThumb post={post} /></span>
+          <span className="agenda-copy">
+            <small>
+              {calendarDate(post.postDate)}
+              {displayPostTime(post) ? ` · ${shortPostTime(post)}` : ""}
+            </small>
+            <strong>{labelFor(post)}</strong>
+            <span className="cell-tags">
+              <em>{formatGroup(post.format)}</em>
+              <span className={`status-pill ${statusClass(post.status)}`}>{post.status}</span>
+              {post.boost ? <span className="mark boost">Boost</span> : null}
+            </span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function PostList({ posts, onOpen, onStatus }: { posts: Post[]; onOpen: (post: Post) => void; onStatus: (post: Post, status: Status) => void }) {
   const groups = new Map<string, Post[]>();
   for (const post of posts) {
     const list = groups.get(post.postDate) ?? [];
@@ -210,10 +207,9 @@ export function PostList({ posts, members, onOpen, onStatus }: { posts: Post[]; 
                 <PostMarks post={post} />
                 <span>{post.theme}</span>
                 <small>
-                  {post.pillar} · {formatGroup(post.format)} · {post.platforms.join(", ") || "No platform"}
-                  {recommendedPostTime(post.designDirection) ? ` · ${recommendedPostTime(post.designDirection)}` : ""}
+                  {formatGroup(post.format)}
+                  {displayPostTime(post) ? ` · ${shortPostTime(post)}` : ""}
                 </small>
-                <OwnerNames post={post} members={members} />
               </button>
               <StatusSelect status={post.status} onChange={(status) => onStatus(post, status)} />
             </article>
@@ -226,12 +222,10 @@ export function PostList({ posts, members, onOpen, onStatus }: { posts: Post[]; 
 
 export function StatusBoard({
   posts,
-  members,
   onOpen,
   onStatus,
 }: {
   posts: Post[];
-  members: TeamMember[];
   onOpen: (post: Post) => void;
   onStatus: (post: Post, status: Status) => void;
 }) {
@@ -254,9 +248,8 @@ export function StatusBoard({
                   <PostMarks post={post} />
                   <small>
                     {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(post.postDate + "T00:00:00Z"))} · {formatGroup(post.format)}
-                    {recommendedPostTime(post.designDirection) ? ` · ${recommendedPostTime(post.designDirection)}` : ""}
+                    {displayPostTime(post) ? ` · ${shortPostTime(post)}` : ""}
                   </small>
-                  <OwnerNames post={post} members={members} />
                 </button>
                 <StatusSelect status={post.status} onChange={(next) => onStatus(post, next)} />
               </article>

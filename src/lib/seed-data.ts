@@ -3,6 +3,8 @@ import {
   BRANDS,
   isVideoFormat,
   visibleNote,
+  normalizeStatus,
+  recommendedPostTime,
   type BrandId,
   type CalendarPayload,
   type CatalogLists,
@@ -11,6 +13,7 @@ import {
   type Post,
   type Product,
   type TeamMember,
+  type ThemeWeek,
 } from "./model";
 
 export const CALENDAR_SEED_VERSION = "8";
@@ -68,44 +71,86 @@ export const SEEDED_TEAM: TeamMember[] = [
   { id: "tm-devit", name: "Devit" },
 ];
 
-const WEEKS: Record<BrandId, { label: string; summary: string }[]> = {
+const WEEKS: Record<BrandId, Omit<ThemeWeek, "id">[]> = {
   lpl: [
     {
       label: "1–2 Jan · New Year, New Light",
       summary: "A grand opening reel, then the Olivier salon. Celebrate the year with light, without a sale.",
+      message: "",
+      offer: "",
+      products: [],
+      startDate: "2027-01-01",
+      endDate: "2027-01-02",
     },
     {
       label: "4–10 Jan · Timeless Classics",
       summary: "A Murano lighting Reel, the 7 Jan remembrance poster, and entrance stills for Pisey.",
+      message: "",
+      offer: "",
+      products: [],
+      startDate: "2027-01-04",
+      endDate: "2027-01-10",
     },
     {
       label: "11–17 Jan · The Art of Detail",
       summary: "The Princess reception Reel, a chandelier collection, and Lady T stills from the photo batch.",
+      message: "",
+      offer: "",
+      products: [],
+      startDate: "2027-01-11",
+      endDate: "2027-01-17",
     },
     {
       label: "18–24 Jan · Pre-CNY Home Refresh",
       summary: "A dining Reel, crystal lamp stills, and the Roslinda Reel in warm gold light.",
+      message: "",
+      offer: "",
+      products: [],
+      startDate: "2027-01-18",
+      endDate: "2027-01-24",
     },
     {
       label: "27–30 Jan · Prosperity and Hosting",
       summary: "Roslinda stills from the photo batch, then the hosting-room finale seven days before Chinese New Year.",
+      message: "",
+      offer: "",
+      products: [],
+      startDate: "2027-01-27",
+      endDate: "2027-01-30",
     },
   ],
   lph: [
     {
       label: "Fri, 1 Jan · New Year",
       summary: "New Year event poster only.",
+      message: "",
+      offer: "",
+      products: [],
+      startDate: "2027-01-01",
+      endDate: "2027-01-01",
     },
     {
       label: "4-15 Jan · New Year Sale",
       summary: "Sofa-set sale launch on Mon 4 Jan, sit test, guest-sofa Reel, Turkey or Malaysia comparison, and last call on Thu 14 Jan. Remembrance poster on Thu 7 Jan.",
+      message: "Give homes a fresh start for the new year with selected Turkey and Malaysia sofa sets.",
+      offer: "Up to 50% off selected sofa sets, 1-15 Jan.",
+      products: [],
+      startDate: "2027-01-04",
+      endDate: "2027-01-15",
     },
     {
       label: "16 Jan-5 Feb · Chinese New Year",
       summary: "Dining-table launch on Sat 16 Jan, reunion-table styling, family-dinner album, and a hosting-ready home tour on Sat 30 Jan.",
+      message: "Chinese New Year is about family gathering, so dining tables are the focus for reunion dinners.",
+      offer: "Gloria and Luna dining tables 30% off. Twin discount to be confirmed.",
+      products: [],
+      startDate: "2027-01-16",
+      endDate: "2027-02-05",
     },
   ],
 };
+
+export const LPH_JANUARY_CAMPAIGN_SEED = WEEKS.lph;
 
 const NOTES: Record<BrandId, string[]> = {
   lpl: [
@@ -196,7 +241,7 @@ export type SeedMonth = {
   month: number;
   title: string;
   strategy: MonthStrategy;
-  themes: { id: string; label: string; summary: string }[];
+  themes: ThemeWeek[];
   notes: { id: string; body: string }[];
   products: Product[];
   posts: Post[];
@@ -266,13 +311,16 @@ function buildMonth(brand: BrandId, posts: JanuaryPost[], strategy: MonthStrateg
       captionKhmer: "",
       captionEnglish: "",
       hashtags: "",
-      status: brand === "lph" ? "Planned" : post.status,
+      status: normalizeStatus(brand === "lph" ? "Planned" : post.status),
       boost: post.boost,
       boostObjective: post.boost ? post.boostObjective : "None (organic)",
       roles: assignments(post),
+      postTime: recommendedPostTime(post.creativeBrief),
       updatedBy: "",
       updatedAt: "",
       photoUpdatedAt: "",
+      uploadedPhotoIds: [],
+      checklist: {},
       comments: [],
       activity: [],
     };
@@ -307,6 +355,11 @@ function buildMonth(brand: BrandId, posts: JanuaryPost[], strategy: MonthStrateg
       id: `${monthId}-week-${index + 1}`,
       label: theme.label,
       summary: visibleNote(theme.summary),
+      message: theme.message,
+      offer: theme.offer,
+      products: theme.products,
+      startDate: theme.startDate,
+      endDate: theme.endDate,
     })),
     notes: NOTES[brand].map((body, index) => ({ id: `${monthId}-note-${index + 1}`, body: visibleNote(body) })).filter((note) => note.body),
     products: productRows,

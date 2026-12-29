@@ -27,14 +27,18 @@ import {
   renameTerm,
   savePerformance,
   savePostPhoto,
+  savePostPhotos,
+  saveMonthThemes,
   searchBriefs,
   searchPosts,
   summarizePulse,
   touchPresence,
   updatePost,
   upsertBrief,
+  listPostPhotos,
   type MonthImportSummary,
 } from "./store";
+import { parseTheme } from "./model";
 import { clip, isBrand, isCatalogKind, isIsoDate, phnomPenhDate } from "./model";
 
 function json(data: unknown, status = 200): Response {
@@ -108,17 +112,22 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
       return json({ ok: true });
     }
     const photoMatch = /^\/api\/posts\/([^/]+)\/photo$/.exec(pathname);
+    if (photoMatch && method === "GET") {
+      return json({ photos: await listPostPhotos(decodeURIComponent(photoMatch[1])) });
+    }
     if (photoMatch && method === "POST") {
       if (!(init.body instanceof FormData)) return json({ error: "Choose a photo." }, 400);
-      const file = init.body.get("file");
+      const files = [...init.body.getAll("file"), ...init.body.getAll("files")].filter((item): item is File => item instanceof File);
       const actor = actorFrom({ actorName: init.body.get("actorName") });
-      if (!(file instanceof File)) return json({ error: "Choose a photo." }, 400);
-      await savePostPhoto(decodeURIComponent(photoMatch[1]), file, actor);
+      const replaceId = typeof init.body.get("replaceId") === "string" ? String(init.body.get("replaceId")) : "";
+      if (files.length === 0) return json({ error: "Choose a photo." }, 400);
+      if (replaceId) await savePostPhoto(decodeURIComponent(photoMatch[1]), files[0], actor, replaceId);
+      else await savePostPhotos(decodeURIComponent(photoMatch[1]), files, actor);
       return json({ ok: true });
     }
     if (photoMatch && method === "DELETE") {
       const body = await readBody(init);
-      await deletePostPhoto(decodeURIComponent(photoMatch[1]), actorFrom(body));
+      await deletePostPhoto(decodeURIComponent(photoMatch[1]), actorFrom(body), typeof body.photoId === "string" ? body.photoId : "");
       return json({ ok: true });
     }
     if (pathname === "/api/months" && method === "POST") {
@@ -127,6 +136,13 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
       return json(await createEmptyMonth(body.brand, Number(body.year), Number(body.month), actorFrom(body)));
     }
     const monthMatch = /^\/api\/months\/([^/]+)$/.exec(pathname);
+    if (monthMatch && method === "PATCH") {
+      const body = await readBody(init);
+      if (!isBrand(body.brand)) return json({ error: "Choose a showroom." }, 400);
+      if (!Array.isArray(body.themes)) return json({ error: "Send the campaign cards." }, 400);
+      await saveMonthThemes(body.brand, decodeURIComponent(monthMatch[1]), body.themes.map((theme, index) => parseTheme(theme, `theme-${index + 1}`)), actorFrom(body));
+      return json({ ok: true });
+    }
     if (monthMatch && method === "DELETE") {
       const body = await readBody(init);
       if (!isBrand(body.brand)) return json({ error: "Choose a showroom." }, 400);

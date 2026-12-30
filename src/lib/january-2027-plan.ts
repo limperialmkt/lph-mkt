@@ -1027,10 +1027,10 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
     },
     {
       "date": "Sat, 30 Jan 2027",
-      "title": "One week to go: a home ready for guests",
+      "title": "One week to Chinese New Year: the reunion dinner table",
       "pillar": "Festive / Hosting",
-      "theme": "Countdown to CNY Hosting",
-      "format": "Reel (25-30s, home tour)",
+      "theme": "Chinese New Year",
+      "format": "Reel (20-25s, reunion dinner)",
       "products": [
         {
           "name": "Gloria Dining Table",
@@ -1047,19 +1047,6 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         {
           "name": "Luna Chairs",
           "imageUrl": "https://drive.google.com/file/d/1w8m02iP8mOJPLDs5djPFjCW0eLwhjQbJ/view"
-        },
-        {
-          "name": "Lora Sofa with Motor Bed",
-          "imageUrl": "https://drive.google.com/file/d/1cLPnbYO9FQbxfpoxK3VKl8brONFMMVQ1/view"
-        },
-        {
-          "name": "Crystal Chandelier",
-          "catalogName": "TD-0840/6+3+3+1 Chandelier",
-          "imageUrl": "https://drive.google.com/file/d/1KrRXH6OmC8QMbR_mzS66by3APsFTxRBQ/view"
-        },
-        {
-          "name": "Upholstery Bed with Side Tables and Stool",
-          "imageUrl": "https://drive.google.com/file/d/1hOCx49ynIiR8VzYMJ1hKqX0vBvAzShXd/view"
         }
       ],
       "boost": true,
@@ -1070,8 +1057,8 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "TikTok",
         "Telegram"
       ],
-      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera if available.",
-      "creativeBrief": "Phone home tour one week before Chinese New Year (Sat, 6 Feb 2027). Dining is the Chinese New Year focus: Gloria dining table with Gloria chairs, and Luna dining table with Luna chairs, set for guests. Then the Lora sofa with motor bed for visitors, one crystal chandelier overhead, and the upholstery bed with side tables and stool for the afternoon rest. Living room, lighting and bedroom are styling only, with no discount mentioned for them. Gloria and Luna dining tables are 30% per the catalog. Do not state a campaign-wide percentage, and do not say the dining chairs are discounted. Twin is part of the Chinese New Year promotion but is not in this post. Sales presenter optional. Catalog model codes stay in the internal shoot reference only. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 6:00 PM GMT+7.",
+      "toneNote": "Warm and festive. Family reunion dinner, red and gold table setting.",
+      "creativeBrief": "Phone Reel one week before Chinese New Year. Both dining sets are laid for the family reunion dinner: Gloria dining table with Gloria chairs, and Luna dining table with Luna chairs. Show a red and gold table setting, dishes being served, and the family seated. End on the on-screen text \"ឈុតជ្រើសរើស\" and a call to action to message the page. Gloria and Luna dining tables are 30% per the catalog. Do not state a campaign-wide percentage, and do not say the dining chairs are discounted. Sreynich shoots the phone video; Vakhim posts and boosts. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 6:00 PM GMT+7.",
       "shoot": "sreynich",
       "presenter": true,
       "devit": false,

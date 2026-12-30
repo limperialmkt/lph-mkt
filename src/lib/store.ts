@@ -352,6 +352,9 @@ export async function ensureSeed(): Promise<void> {
         await migrateCalendarRecords().catch((error: unknown) => {
           console.warn("Could not migrate calendar statuses or campaign details.", error);
         });
+        await applyLphJan30Trim().catch((error: unknown) => {
+          console.warn("Could not apply the approved LP Home 30 Jan post update.", error);
+        });
         const performance = await getDocs(collection(db(), "performance"));
         if (performance.empty && canWritePerformance()) {
           const batch = writeBatch(db());
@@ -390,6 +393,9 @@ function seedVersion(): string {
 
 const LPH_JANUARY_PLAN = "lph-jan-2027-approved";
 const CALENDAR_REDESIGN = "calendar-redesign-1";
+const LPH_JAN30_TRIM = "lph-jan30-trim-1";
+const LPH_JAN30_CAPTION =
+  "នៅសល់មួយសប្តាហ៍ទៀតដល់ចូលឆ្នាំចិន។ តុ Gloria និង Luna រៀបសម្រាប់អាហារជួបជុំគ្រួសារ។ ឈុតជ្រើសរើស — ផ្ញើសារមកផេក។";
 
 function seedPostEdited(data: Record<string, unknown>): boolean {
   const comments = Array.isArray(data.comments) ? data.comments : [];
@@ -441,6 +447,66 @@ async function applyLphJanuaryPlan(): Promise<void> {
   }
   batch.set(doc(db(), "meta", "app"), { lphJanuaryPlan: LPH_JANUARY_PLAN, lphJanuaryPlanAt: nowIso() }, { merge: true });
   await batch.commit();
+}
+
+async function applyLphJan30Trim(): Promise<void> {
+  const meta = await getDoc(doc(db(), "meta", "app"));
+  if (meta.exists() && asText(meta.data().lphJan30Trim) === LPH_JAN30_TRIM) return;
+  const month = buildJanuarySeed().months.find((item) => item.brandId === "lph");
+  const seedPost = month?.posts.find((post) => post.postDate === "2027-01-30");
+  if (!month || !seedPost) return;
+  const existing = await getDocs(query(collection(db(), "posts"), where("brandId", "==", "lph")));
+  const matches = existing.docs.filter((row) => asText(row.data().postDate).slice(0, 10) === "2027-01-30");
+  const row =
+    matches.find((item) => item.id === seedPost.id) ??
+    matches.find((item) => {
+      const title = asText(item.data().title);
+      return title === seedPost.title || title === "One week to go: a home ready for guests";
+    }) ??
+    (matches.length === 1 ? matches[0] : undefined);
+  if (row) {
+    const data = row.data() as Record<string, unknown>;
+    const captionKhmer = asText(data.captionKhmer).trim() ? LPH_JAN30_CAPTION : "";
+    const captionEnglish = asText(data.captionEnglish).trim()
+      ? "One week to Chinese New Year. Gloria and Luna dining sets are laid for the family reunion dinner. Message the page."
+      : "";
+    const activity = Array.isArray(data.activity) ? data.activity : [];
+    await updateDoc(row.ref, {
+      title: seedPost.title,
+      theme: seedPost.theme,
+      pillar: seedPost.pillar,
+      format: seedPost.format,
+      platforms: seedPost.platforms,
+      productName: seedPost.productName,
+      imageLinks: seedPost.imageLinks,
+      designDirection: seedPost.designDirection,
+      toneNote: seedPost.toneNote,
+      captionKhmer,
+      captionEnglish,
+      boost: seedPost.boost,
+      boostObjective: seedPost.boostObjective,
+      roles: seedPost.roles,
+      postTime: seedPost.postTime || "6:00 PM GMT+7",
+      activity: [
+        ...activity,
+        {
+          id: uid("ac"),
+          actorName: "Sopheak",
+          summary: "Replaced the 30 Jan LP Home post with the approved reunion dinner table Reel.",
+          createdAt: nowIso(),
+        },
+      ],
+    });
+    const formatTerm = month.terms.find((term) => term.kind === "format" && term.label === seedPost.format);
+    if (formatTerm) {
+      await setDoc(
+        doc(db(), "terms", formatTerm.id),
+        { brandId: "lph", kind: "format", label: formatTerm.label, sortOrder: 200 },
+        { merge: true },
+      );
+    }
+  }
+  await setDoc(doc(db(), "meta", "app"), { lphJan30Trim: LPH_JAN30_TRIM, lphJan30TrimAt: nowIso() }, { merge: true });
 }
 
 function mergeTheme(current: ThemeWeek, seed: ThemeWeek | undefined): ThemeWeek {

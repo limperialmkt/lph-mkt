@@ -140,7 +140,7 @@ const WEEKS: Record<BrandId, Omit<ThemeWeek, "id">[]> = {
     },
     {
       label: "16 Jan-5 Feb · Chinese New Year",
-      summary: "Dining-table launch on Sat 16 Jan, reunion-table styling, family-dinner album, and a hosting-ready home tour on Sat 30 Jan.",
+      summary: "Dining-table launch on Sat 16 Jan, reunion-table styling, family-dinner album, and the reunion dinner table Reel on Sat 30 Jan.",
       message: "Chinese New Year is about family gathering, so dining tables are the focus for reunion dinners.",
       offer: "Gloria and Luna dining tables 30% off. Twin discount to be confirmed.",
       products: [],

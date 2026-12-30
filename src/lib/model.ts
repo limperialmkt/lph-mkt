@@ -328,7 +328,7 @@ export function postBadge(post: { productName: string; boost: boolean; boostObje
 
 export function workloadLine(brand: BrandId): string {
   if (brand === "lpl") {
-    return "Team workload: Mengheang 8 pro Reels & stills photography for Pisey's posters · Pisey 5 carousels & posters, plus Reel covers · Vakhim 8 multi-product boosts & captions (with Sopheak)";
+    return "Team workload: Mengheang 6 pro Reels & stills photography for Pisey's posters · Pisey carousels and posters, plus Reel covers · Vakhim 8 multi-product boosts & captions (with Sopheak)";
   }
   return "Team workload: Sreynich 8 phone Reels · Mengheang stills photography for Pisey's posters · Pisey 6 posters, albums and carousels · Vakhim posting and 8 multi-product boosts · Sales team optional presenter";
 }
@@ -836,13 +836,13 @@ export function januaryWorkload(brand: BrandId, posts: Post[], team: TeamMember[
         name: "Mengheang",
         now: `${mengheangReels.length} pro Reels · stills photography for Pisey's posters (${stills.length} stills)`,
         plan: "",
-        ok: mengheangReels.length === 8 && stills.length === 4,
+        ok: mengheangReels.length === 6 && stills.length === 5,
       },
       {
         name: "Pisey",
         now: `${piseyPieces.length} carousels & posters · Reel covers on ${reelCovers.length}`,
         plan: "",
-        ok: piseyPieces.length === 5 && reelCovers.length === 8,
+        ok: piseyPieces.length === 6 && reelCovers.length === 5,
       },
       {
         name: "Vakhim",

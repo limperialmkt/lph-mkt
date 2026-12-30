@@ -74,17 +74,26 @@ export const SEEDED_TEAM: TeamMember[] = [
 const WEEKS: Record<BrandId, Omit<ThemeWeek, "id">[]> = {
   lpl: [
     {
-      label: "1–2 Jan · New Year, New Light",
-      summary: "A grand opening reel, then the Olivier salon. Celebrate the year with light, without a sale.",
+      label: "1–31 Jan · January ceiling lights",
+      summary: "Selected ceiling lights, shown in the January offer posts on 4, 14 and 20 Jan.",
+      message: "A quieter January offer on selected ceiling lights, shown one light at a time.",
+      offer: "Up to 50% off selected ceiling lights, January 2027.",
+      products: [],
+      startDate: "2027-01-01",
+      endDate: "2027-01-31",
+    },
+    {
+      label: "1 & 9 Jan · New Year, New Light",
+      summary: "A New Year poster, then the Olivier salon. Celebrate the year with light, without a sale.",
       message: "",
       offer: "",
       products: [],
       startDate: "2027-01-01",
-      endDate: "2027-01-02",
+      endDate: "2027-01-09",
     },
     {
       label: "4–10 Jan · Timeless Classics",
-      summary: "A Murano lighting Reel, the 7 Jan remembrance poster, and entrance stills for Pisey.",
+      summary: "The 7 Jan remembrance poster and entrance stills for Pisey.",
       message: "",
       offer: "",
       products: [],
@@ -93,7 +102,7 @@ const WEEKS: Record<BrandId, Omit<ThemeWeek, "id">[]> = {
     },
     {
       label: "11–17 Jan · The Art of Detail",
-      summary: "The Princess reception Reel, a chandelier collection, and Lady T stills from the photo batch.",
+      summary: "The Princess reception Reel, an evening ceiling-light Reel, and Lady T stills from the photo batch.",
       message: "",
       offer: "",
       products: [],
@@ -102,7 +111,7 @@ const WEEKS: Record<BrandId, Omit<ThemeWeek, "id">[]> = {
     },
     {
       label: "18–24 Jan · Pre-CNY Home Refresh",
-      summary: "A dining Reel, crystal lamp stills, and the Roslinda Reel in warm gold light.",
+      summary: "A dining Reel, a ceiling-light carousel, and the Roslinda Reel in warm gold light.",
       message: "",
       offer: "",
       products: [],
@@ -158,6 +167,7 @@ const NOTES: Record<BrandId, string[]> = {
     "Thu, 7 Jan 2027 is a remembrance poster only: no product, no promotion, and no boost.",
     "Mengheang shoots the stills for Pisey's posters.",
     "Devit confirms availability before each shoot.",
+    "No posts on Sat, 2 Jan 2027 or Sun, 3 Jan 2027.",
   ],
   lph: [
     "Captions are written by Sopheak or Vakhim. Titles, briefs and notes stay in English until then.",
@@ -315,7 +325,7 @@ function buildMonth(brand: BrandId, posts: JanuaryPost[], strategy: MonthStrateg
       boost: post.boost,
       boostObjective: post.boost ? post.boostObjective : "None (organic)",
       roles: assignments(post),
-      postTime: recommendedPostTime(post.creativeBrief),
+      postTime: brand === "lpl" ? "7:00 PM" : recommendedPostTime(post.creativeBrief),
       updatedBy: "",
       updatedAt: "",
       photoUpdatedAt: "",
@@ -373,7 +383,7 @@ function buildMonth(brand: BrandId, posts: JanuaryPost[], strategy: MonthStrateg
 export function buildJanuarySeed(): { team: TeamMember[]; months: SeedMonth[] } {
   const lpl = JANUARY_POSTS.lpl;
   const lph = JANUARY_POSTS.lph;
-  assertPlan("lpl", lpl, { posts: 13, pro: 8, phone: 0, design: 5, boosts: 8 });
+  assertPlan("lpl", lpl, { posts: 13, pro: 6, phone: 0, design: 7, boosts: 8 });
   assertPlan("lph", lph, { posts: 14, pro: 0, phone: 8, design: 6, boosts: 8 });
   const analysis = JANUARY_ANALYSIS;
   return {

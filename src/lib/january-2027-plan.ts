@@ -84,58 +84,50 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
   "lpl": [
     {
       "date": "Fri, 1 Jan 2027",
-      "title": "New Year, New Light: A Grand Opening Reel",
+      "title": "Happy New Year 2027",
       "pillar": "Festive",
       "theme": "New Year, New Light",
-      "format": "Reel (20-25s, multi-product)",
+      "format": "Poster",
       "products": [
-        {
-          "name": "Chandelier Gold Basket",
-          "imageUrl": "https://drive.google.com/file/d/1QIspKVZ8fqbURNeEcwSd5MEdJCnIebt_/view"
-        },
-        {
-          "name": "Olivier 3 Seater",
-          "imageUrl": "https://drive.google.com/file/d/12d5wr0mOpKfyzgyZyW6uOwbhN4cEIuj0/view"
-        },
-        {
-          "name": "Olivier Coffee Table (Marble Top)",
-          "imageUrl": "https://drive.google.com/file/d/1D_nTSuvNKmkYlhnhxVMdR4zupZM87s5Y/view"
-        }
+
       ],
       "boost": false,
       "boostObjective": "None (organic)",
       "platforms": [
         "Facebook",
         "Instagram",
-        "TikTok",
         "Telegram"
       ],
-      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Open in darkness; the Gold Basket chandelier lights up slowly. Glide down to the Olivier sofa and marble-top coffee table styled for a New Year reception. End on a wide, glowing room with a discreet \"Happy New Year 2027\" serif line in gold. Calm instrumental music. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
-      "shoot": "mengheang",
+      "toneNote": "Warm New Year greeting. No product and no promotion.",
+      "creativeBrief": "Warm New Year poster wishing a bright 2027. No product and no promotion.",
+      "shoot": null,
       "presenter": false,
       "devit": false,
       "cover": "pisey",
       "status": "Draft for review"
     },
     {
-      "date": "Sat, 2 Jan 2027",
-      "title": "The Olivier Salon: A Living Room for a Fresh Start",
-      "pillar": "Room-Set Showcase",
-      "theme": "New Year, New Light",
-      "format": "Reel (20s, 3-piece room-set tour)",
+      "date": "Mon, 4 Jan 2027",
+      "title": "New Year light: up to 50% off selected ceiling lights",
+      "pillar": "Promotion",
+      "theme": "January ceiling lights",
+      "format": "Carousel",
       "products": [
         {
-          "name": "Olivier 3 Seater",
-          "imageUrl": "https://drive.google.com/file/d/12d5wr0mOpKfyzgyZyW6uOwbhN4cEIuj0/view"
+          "name": "Holly Leaf 7",
+          "imageUrl": ""
         },
         {
-          "name": "Olivier Armchair",
-          "imageUrl": "https://drive.google.com/file/d/1cvuWerPF0ZOi8w7rykGVbdBBIHbzDLXB/view"
+          "name": "Iceberg 2",
+          "imageUrl": ""
         },
         {
-          "name": "Olivier Coffee Table (Marble Top)",
-          "imageUrl": "https://drive.google.com/file/d/1D_nTSuvNKmkYlhnhxVMdR4zupZM87s5Y/view"
+          "name": "Iceberg 5",
+          "imageUrl": ""
+        },
+        {
+          "name": "Melody 7",
+          "imageUrl": ""
         }
       ],
       "boost": true,
@@ -143,47 +135,10 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "platforms": [
         "Facebook",
         "Instagram",
-        "TikTok",
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Room-set tour of the full Olivier set: gold-leaf carving, armchair profile, marble top. Minimal gold text naming the set. Close on an invitation to message for a private viewing. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
-      "shoot": "mengheang",
-      "presenter": false,
-      "devit": true,
-      "cover": "pisey",
-      "status": "Draft for review"
-    },
-    {
-      "date": "Tue, 5 Jan 2027",
-      "title": "Murano Crystal and Gold: Three Lights, One Mood",
-      "pillar": "Lighting Collection",
-      "theme": "Timeless Classics",
-      "format": "Multi-product Reel (20s)",
-      "products": [
-        {
-          "name": "Chandelier 20 Lights Murano Crystal/Gold",
-          "imageUrl": "https://drive.google.com/file/d/1NXQEM-66YGJE_2yMlta4TcsfSbg64H1y/view"
-        },
-        {
-          "name": "Chandelier 6 Lights Murano Crystal/Gold",
-          "imageUrl": "https://drive.google.com/file/d/1b97oaARHh-JBsxz4CcNIBVo9u-g72eHj/view"
-        },
-        {
-          "name": "Wall Sconce 2 Lights Murano Crystal/Gold",
-          "imageUrl": "https://drive.google.com/file/d/1GqCUO-V6wrnEVzKLgzSeAAV_wEINy5hB/view"
-        }
-      ],
-      "boost": true,
-      "boostObjective": "Messaging conversations",
-      "platforms": [
-        "Facebook",
-        "Instagram",
-        "TikTok",
-        "Telegram"
-      ],
-      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Lighting study in warm tones: crystal close-ups, then the 20-light chandelier, the 6-light chandelier and the matching wall sconce revealed in turn. Elegant instrumental music. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Keep the lighting maker internal-only; only Asfour may be named publicly. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "A dark, elegant cover announcing the January offer, then one slide per ceiling light, each shown in a warmly lit room. Up to 50% off selected ceiling lights.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -196,7 +151,9 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "pillar": "Brand / Commemoration",
       "theme": "Remembrance",
       "format": "Poster (no product)",
-      "products": [],
+      "products": [
+
+      ],
       "boost": false,
       "boostObjective": "None (organic)",
       "platforms": [
@@ -205,7 +162,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Respectful and dignified. No product, no promotion, no boost.",
-      "creativeBrief": "Quiet commemorative poster in muted tones with generous empty space. Short message of remembrance and peace. Logo-free and footer-free (no logo, signature, or phone footer; Sopheak adds logo if needed). No product, no promo, no boost. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Quiet commemorative poster in muted tones with generous empty space. Short message of remembrance and peace. No product, no promotion, no boost.",
       "shoot": null,
       "presenter": false,
       "devit": false,
@@ -244,11 +201,47 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Entryway styling story. Slide 1: Rose console beneath the Venus mirror. Slide 2: Flos console with the Flos mirror. Slides 3-4: detail crops of inlay, gold leaf and mirror frames. Use Limperial Luxury dark-and-gold (#C9A45C) framing even where showroom photos are in daylight. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Entryway styling story. Rose console beneath the Venus mirror, then the Flos console with the Flos mirror, and detail crops of inlay, gold leaf and mirror frames.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
-      "cover": "none",
+      "cover": "pisey",
+      "status": "Draft for review"
+    },
+    {
+      "date": "Sat, 9 Jan 2027",
+      "title": "The Olivier Salon: A Living Room for a Fresh Start",
+      "pillar": "Room-Set Showcase",
+      "theme": "New Year, New Light",
+      "format": "Reel (20s, 3-piece room-set tour)",
+      "products": [
+        {
+          "name": "Olivier 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/12d5wr0mOpKfyzgyZyW6uOwbhN4cEIuj0/view"
+        },
+        {
+          "name": "Olivier Armchair",
+          "imageUrl": "https://drive.google.com/file/d/1cvuWerPF0ZOi8w7rykGVbdBBIHbzDLXB/view"
+        },
+        {
+          "name": "Olivier Coffee Table (Marble Top)",
+          "imageUrl": "https://drive.google.com/file/d/1D_nTSuvNKmkYlhnhxVMdR4zupZM87s5Y/view"
+        }
+      ],
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
+      "creativeBrief": "Room-set tour of the full Olivier set: gold-leaf carving, armchair profile and marble top. Close on an invitation to message for a private viewing.",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": true,
+      "cover": "pisey",
       "status": "Draft for review"
     },
     {
@@ -280,7 +273,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Slow cinematic pan across the Princess 3-seater, cutting to the armchair and the solid-top coffee table. Warm light, gentle fabric and gold-leaf close-ups. Minimal gold text overlay. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Slow cinematic pan across the Princess 3-seater, cutting to the armchair and the solid-top coffee table. Warm light, gentle fabric and gold-leaf close-ups.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -289,23 +282,25 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
     },
     {
       "date": "Thu, 14 Jan 2027",
-      "title": "A Curated Crystal Lighting Collection",
-      "pillar": "Lighting Collection",
-      "theme": "The Art of Detail",
-      "format": "Multi-product Reel (20-25s)",
+      "title": "An evening shaped by light: up to 50% off selected ceiling lights",
+      "pillar": "Promotion",
+      "theme": "January ceiling lights",
+      "format": "Reel (20s, ceiling lights)",
       "products": [
         {
-          "name": "Gold Pendant Crystal Chandelier",
-          "catalogName": "Chandelier Gold Pend 911 (SD)",
-          "imageUrl": "https://drive.google.com/file/d/1EwUJ2UT0-EkxNiwGoI4QTRGMZ3Ow0tdJ/view"
+          "name": "Melody 3",
+          "imageUrl": ""
         },
         {
-          "name": "Grand Crystal Chandelier",
-          "imageUrl": "https://drive.google.com/file/d/1jjiDx4R4PKVOHcq3dg1H7RRzGByv9w27/view"
+          "name": "Glittering Eye 6",
+          "imageUrl": ""
         },
         {
-          "name": "Crystal Ceiling Fixture",
-          "catalogName": "Water 8 Ceiling Fixture",
+          "name": "Seashell 16",
+          "imageUrl": ""
+        },
+        {
+          "name": "Water 8",
           "imageUrl": "https://drive.google.com/file/d/1Cwtov0tcBOlR7FV_x0Uj1iEGZ32O0PqA/view"
         }
       ],
@@ -318,11 +313,11 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Three crystal lights, one flowing camera move: the gold pendant crystal chandelier, the grand crystal chandelier, and the crystal ceiling fixture, each lit alone against a dark backdrop, then a reveal of all three. Crystal details in close-up. Keep catalog model names in internal shoot notes only; only Asfour may be named publicly. End card invites viewers to message for details (Cinzel EN + Kantumruy Pro KH, logo off by default, phone-only footer: 016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Start in a dim room, switch on each ceiling light in turn, then pull back to show the room below. End with a restrained offer card. Up to 50% off selected ceiling lights.",
       "shoot": "mengheang",
       "presenter": false,
-      "devit": true,
-      "cover": "pisey",
+      "devit": false,
+      "cover": "none",
       "status": "Draft for review"
     },
     {
@@ -353,11 +348,11 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Curved silhouettes. Slide 1: full Lady T half moon sofa with armchairs and the Victoria bench. Slides 2-4: curves, fabric texture and bench detail. Even where showroom photos are in soft daylight, wrap in Limperial Luxury dark-and-gold (#C9A45C) framing. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Curved silhouettes. Full Lady T half moon sofa with armchairs and the Victoria bench, then curves, fabric texture and bench detail.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
-      "cover": "none",
+      "cover": "pisey",
       "status": "Draft for review"
     },
     {
@@ -389,7 +384,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Dining room-set tour: the mother-of-pearl inlay of the Amouage dining table, Sevres chairs pulled in for guests, and the Flos console styled along the dining wall. Warm candlelit tone. End on the full table set for a family reunion. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Dining room-set tour: the mother-of-pearl inlay of the Amouage dining table, Sevres chairs pulled in for guests, and the Flos console styled along the dining wall. End on the full table set for a family reunion.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -398,22 +393,26 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
     },
     {
       "date": "Wed, 20 Jan 2027",
-      "title": "Crystal Lamps for Elegant Evenings",
-      "pillar": "Lighting Collection",
-      "theme": "Pre-CNY Home Refresh",
-      "format": "Multi-image collection (carousel, 4 slides)",
+      "title": "Light for every room: up to 50% off selected ceiling lights",
+      "pillar": "Promotion",
+      "theme": "January ceiling lights",
+      "format": "Carousel (4 slides)",
       "products": [
         {
-          "name": "Table Lamp Gold Ox. Ball & Oct.",
-          "imageUrl": "https://drive.google.com/file/d/1VkouGFFjk24N9qMVRSbm0l3Z0VGi3WCF/view"
+          "name": "Illusion",
+          "imageUrl": ""
         },
         {
-          "name": "Table Lamp Gold Ox. Ball & Oct. (smaller)",
-          "imageUrl": "https://drive.google.com/file/d/1VkouGFFjk24N9qMVRSbm0l3Z0VGi3WCF/view"
+          "name": "Flame 4",
+          "imageUrl": ""
         },
         {
-          "name": "Crystal Stand Lamp",
-          "imageUrl": "https://drive.google.com/file/d/1ev0pQXdUXmh46ntBldIMQvn8eObSHq3Y/view"
+          "name": "Holly Leaf 7",
+          "imageUrl": ""
+        },
+        {
+          "name": "Seashell 16",
+          "imageUrl": ""
         }
       ],
       "boost": true,
@@ -424,11 +423,11 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Slide 1: all three crystal table and stand lamps lit together on a dark backdrop with subtle gold accents only (no cream or red accents). Slides 2-4: each lamp alone against a dark backdrop with a short elegant line. Shoot flag: two Asfour table lamps share one catalog photo, so Mengheang and Pisey need fresh separate showroom stills plus a 3-lamp lit group shot. Only Asfour may be named publicly. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Each ceiling light in a different setting, such as a dining room, bedroom, living room or entrance. Up to 50% off selected ceiling lights.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
-      "cover": "none",
+      "cover": "pisey",
       "status": "Draft for review"
     },
     {
@@ -464,7 +463,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Slow reveal of the Roslinda 3-seater, armchair and inlay coffee table, then tilt up to the grand crystal chandelier glowing above. Rich textures, dark backdrop with refined gold (#C9A45C) accents. Only Asfour may be named publicly. Boost pacing: run this 23 Jan boost through the last week before 30 Jan so Roslinda is not double-boosted. Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Slow reveal of the Roslinda 3-seater, armchair and inlay coffee table, then tilt up to the grand crystal chandelier glowing above.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -499,11 +498,11 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Distinct angle from the 23 Jan chandelier-reveal Reel: focus on generous seating layout and close-up Italian craftsmanship for multi-generation family visits. Slide 1: Roslinda 3-seater, 4-seater and inlay coffee table arranged for effortless conversation. Slides 2-3: close-ups of brushed-gold joinery and inlay tabletop. Dark-and-gold (#C9A45C) framing, Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (សម្រាប់ព័ត៌មានបន្ថែម៖ / 016 610 222 | 061 610 222). Organic only (no boost). Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Generous seating for family visits. Roslinda 3-seater, 4-seater and inlay coffee table arranged for conversation, then close-ups of brushed-gold joinery and the inlay tabletop.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
-      "cover": "none",
+      "cover": "pisey",
       "status": "Draft for review"
     },
     {
@@ -539,7 +538,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Full hosting room tour: grand crystal chandelier overhead, Amouage dining table with Sevres chairs, Elegante sofa in the adjoining lounge. One continuous, graceful camera path. End with a refined Chinese New Year greeting. LPL artwork rules: Cinzel (EN) + Kantumruy Pro (KH), logo off by default, phone-only footer (016 610 222 | 061 610 222). Keep lighting makers internal-only; only Asfour may be named publicly. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 5:00-7:00 PM GMT+7 (Afternoon-Evening peak).",
+      "creativeBrief": "Full hosting room tour: grand crystal chandelier overhead, Amouage dining table with Sevres chairs, and the Elegante sofa in the adjoining lounge. End with a refined Chinese New Year greeting.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,

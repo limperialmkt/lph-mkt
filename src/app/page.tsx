@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { AuthGate } from "../components/auth-gate";
+import { GateBrand } from "../components/gate-brand";
 import { goTo } from "../lib/paths";
 
 function HomeRedirect() {
@@ -17,8 +18,11 @@ function HomeRedirect() {
   return (
     <main className="gate">
       <div className="gate-card">
-        <p className="eyebrow">LPH-Marketing</p>
+        <GateBrand />
         <h1>Opening Limperial Luxury</h1>
+        <div className="gate-progress" aria-hidden="true">
+          <span />
+        </div>
       </div>
     </main>
   );

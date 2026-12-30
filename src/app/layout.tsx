@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Kantumruy_Pro, Noto_Sans_Khmer, Plus_Jakarta_Sans } from "next/font/google";
+import { Fraunces, Kantumruy_Pro, Noto_Sans_Khmer, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { BufferPolyfill } from "../components/buffer-polyfill";
 import "./globals.css";
 
@@ -8,6 +8,12 @@ const sans = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700"],
   display: "swap",
   variable: "--font-sans",
+});
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["600"],
+  display: "swap",
+  variable: "--font-playfair",
 });
 const display = Fraunces({
   subsets: ["latin"],
@@ -58,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="color-scheme" content="only light" />
         <meta name="supported-color-schemes" content="light" />
       </head>
-      <body className={`${sans.variable} ${display.variable} ${khmer.variable} ${khmerFallback.variable}`}>
+      <body className={`${sans.variable} ${display.variable} ${playfair.variable} ${khmer.variable} ${khmerFallback.variable}`}>
         <BufferPolyfill />
         {children}
       </body>

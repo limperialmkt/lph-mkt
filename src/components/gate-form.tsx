@@ -7,6 +7,7 @@ import { getFirebaseAuth } from "../lib/firebase";
 import { goTo } from "../lib/paths";
 import { saveMemberProfile } from "../lib/report-store";
 import { recordSignIn } from "../lib/store";
+import { GateBrand } from "./gate-brand";
 
 function authMessage(error: unknown): string {
   const code = typeof error === "object" && error && "code" in error ? String((error as { code: string }).code) : "";
@@ -67,7 +68,7 @@ export function GateForm({ nextPath }: { nextPath: string }) {
         </div>
       </div>
       <form className="gate-card" onSubmit={submit}>
-        <p className="eyebrow">LPH-Marketing</p>
+        <GateBrand />
         <h1>Welcome back</h1>
         <p>Sign in with your company email to open the Marketing Command Center.</p>
         <label htmlFor="name">Name</label>

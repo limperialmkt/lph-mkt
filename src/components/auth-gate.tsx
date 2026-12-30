@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
+import { GateBrand } from "./gate-brand";
 import { GateForm } from "./gate-form";
 import { firebaseConfigured, getFirebaseAuth } from "../lib/firebase";
 import { ensureSeed } from "../lib/store";
@@ -42,7 +43,7 @@ export function AuthGate({
     return (
       <main className="gate">
         <div className="gate-card">
-          <p className="eyebrow">LPH-Marketing</p>
+          <GateBrand />
           <h1>Firebase is not configured</h1>
           <p>Add the Firebase web config from `.env.example` before building or opening this app.</p>
         </div>
@@ -54,9 +55,12 @@ export function AuthGate({
     return (
       <main className="gate">
         <div className="gate-card">
-          <p className="eyebrow">LPH-Marketing</p>
+          <GateBrand />
           <h1>Marketing Command Center</h1>
           <p>Just a moment...</p>
+          <div className="gate-progress" aria-hidden="true">
+            <span />
+          </div>
         </div>
       </main>
     );
@@ -67,7 +71,7 @@ export function AuthGate({
     return (
       <main className="gate">
         <div className="gate-card">
-          <p className="eyebrow">LPH-Marketing</p>
+          <GateBrand />
           <h1>Could not open live data</h1>
           <p>{error}</p>
           <p>

@@ -613,7 +613,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour.",
-      "creativeBrief": "New Year Sale launch album, a multi-product grid of the selected Turkey and Malaysia sofa sets: the SUDE Milano sofa set, the Milano corner set, the Malaysia full leather sofa set, the Malaysia premium 2 and 3 seater, and the Mustang triple sofa with motor bed. Headline: up to 50% off selected sofa sets. Sale runs 1-15 Jan 2027. Say Turkey or Malaysia correctly for each set. Do not print a per-item discount on the Milano corner set until Sopheak confirms it. Mengheang shoots the stills; Pisey designs the album; Vakhim posts and boosts. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 6:00 PM GMT+7.",
+      "creativeBrief": "New Year Sale launch album. Each slide is one sofa only: the SUDE Milano sofa set, the Milano corner set, the Malaysia full leather sofa set, the Malaysia premium 3 seater, the Malaysia premium 2 seater, and the Mustang triple sofa with motor bed. Do not put two sofas on the same tile. Headline: up to 50% off selected sofa sets. Sale runs 1-15 Jan 2027. Say Turkey or Malaysia correctly for each set. Do not print a per-item discount on the Milano corner set until Sopheak confirms it. Mengheang shoots the stills; Pisey designs the album; Vakhim posts and boosts. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 6:00 PM GMT+7.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -719,27 +719,13 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "format": "Reel (20-25s, playful comparison)",
       "products": [
         {
-          "name": "SUDE Milano Sofa Set",
-          "imageUrl": "https://drive.google.com/file/d/1NgHhyKuAReuEFT0DtH1JjpTwH_qWhDaH/view"
-        },
-        {
-          "name": "Mustang Triple Sofa with Motor Bed Mechanism",
-          "imageUrl": "https://drive.google.com/file/d/1ZTdQPjDZzoBKWkWNRIL0VU82g0Y0BkQV/view"
+          "name": "Milano Corner Full Set",
+          "imageUrl": "https://drive.google.com/file/d/1Yx_6EDGOS-y8NnqeoFeLrHZuWlOVznuB/view"
         },
         {
           "name": "Malaysia Full Leather Sofa Set",
           "catalogName": "N9580 Sofa Set",
           "imageUrl": "https://drive.google.com/file/d/1hZR9dygMPvSNNKhzntksSbJvxqyNsFFd/view"
-        },
-        {
-          "name": "3 Seater Premium Sofa",
-          "catalogName": "NCP620 3 Seater Premium Sofa",
-          "imageUrl": "https://drive.google.com/file/d/1QgQ3h6c_moKtkANEbXprA0TwqGdiNTiM/view"
-        },
-        {
-          "name": "2 Seater Premium Sofa",
-          "catalogName": "NCP620 2 Seater Premium Sofa",
-          "imageUrl": "https://drive.google.com/file/d/1X16EWrNfkTS7a9mGCOm7qVLrs6pIvBvw/view"
         }
       ],
       "boost": false,
@@ -751,7 +737,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera if available.",
-      "creativeBrief": "Phone-style comparison of Turkey and Malaysia sofa styles by look and feel, not by model name. Show the SUDE Milano sofa set and the Mustang triple on the Turkey side, and the Malaysia full leather sofa set plus the Malaysia premium 2 and 3 seater on the Malaysia side. End with \"Which suits your living room?\" and a light New Year Sale mention: up to 50% off selected sofa sets, 1-15 Jan 2027. Organic, not boosted. Sales presenter optional. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 6:00 PM GMT+7.",
+      "creativeBrief": "Phone-style comparison of two New Year Sale sofas by look and feel, not by model name: the Milano corner set from Turkey and the Malaysia full leather sofa set. End with \"Which suits your living room?\" and a light New Year Sale mention: up to 50% off selected sofa sets, 1-15 Jan 2027. Organic, not boosted. Sales presenter optional. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 6:00 PM GMT+7.",
       "shoot": "sreynich",
       "presenter": true,
       "devit": false,
@@ -760,25 +746,19 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
     },
     {
       "date": "Tue, 12 Jan 2027",
-      "title": "Lights on: three crystal chandeliers",
-      "pillar": "Lighting Collection",
-      "theme": "Lighting",
-      "format": "Reel (20s, multi-product)",
+      "title": "Mid-sale check: which sofa still feels like yours?",
+      "pillar": "Promotion",
+      "theme": "New Year Sale",
+      "format": "Reel (20-25s, mid-sale sofa)",
       "products": [
         {
-          "name": "Crystal Chandelier",
-          "catalogName": "FL22302 Chandelier",
-          "imageUrl": "https://drive.google.com/file/d/1d2ydFp_UzVynY3cqVp0HOXXEj4D85Utp/view"
+          "name": "SUDE Milano Sofa Set",
+          "imageUrl": "https://drive.google.com/file/d/1NgHhyKuAReuEFT0DtH1JjpTwH_qWhDaH/view"
         },
         {
-          "name": "Crystal Chandelier",
-          "catalogName": "ZH99228 Chandelier",
-          "imageUrl": "https://drive.google.com/file/d/1kmanCx5-6MAjMiFEz2kPVs7U_R0qb5Ar/view"
-        },
-        {
-          "name": "Crystal Chandelier",
-          "catalogName": "FL77688 Chandelier",
-          "imageUrl": "https://drive.google.com/file/d/1590Ce8vJAeDDpgWblRGXEH38a18VYK8e/view"
+          "name": "3 Seater Premium Sofa",
+          "catalogName": "NCP620 3 Seater Premium Sofa",
+          "imageUrl": "https://drive.google.com/file/d/1QgQ3h6c_moKtkANEbXprA0TwqGdiNTiM/view"
         }
       ],
       "boost": false,
@@ -789,12 +769,12 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "TikTok",
         "Telegram"
       ],
-      "toneNote": "Warm and bright, with a little sparkle.",
-      "creativeBrief": "Phone Reel: the lights switch on one by one across three LP Home crystal chandeliers, with sparkle close-ups and a wide shot of a family living room. Non-promo lighting post, so do not mention a discount. Sreynich shoots the phone video; Pisey designs the Reel cover; Vakhim posts. Use the catalog photos or new shots from this session. Catalog model codes stay in the internal shoot reference only. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Custom Reel cover (Pisey). Recommended post time: 6:00 PM GMT+7.",
+      "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera if available.",
+      "creativeBrief": "Mid-sale phone Reel with two New Year Sale sofas: the SUDE Milano sofa set from Turkey and the Malaysia premium 3 seater. Open on someone coming home and dropping onto the sofa, then a short comfort comparison. Close on the New Year Sale, up to 50% off selected sofa sets, until 15 Jan 2027. Organic, not boosted. Sales presenter optional. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 6:00 PM GMT+7.",
       "shoot": "sreynich",
-      "presenter": false,
+      "presenter": true,
       "devit": false,
-      "cover": "pisey",
+      "cover": "native",
       "status": "Planned"
     },
     {
@@ -840,11 +820,44 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour.",
-      "creativeBrief": "Last-call poster album, a multi-product grid of the remaining New Year Sale sofa sets: the SUDE Milano sofa set, the Milano corner set, the Malaysia full leather sofa set, the Malaysia premium 2 and 3 seater, and the Mustang triple sofa with motor bed. Headline: last call, New Year Sale ends tomorrow, 15 Jan. Up to 50% off selected sofa sets. Remove any set that is no longer available before design. Invite viewers to message on Messenger. Mengheang shoots the stills; Pisey designs the album; Vakhim posts and boosts. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 6:00 PM GMT+7.",
+      "creativeBrief": "Last-call poster album. Each slide is one sofa only: the SUDE Milano sofa set, the Milano corner set, the Malaysia full leather sofa set, the Malaysia premium 3 seater, the Malaysia premium 2 seater, and the Mustang triple sofa with motor bed. Do not put two sofas on the same tile. Headline: last call, New Year Sale ends tomorrow, 15 Jan. Up to 50% off selected sofa sets. Remove any set that is no longer available before design. Invite viewers to message on Messenger. Mengheang shoots the stills; Pisey designs the album; Vakhim posts and boosts. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 6:00 PM GMT+7.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
       "cover": "pisey",
+      "status": "Planned"
+    },
+    {
+      "date": "Fri, 15 Jan 2027",
+      "title": "Last day: the New Year Sale ends tonight",
+      "pillar": "Promotion",
+      "theme": "New Year Sale",
+      "format": "Reel (15-20s, last day)",
+      "products": [
+        {
+          "name": "Mustang Triple Sofa with Motor Bed Mechanism",
+          "imageUrl": "https://drive.google.com/file/d/1ZTdQPjDZzoBKWkWNRIL0VU82g0Y0BkQV/view"
+        },
+        {
+          "name": "2 Seater Premium Sofa",
+          "catalogName": "NCP620 2 Seater Premium Sofa",
+          "imageUrl": "https://drive.google.com/file/d/1X16EWrNfkTS7a9mGCOm7qVLrs6pIvBvw/view"
+        }
+      ],
+      "boost": false,
+      "boostObjective": "None (organic)",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "TikTok",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour.",
+      "creativeBrief": "Short last-day phone Reel. Show the Mustang triple sofa with motor bed and the Malaysia premium 2 seater, then say the New Year Sale ends tonight, 15 Jan, with up to 50% off selected sofa sets. Invite viewers to message the page. Organic, not boosted. Sreynich shoots the phone video; Vakhim posts. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 6:00 PM GMT+7.",
+      "shoot": "sreynich",
+      "presenter": false,
+      "devit": false,
+      "cover": "native",
       "status": "Planned"
     },
     {
@@ -897,7 +910,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
     },
     {
       "date": "Tue, 19 Jan 2027",
-      "title": "Set the reunion table in 3 styles",
+      "title": "Who is sitting where at reunion dinner?",
       "pillar": "Festive / Hosting",
       "theme": "Chinese New Year",
       "format": "Reel (20-25s, styling)",
@@ -909,26 +922,10 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         {
           "name": "Gloria Chair",
           "imageUrl": "https://drive.google.com/file/d/10Gdp1UgD-3kft6Tct7UBs-oCrDq73wGw/view"
-        },
-        {
-          "name": "Luna Dining Table",
-          "imageUrl": "https://drive.google.com/file/d/1I9UQyf5EiwVTHeo5BFF9SvJHLfidwKBA/view"
-        },
-        {
-          "name": "Luna Chairs",
-          "imageUrl": "https://drive.google.com/file/d/1w8m02iP8mOJPLDs5djPFjCW0eLwhjQbJ/view"
-        },
-        {
-          "name": "Twin Dining Table",
-          "imageUrl": "https://drive.google.com/file/d/1RpnMcXmy1UzZa4uFn1FuD-_8PNf9sT-j/view"
-        },
-        {
-          "name": "Twin Chairs",
-          "imageUrl": "https://drive.google.com/file/d/1bzHBOa8nJVz3qYedOKf6ACJrJM19MK-Z/view"
         }
       ],
-      "boost": true,
-      "boostObjective": "Messaging conversations",
+      "boost": false,
+      "boostObjective": "None (organic)",
       "platforms": [
         "Facebook",
         "Instagram",
@@ -936,7 +933,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Warm and playful. Everyday home moments, light humour, Sales team on camera if available.",
-      "creativeBrief": "Quick styling Reel of the same three dining sets for reunion dinner: Gloria, Luna and Twin, each with its matching chairs. Playful family moments, three table styles, light red and gold accents. Gloria and Luna dining tables are 30% per the catalog. Twin is included in the Chinese New Year promotion, with its discount still to be confirmed. Do not state a campaign-wide percentage, and do not say the dining chairs are discounted. Sreynich shoots the phone video; Sales presenter optional; Vakhim posts and boosts. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 6:00 PM GMT+7.",
+      "creativeBrief": "Styling Reel of the Gloria dining table with Gloria chairs, laid for reunion dinner. Hook is the family deciding who sits where, not the product name. Light red and gold accents. Gloria dining table is 30% per the catalog. Do not state a campaign-wide percentage, and do not say the dining chairs are discounted. Organic, not boosted. Sreynich shoots the phone video; Sales presenter optional; Vakhim posts. Export sizes: 9:16 (Reels & Reel cover). Reel cover: Native video frame (Sreynich). Recommended post time: 6:00 PM GMT+7.",
       "shoot": "sreynich",
       "presenter": true,
       "devit": false,
@@ -945,19 +942,11 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
     },
     {
       "date": "Thu, 21 Jan 2027",
-      "title": "Big family dinner? Tables that seat everyone",
+      "title": "Big family dinner? A table that seats everyone",
       "pillar": "Festive / Hosting",
       "theme": "Chinese New Year",
       "format": "Poster album (4 slides)",
       "products": [
-        {
-          "name": "Gloria Dining Table",
-          "imageUrl": "https://drive.google.com/file/d/1FSokuQyqRd2jlmI9seHtB8lyrcJorRVk/view"
-        },
-        {
-          "name": "Gloria Chair",
-          "imageUrl": "https://drive.google.com/file/d/10Gdp1UgD-3kft6Tct7UBs-oCrDq73wGw/view"
-        },
         {
           "name": "Luna Dining Table",
           "imageUrl": "https://drive.google.com/file/d/1I9UQyf5EiwVTHeo5BFF9SvJHLfidwKBA/view"
@@ -965,7 +954,30 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         {
           "name": "Luna Chairs",
           "imageUrl": "https://drive.google.com/file/d/1w8m02iP8mOJPLDs5djPFjCW0eLwhjQbJ/view"
-        },
+        }
+      ],
+      "boost": true,
+      "boostObjective": "Messaging conversations",
+      "platforms": [
+        "Facebook",
+        "Instagram",
+        "Telegram"
+      ],
+      "toneNote": "Warm and playful. Everyday home moments, light humour.",
+      "creativeBrief": "Poster album for a big family dinner, showing only the Luna dining table with Luna chairs. Slides: the full Luna set laid for dinner, a closer look at the place settings, the family gathering around the table, and a closing slide inviting viewers to message the page. Luna dining table is 30% per the catalog. Do not state a campaign-wide percentage, and do not say the dining chairs are discounted. Mengheang shoots the stills; Pisey designs the album; Vakhim posts and boosts. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 6:00 PM GMT+7.",
+      "shoot": "mengheang",
+      "presenter": false,
+      "devit": false,
+      "cover": "pisey",
+      "status": "Planned"
+    },
+    {
+      "date": "Thu, 28 Jan 2027",
+      "title": "Is everyone coming home for the reunion dinner?",
+      "pillar": "Festive / Hosting",
+      "theme": "Chinese New Year",
+      "format": "Carousel (4 slides)",
+      "products": [
         {
           "name": "Twin Dining Table",
           "imageUrl": "https://drive.google.com/file/d/1RpnMcXmy1UzZa4uFn1FuD-_8PNf9sT-j/view"
@@ -982,43 +994,8 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Instagram",
         "Telegram"
       ],
-      "toneNote": "Warm and playful. Everyday home moments, light humour.",
-      "creativeBrief": "Four-slide poster album for a big family dinner. One slide each for the Gloria, Luna and Twin dining sets with their chairs, then a closing slide: Chinese New Year, dining tables for family gatherings. Gloria and Luna dining tables are 30% per the catalog. Twin is included in the Chinese New Year promotion, with its discount still to be confirmed. Do not state a campaign-wide percentage, and do not say the dining chairs are discounted. Mengheang shoots the stills; Pisey designs the album; Vakhim posts and boosts. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 6:00 PM GMT+7.",
-      "shoot": "mengheang",
-      "presenter": false,
-      "devit": false,
-      "cover": "pisey",
-      "status": "Planned"
-    },
-    {
-      "date": "Thu, 28 Jan 2027",
-      "title": "Cozy corners for lazy afternoons",
-      "pillar": "Lifestyle",
-      "theme": "Everyday comfort",
-      "format": "Carousel (4 slides)",
-      "products": [
-        {
-          "name": "Oscar Standard Corner",
-          "imageUrl": "https://drive.google.com/file/d/1HGoHSedgjuKMq4Bhr_hCa-j8i7tM00BZ/view"
-        },
-        {
-          "name": "Delhi Sofa with Motor Bed",
-          "imageUrl": "https://drive.google.com/file/d/1MzEUh-am6iSTRPAtZ5CuRXxDOCQvUsEY/view"
-        },
-        {
-          "name": "Maximo Electricity TV Armchair",
-          "imageUrl": "https://drive.google.com/file/d/14Ajs-SEbqkQhP_70fh4ElnbVMDhW0g0w/view"
-        }
-      ],
-      "boost": false,
-      "boostObjective": "None (organic)",
-      "platforms": [
-        "Facebook",
-        "Instagram",
-        "Telegram"
-      ],
-      "toneNote": "Warm and playful. Everyday home moments, light humour.",
-      "creativeBrief": "Non-promo lounge carousel. Slide ideas: Oscar corner sofa for the family pile-on, Delhi motor-bed sofa for stretched-out relaxing, Maximo TV armchair for the person who claims the best seat, and a closing slide asking which corner is theirs. Bright, homely styling. No sale message, because the New Year sofa sale ended on 15 Jan. Mengheang shoots the stills; Pisey designs the carousel; Vakhim posts. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 6:00 PM GMT+7.",
+      "toneNote": "Warm and festive. Family gathering around the table.",
+      "creativeBrief": "Carousel for the Chinese New Year dining campaign. Hook is the family gathering around the table, not the product name. Show the Twin dining table with Twin chairs laid for reunion dinner, then closer place settings, the family seated, and a closing slide inviting viewers to message the page. Twin is included in the Chinese New Year promotion, with its discount still to be confirmed. Do not show a Twin percentage, and do not say the dining chairs are discounted. Mengheang shoots the stills; Pisey designs the carousel; Vakhim posts and boosts. Export sizes: 4:5 (Facebook/Instagram); 1:1 (Telegram). Recommended post time: 6:00 PM GMT+7.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,

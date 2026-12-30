@@ -131,7 +131,7 @@ const WEEKS: Record<BrandId, Omit<ThemeWeek, "id">[]> = {
     },
     {
       label: "4-15 Jan · New Year Sale",
-      summary: "Sofa-set sale launch on Mon 4 Jan, sit test, guest-sofa Reel, Turkey or Malaysia comparison, and last call on Thu 14 Jan. Remembrance poster on Thu 7 Jan.",
+      summary: "Sofa-set sale launch on Mon 4 Jan, sit test, guest-sofa Reel, Turkey or Malaysia comparison, mid-sale sofa Reel on Tue 12 Jan, last call on Thu 14 Jan, and a last-day Reel on Fri 15 Jan. Remembrance poster on Thu 7 Jan.",
       message: "Give homes a fresh start for the new year with selected Turkey and Malaysia sofa sets.",
       offer: "Up to 50% off selected sofa sets, 1-15 Jan.",
       products: [],
@@ -140,7 +140,7 @@ const WEEKS: Record<BrandId, Omit<ThemeWeek, "id">[]> = {
     },
     {
       label: "16 Jan-5 Feb · Chinese New Year",
-      summary: "Dining-table launch on Sat 16 Jan, reunion-table styling, family-dinner album, and the reunion dinner table Reel on Sat 30 Jan.",
+      summary: "Dining-table launch on Sat 16 Jan, Gloria styling Reel on Tue 19 Jan, Luna album on Thu 21 Jan, Twin gathering carousel on Thu 28 Jan, and the reunion dinner table Reel on Sat 30 Jan.",
       message: "Chinese New Year is about family gathering, so dining tables are the focus for reunion dinners.",
       offer: "Gloria and Luna dining tables 30% off. Twin discount to be confirmed.",
       products: [],
@@ -165,7 +165,7 @@ const NOTES: Record<BrandId, string[]> = {
     "Mengheang shoots the stills for Pisey's posters.",
     "Twin Dining Table is included in the Chinese New Year promotion. Its discount is still to be confirmed.",
     "No posts on Sat, 2 Jan 2027 or Sun, 3 Jan 2027.",
-    "Team workload: Sreynich 7 phone Reels · Mengheang stills photography for Pisey's posters · Pisey 6 posters and poster albums, plus the 12 Jan Reel cover · Vakhim posting and 8 multi-product boosts · Sales team optional presenter",
+    "Team workload: Sreynich 8 phone Reels · Mengheang stills photography for Pisey's posters · Pisey 6 posters, albums and carousels · Vakhim posting and 8 multi-product boosts · Sales team optional presenter",
   ],
 };
 
@@ -374,7 +374,7 @@ export function buildJanuarySeed(): { team: TeamMember[]; months: SeedMonth[] } 
   const lpl = JANUARY_POSTS.lpl;
   const lph = JANUARY_POSTS.lph;
   assertPlan("lpl", lpl, { posts: 13, pro: 8, phone: 0, design: 5, boosts: 8 });
-  assertPlan("lph", lph, { posts: 13, pro: 0, phone: 7, design: 6, boosts: 8 });
+  assertPlan("lph", lph, { posts: 14, pro: 0, phone: 8, design: 6, boosts: 8 });
   const analysis = JANUARY_ANALYSIS;
   return {
     team: SEEDED_TEAM,

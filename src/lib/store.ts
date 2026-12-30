@@ -361,6 +361,9 @@ export async function ensureSeed(): Promise<void> {
         await applyLplJanuaryPlan1().catch((error: unknown) => {
           console.warn("Could not apply the approved Limperial Luxury January plan.", error);
         });
+        await applyLplJanAdjust1().catch((error: unknown) => {
+          console.warn("Could not apply the approved Limperial Luxury January plan adjustments.", error);
+        });
         const performance = await getDocs(collection(db(), "performance"));
         if (performance.empty && canWritePerformance()) {
           const batch = writeBatch(db());
@@ -404,6 +407,7 @@ const LPH_JAN30_CAPTION =
   "នៅសល់មួយសប្តាហ៍ទៀតដល់ចូលឆ្នាំចិន។ តុ Gloria និង Luna រៀបសម្រាប់អាហារជួបជុំគ្រួសារ។ ឈុតជ្រើសរើស — ផ្ញើសារមកផេក។";
 const LPH_JAN_ADJUST_1 = "lph-jan-adjust-1";
 const LPL_JANUARY_PLAN_1 = "lpl-january-plan-1";
+const LPL_JAN_ADJUST_1 = "lpl-jan-adjust-1";
 const LPH_JAN_ADJUST_CAPTIONS: Record<string, string> = {
   "2027-01-04": "សាឡុងថ្មី សម្រាប់ឆ្នាំថ្មី។ សាឡុងនីមួយៗនៅលើស្លាយដាច់ដោយឡែក។ ការលក់ពិសេសឆ្នាំថ្មី រហូតដល់ ១៥ មករា។",
   "2027-01-09": "ទួរគី ឬម៉ាឡេស៊ី? មើលសាឡុងពីរ រួចជ្រើសរើសស្ទីលដែលសមនឹងបន្ទប់ទទួលភ្ញៀវ។",
@@ -666,6 +670,69 @@ async function applyLplJanuaryPlan1(): Promise<void> {
     );
   }
   await setDoc(doc(db(), "meta", "app"), { lplJanuaryPlan1: LPL_JANUARY_PLAN_1, lplJanuaryPlan1At: nowIso() }, { merge: true });
+}
+
+async function applyLplJanAdjust1(): Promise<void> {
+  const meta = await getDoc(doc(db(), "meta", "app"));
+  if (meta.exists() && asText(meta.data().lplJanAdjust1) === LPL_JAN_ADJUST_1) return;
+  const month = buildJanuarySeed().months.find((item) => item.brandId === "lpl");
+  if (!month) return;
+  const existing = await getDocs(query(collection(db(), "posts"), where("brandId", "==", "lpl")));
+  const byDate = new Map<string, typeof existing.docs>();
+  for (const row of existing.docs) {
+    const date = asText(row.data().postDate).slice(0, 10);
+    byDate.set(date, [...(byDate.get(date) ?? []), row]);
+  }
+  const changedDates = ["2027-01-09", "2027-01-12", "2027-01-14", "2027-01-19", "2027-01-20", "2027-01-23", "2027-01-27", "2027-01-30"];
+  for (const date of changedDates) {
+    const seedPost = month.posts.find((post) => post.postDate === date);
+    if (!seedPost) continue;
+    const matches = byDate.get(date) ?? [];
+    const row = matches.find((item) => item.id === seedPost.id) ?? (matches.length === 1 ? matches[0] : undefined);
+    if (!row) {
+      await setDoc(doc(db(), "posts", seedPost.id), postPayload(seedPost));
+      continue;
+    }
+    const data = row.data() as Record<string, unknown>;
+    const activity = Array.isArray(data.activity) ? data.activity : [];
+    await updateDoc(row.ref, {
+      title: seedPost.title,
+      theme: seedPost.theme,
+      pillar: seedPost.pillar,
+      format: seedPost.format,
+      platforms: seedPost.platforms,
+      productName: seedPost.productName,
+      imageLinks: seedPost.imageLinks,
+      designDirection: seedPost.designDirection,
+      toneNote: seedPost.toneNote,
+      boost: seedPost.boost,
+      boostObjective: seedPost.boostObjective,
+      roles: seedPost.roles,
+      postTime: "7:00 PM",
+      activity: [
+        ...activity,
+        {
+          id: uid("ac"),
+          actorName: "Sopheak",
+          summary: "Updated this Limperial Luxury January post to the approved plan.",
+          createdAt: nowIso(),
+        },
+      ],
+    });
+  }
+  await setDoc(
+    doc(db(), "months", month.id),
+    { themes: month.themes, notes: month.notes, products: month.products },
+    { merge: true },
+  );
+  for (const term of month.terms) {
+    await setDoc(
+      doc(db(), "terms", term.id),
+      { brandId: "lpl", kind: term.kind, label: term.label, sortOrder: 200 },
+      { merge: true },
+    );
+  }
+  await setDoc(doc(db(), "meta", "app"), { lplJanAdjust1: LPL_JAN_ADJUST_1, lplJanAdjust1At: nowIso() }, { merge: true });
 }
 
 function mergeTheme(current: ThemeWeek, seed: ThemeWeek | undefined): ThemeWeek {

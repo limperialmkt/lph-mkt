@@ -237,9 +237,9 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Room-set tour of the full Olivier set: gold-leaf carving, armchair profile and marble top. Close on an invitation to message for a private viewing.",
+      "creativeBrief": "A Sales presenter introduces the Olivier salon: gold-leaf carving, armchair profile and marble top, then invites a private viewing.",
       "shoot": "mengheang",
-      "presenter": false,
+      "presenter": true,
       "devit": true,
       "cover": "pisey",
       "status": "Draft for review"
@@ -273,9 +273,9 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Slow cinematic pan across the Princess 3-seater, cutting to the armchair and the solid-top coffee table. Warm light, gentle fabric and gold-leaf close-ups.",
+      "creativeBrief": "A Sales presenter introduces the Princess reception room, with a slow pan across the 3-seater, armchair and solid-top coffee table.",
       "shoot": "mengheang",
-      "presenter": false,
+      "presenter": true,
       "devit": true,
       "cover": "pisey",
       "status": "Draft for review"
@@ -313,7 +313,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Start in a dim room, switch on each ceiling light in turn, then pull back to show the room below. End with a restrained offer card. Up to 50% off selected ceiling lights.",
+      "creativeBrief": "Start in a dim room, switch on each ceiling light in turn, then pull back to the room below. Khmer voiceover. End with a restrained offer card.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -384,7 +384,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Dining room-set tour: the mother-of-pearl inlay of the Amouage dining table, Sevres chairs pulled in for guests, and the Flos console styled along the dining wall. End on the full table set for a family reunion.",
+      "creativeBrief": "Dining room-set tour of the Amouage table and Sevres chairs, with the Flos console along the dining wall. Khmer voiceover. End on the table set for a family reunion.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -396,22 +396,20 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "title": "Light for every room: up to 50% off selected ceiling lights",
       "pillar": "Promotion",
       "theme": "January ceiling lights",
-      "format": "Carousel (4 slides)",
+      "format": "Carousel (3 slides)",
       "products": [
         {
-          "name": "Illusion",
+          "name": "Illusion Ø160",
+          "catalogName": "CEL0296",
+          "imageUrl": ""
+        },
+        {
+          "name": "Illusion Ø210",
+          "catalogName": "CEL0297",
           "imageUrl": ""
         },
         {
           "name": "Flame 4",
-          "imageUrl": ""
-        },
-        {
-          "name": "Holly Leaf 7",
-          "imageUrl": ""
-        },
-        {
-          "name": "Seashell 16",
           "imageUrl": ""
         }
       ],
@@ -423,7 +421,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Each ceiling light in a different setting, such as a dining room, bedroom, living room or entrance. Up to 50% off selected ceiling lights.",
+      "creativeBrief": "Each light in a different setting: dining room, living room, and entrance. Name each light descriptively, with no sizes or maker.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": false,
@@ -463,31 +461,31 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Slow reveal of the Roslinda 3-seater, armchair and inlay coffee table, then tilt up to the grand crystal chandelier glowing above.",
+      "creativeBrief": "A Sales presenter introduces the Roslinda salon: 3-seater, armchair and inlay coffee table, then the chandelier in warm gold light.",
       "shoot": "mengheang",
-      "presenter": false,
+      "presenter": true,
       "devit": false,
       "cover": "pisey",
       "status": "Draft for review"
     },
     {
       "date": "Wed, 27 Jan 2027",
-      "title": "The Roslinda Salon, Ready for Family Visits",
+      "title": "The Elegante Salon, Ready for Family Visits",
       "pillar": "Room-Set Showcase",
       "theme": "Prosperity and Hosting",
       "format": "Carousel (3 slides, room-set)",
       "products": [
         {
-          "name": "Roslinda 3 Seater",
-          "imageUrl": "https://drive.google.com/file/d/1DzdvcyabSOJWXuVkeaRvWPBzyNNu0Tfl/view"
+          "name": "Elegante 3 Seater",
+          "imageUrl": "https://drive.google.com/file/d/1GTCs7du-FfjVsnntjlRw8j5GlTeNDbP4/view"
         },
         {
-          "name": "Roslinda 4 Seater",
-          "imageUrl": "https://drive.google.com/file/d/13hcC0HxLcvAg680lEHai6b7GdaC9sTKH/view"
+          "name": "Elegante Armchair",
+          "imageUrl": ""
         },
         {
-          "name": "Roslinda Coffee Table (Top Inlay)",
-          "imageUrl": "https://drive.google.com/file/d/17JTeu1iKgBtYCSGpLcDB_AwvB0DacKp0/view"
+          "name": "Elegante Coffee Table",
+          "imageUrl": ""
         }
       ],
       "boost": false,
@@ -498,7 +496,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Generous seating for family visits. Roslinda 3-seater, 4-seater and inlay coffee table arranged for conversation, then close-ups of brushed-gold joinery and the inlay tabletop.",
+      "creativeBrief": "The Elegante salon ready for family visits before Chinese New Year, with close details of fabric and carving.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,
@@ -513,20 +511,12 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
       "format": "Reel (25-30s, full room-set tour)",
       "products": [
         {
-          "name": "Grand Crystal Chandelier",
-          "imageUrl": "https://drive.google.com/file/d/1jjiDx4R4PKVOHcq3dg1H7RRzGByv9w27/view"
-        },
-        {
           "name": "Amouage Dining Table, Top Inlay with Mother of Pearl",
           "imageUrl": "https://drive.google.com/file/d/1YN9qilhgJHNUHD-QhtgyGDiViXOQB_ly/view"
         },
         {
           "name": "Sevres Chair",
           "imageUrl": "https://drive.google.com/file/d/16-EuXQJpypRpRDDkGHI_xn1yQPGQR2Hg/view"
-        },
-        {
-          "name": "Elegante 3 Seater",
-          "imageUrl": "https://drive.google.com/file/d/1GTCs7du-FfjVsnntjlRw8j5GlTeNDbP4/view"
         }
       ],
       "boost": true,
@@ -538,7 +528,7 @@ export const JANUARY_POSTS: Record<"lpl" | "lph", JanuaryPost[]> = {
         "Telegram"
       ],
       "toneNote": "Elevated luxury. Quiet craftsmanship, warm light, no loud sale.",
-      "creativeBrief": "Full hosting room tour: grand crystal chandelier overhead, Amouage dining table with Sevres chairs, and the Elegante sofa in the adjoining lounge. End with a refined Chinese New Year greeting.",
+      "creativeBrief": "The Amouage table set for Chinese New Year hosting, one room only, with a Khmer voiceover. Film with whichever light already hangs over the Amouage table in the showroom.",
       "shoot": "mengheang",
       "presenter": false,
       "devit": true,

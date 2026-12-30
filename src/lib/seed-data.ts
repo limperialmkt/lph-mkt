@@ -120,7 +120,7 @@ const WEEKS: Record<BrandId, Omit<ThemeWeek, "id">[]> = {
     },
     {
       label: "27–30 Jan · Prosperity and Hosting",
-      summary: "Roslinda stills from the photo batch, then the hosting-room finale seven days before Chinese New Year.",
+      summary: "The Elegante salon stills, then the hosting-room finale seven days before Chinese New Year.",
       message: "",
       offer: "",
       products: [],
